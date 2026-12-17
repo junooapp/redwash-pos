@@ -508,6 +508,8 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .meta{margin-top:var(--s-h);font-size:12.5px;line-height:1.4;color:var(--muted)}
 .order .meta span{display:block}
 .order .meta .debt{color:var(--bad);font-weight:600}
+.order .meta .idrow{display:flex;gap:var(--s-2);white-space:nowrap}
+.order .meta .idrow b{color:var(--ink);font-weight:650}
 .order .oa{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-2)}
 .order .tot{font:700 15px/1.3 var(--font-sans);letter-spacing:-0.01em;white-space:nowrap}
 .order .adv{
@@ -625,14 +627,15 @@ a.srow,button.srow{cursor:pointer}
 #tabbar button:active{transform:scale(0.96)}
 #tabbar button.active{color:var(--acc);font-weight:700}
 #tabbar button.active::after{content:"";position:absolute;bottom:2px;width:18px;height:2px;border-radius:2px;background:var(--acc)}
-#tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tabbar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabCloseLbl{display:block;max-width:48px;font-size:11px}
 #tabbar #btnScan{
   justify-self:center;width:78px;height:78px;margin-top:-34px;border-radius:50%;
   background:var(--acc);color:var(--acc-ink);border:5px solid var(--bg);font-weight:700;gap:2px;
 }
 #tabbar #btnScan:hover{background:var(--acc-hover)}
-#tabbar #btnScan svg{width:28px;height:28px;stroke-width:1.8}
+#tabbar #btnScan svg{width:22px;height:22px;stroke-width:1.8}
+#tabbar #btnScan span{font-size:11px;line-height:1.05}
 
 /* ===== SHEETS, DIALOGS, CUSTOMER PICKER & CONFIRM ===== */
 #overlay{
@@ -935,7 +938,7 @@ a.srow,button.srow{cursor:pointer}
 <nav id="tabbar" aria-label="Navigasi POS">
   <button type="button" data-tab="new" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Baru</button>
   <button type="button" data-tab="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Pesanan</button>
-  <button id="btnScan" type="button" aria-label="Scan QR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>Scan QR</button>
+  <button id="btnScan" type="button" aria-label="Scan QR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg><span>Scan<br>QR</span></button>
   <button type="button" data-tab="close"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span id="tabCloseLbl">Mulai Kasir</span></button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Pengaturan</button>
 </nav>
@@ -2403,7 +2406,7 @@ function paintOrders(list, d) {
   $('#orderList').innerHTML = list.length ? list.map(o => `
     <div class="order${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" data-p="${esc(o.payStatus)}">
       <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<span class="badge sm ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
-      <div class="meta"><span>${esc(o.orderNo)}</span><span>${esc(shortDT(o.createdAt))}</span>${o.dueDate ? `<span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span>` : ''}${o.status !== 'Void' && o.payStatus !== 'Paid' ? `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa' : 'Hutang'} ${money(o.balance > 0 ? o.balance : o.total)}</span>` : ''}</div></div>
+      <div class="meta"><span class="idrow"><span>${esc(o.orderNo)}</span><b>${esc(shortDT(o.createdAt))}</b></span>${o.dueDate ? `<span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span>` : ''}${o.status !== 'Void' && o.payStatus !== 'Paid' ? `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa' : 'Hutang'} ${money(o.balance > 0 ? o.balance : o.total)}</span>` : ''}</div></div>
       <div class="oa"><b class="tot">${money(o.total)}</b>${advBtn(o)}</div>
     </div>`).join('') : '<div class="empty">No orders found</div>';
 }
