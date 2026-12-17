@@ -225,6 +225,13 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .crumb{font:600 14px/1.2 var(--font-sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbtn{height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:var(--s-2);color:var(--muted);font:500 13px/1 var(--font-sans);min-width:220px;cursor:pointer}
 .kbtn:hover{border-color:var(--line-strong);color:var(--ink)}
+.osync{height:36px;padding:0 var(--s-3);border-radius:999px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:6px;color:var(--muted);font:600 13px/1 var(--font-sans);white-space:nowrap;cursor:pointer}
+.osync svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.osync.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.osync.err{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.osync.busy svg{animation:osp .9s linear infinite}@keyframes osp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.osync.busy svg{animation:none}}
+.osync:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.osync[hidden]{display:none}
 .kbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .kbtn kbd{margin-left:auto;font:600 11px/1 var(--font-sans);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
 #pal{position:fixed;inset:0;z-index:80;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:12vh var(--s-4) 0}
@@ -1250,7 +1257,7 @@ body.ops-on #view{max-width:none;padding:0}
 <header id="top">
   <button id="menuBtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hbt"><b>Back Office</b><small id="whoTop" class="muted"></small></span></span>
-  <b class="crumb" id="crumb"></b><div class="top-r"><button class="kbtn" id="palBtn" type="button" aria-label="Cari halaman"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cari halaman</span><kbd>Ctrl K</kbd></button><button id="loBtn" class="btn sm lo" type="button" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
+  <b class="crumb" id="crumb"></b><div class="top-r"><button class="osync" id="opsSync" type="button" hidden></button><button class="kbtn" id="palBtn" type="button" aria-label="Cari halaman"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cari halaman</span><kbd>Ctrl K</kbd></button><button id="loBtn" class="btn sm lo" type="button" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 </header>
 <aside id="nav">
   <div class="sbhead">
@@ -1503,7 +1510,7 @@ async function boot() {
   } catch (e) { fail(e); }
 }
 function show(v) {
-  A.tab = v;
+  A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, ops: vOps, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
@@ -1788,7 +1795,7 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
 window.opsCall = q => rpcRaw('ops', q);
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
-  if (w && typeof w.goTo === 'function') { w.goTo(k); return; } // already open: switch its page, no reload
+  if (w && typeof w.goTo === 'function') { w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
   try { localStorage.setItem('catatan-toko-v2-tab', k); } catch (e) {} // app opens on this page
   const t = $('#opsTpl').innerHTML, b = t.indexOf('<!--body-->');
   $('#view').innerHTML = '<iframe id="opsFrame" class="opsf" title="Operational"></iframe>';
@@ -1796,8 +1803,12 @@ function vOps() {
   $('#opsFrame').onload = function () {
     try { // same site: hide the app's own menus, the back office sidebar replaces them
       const d = this.contentDocument, st = d.createElement('style');
-      st.textContent = '.side,.tabs{display:none!important}.app{margin-left:0!important}';
+      st.textContent = '.side,.tabs,.top{display:none!important}.app{margin-left:0!important}'; // .top: the back office top bar is the only header
       d.head.appendChild(st);
+      const src = d.getElementById('sync'), chip = $('#opsSync'); // its sync status moves to the top bar; tap = sync again
+      const ICO = { ok: '<path d="M5 12l5 5 9-10"/>', err: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', busy: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>', '': '<path d="M7 18h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 18z"/>' };
+      const mirror = () => { const st2 = ['ok', 'err', 'busy'].find(c => src.classList.contains(c)) || ''; chip.className = 'osync ' + st2; chip.title = src.title; chip.setAttribute('aria-label', 'Sinkron: ' + src.textContent.trim()); chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[st2] + '</svg><span>' + esc(src.textContent.trim()) + '</span>'; };
+      if (src) { new MutationObserver(mirror).observe(src, { attributes: true, childList: true, subtree: true }); mirror(); chip.hidden = A.tab !== 'ops'; chip.onclick = () => src.click(); }
     } catch (e) {}
   };
 }
