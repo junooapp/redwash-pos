@@ -179,40 +179,20 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .sbt small{display:block;color:var(--muted);font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbscroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--s-3) var(--s-2) var(--s-3);scrollbar-width:thin}
 #nav .sb-top{margin-bottom:var(--s-2)}
-.sb-div{height:1px;background:var(--line);margin:var(--s-2) var(--s-2) var(--s-3)}
+.sb-div{display:none}
 .sgrp{margin-bottom:var(--s-1)}
 .sgrp.grp-empty{display:none!important}
-#nav button.sbg{
-  display:flex;align-items:center;gap:var(--s-3);width:100%;height:36px;padding:0 var(--s-3);
-  border:1px solid transparent;background:none;color:var(--ink);font:600 13px/1 var(--font-sans);
-  border-radius:var(--r-sm);cursor:pointer;white-space:nowrap;text-align:left;margin-bottom:0;
-}
-#nav button.sbg:hover{background:var(--fill);color:var(--ink)}
-#nav button.sbg .gico{width:17px;height:17px;flex:0 0 17px;color:var(--muted)}
-#nav button.sbg .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#nav button.sbg .gchev{
-  width:14px;height:14px;flex:0 0 14px;color:var(--subtle);
-  transform:rotate(90deg);transition:transform var(--dur-micro) var(--ease);
-}
-#nav .sgrp.shut button.sbg .gchev{transform:none}
-#nav .sgrp:not(.shut) button.sbg .gico,#nav .sgrp.has-on button.sbg .gico{color:var(--acc)}
-#nav .sgrp.has-on.shut button.sbg{background:var(--acc-soft);color:var(--acc);border-color:var(--acc-rule)}
-#nav .sgrp.has-on.shut button.sbg .gchev{color:var(--acc)}
-.sglist{
-  margin:var(--s-1) 0 var(--s-1) var(--s-5);padding-left:var(--s-2);
-  border-left:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-h);
-}
-#nav .sgrp.shut .sglist{display:none}
+#nav .sbg{padding:var(--s-4) var(--s-3) var(--s-1);font:600 12px/1.2 var(--font-sans);color:var(--muted);white-space:nowrap}
+.sglist{display:flex;flex-direction:column;gap:var(--s-h)}
 #nav button,#nav a.sbl{
   position:relative;display:flex;align-items:center;gap:var(--s-3);width:100%;height:38px;padding:0 var(--s-3);
-  border:1px solid transparent;background:none;color:var(--muted);font:500 13.5px/1 var(--font-sans);
-  border-radius:var(--r-sm);cursor:pointer;text-decoration:none;white-space:nowrap;text-align:left;
-  margin-bottom:var(--s-h);
+  border:0;background:none;color:var(--muted);font:500 14px/1 var(--font-sans);
+  border-radius:8px;cursor:pointer;text-decoration:none;white-space:nowrap;text-align:left;
+  margin-bottom:var(--s-h);transition:background-color var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease);
 }
-#nav .sglist button.sbit{height:34px;padding:0 var(--s-2);gap:var(--s-2);font-size:13px;margin-bottom:0}
-#nav .sglist button.sbit svg{width:16px;height:16px;flex:0 0 16px}
+#nav .sglist button.sbit{margin-bottom:0}
 #nav button:hover,#nav a.sbl:hover{background:var(--fill);color:var(--ink)}
-#nav button.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc-rule);font-weight:700}
+#nav button.on{background:var(--acc-soft);color:var(--acc);font-weight:650}
 #nav svg:not(.hico){width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #nav button.mgr-off.mgr-off.mgr-off{display:none!important}
 .sbfoot{border-top:1px solid var(--line);padding:var(--s-2);padding-bottom:calc(var(--s-2) + env(safe-area-inset-bottom))}
@@ -222,11 +202,12 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 /* Sticky Top Header — crisp solid hairline bar */
 #top{
   display:flex;position:sticky;top:0;z-index:25;
-  background:var(--card);color:var(--ink);
+  background:color-mix(in oklch,var(--bg) 88%,transparent);color:var(--ink);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);padding:var(--s-2) var(--s-6);padding-top:calc(var(--s-2) + env(safe-area-inset-top));
   align-items:center;gap:var(--s-2);min-height:54px;
 }
-#top .hb{display:none;align-items:center;gap:var(--s-2);min-width:0;flex:1}
+#top .hb{display:none;flex:0 1 auto!important;align-items:center;gap:var(--s-2);min-width:0;flex:1}
 #top .hico{width:28px;height:28px;flex:0 0 28px;padding:0;border:0;border-radius:0;background:none;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #top .hbt{display:flex;flex-direction:column;min-width:0}
 #top b{font:700 14.5px/1.15 var(--font-display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -241,6 +222,22 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 #loBtn:hover{color:var(--bad);border-color:var(--bad-rule);background:var(--bad-soft)}
 #loBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 #scrim{display:none}
+.crumb{font:600 14px/1.2 var(--font-sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbtn{height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:var(--s-2);color:var(--muted);font:500 13px/1 var(--font-sans);min-width:220px;cursor:pointer}
+.kbtn:hover{border-color:var(--line-strong);color:var(--ink)}
+.kbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.kbtn kbd{margin-left:auto;font:600 11px/1 var(--font-sans);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+#pal{position:fixed;inset:0;z-index:80;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:12vh var(--s-4) 0}
+#pal[hidden]{display:none}
+#pal .pbx{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;animation:popIn var(--dur-short) var(--ease)}
+#pal input{width:100%;height:52px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0 var(--s-4);font-size:16px}
+#pal input:focus-visible{outline:0}
+#pal ul{list-style:none;margin:0;padding:var(--s-1);max-height:340px;overflow-y:auto}
+#pal li button{display:flex;align-items:center;gap:var(--s-3);width:100%;height:40px;padding:0 var(--s-3);border:0;border-radius:8px;background:none;color:var(--ink);font:500 14px/1 var(--font-sans);cursor:pointer;text-align:left}
+#pal li button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+#pal li button.on,#pal li button:hover{background:var(--acc-soft);color:var(--acc)}
+#pal li button.on svg{color:var(--acc)}
+#pal .empty{padding:var(--s-5)}
 
 /* Layout & Page Headers */
 .wrap{max-width:1400px;margin:0 auto;padding:var(--s-3) var(--s-6) var(--s-10)}
@@ -271,15 +268,15 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 #ovPeak{margin-bottom:var(--s-4);min-width:0;max-width:100%}
 
 /* Bento KPI Grid — Style A: Rich Burgundy Hero + Crisp White Satellites */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:var(--s-3);margin-bottom:var(--s-4)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0;margin-bottom:var(--s-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 .kpi{
-  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);
-  padding:var(--s-4);display:flex;flex-direction:column;justify-content:space-between;gap:var(--s-2);contain:layout style;
+  background:none;color:var(--ink);border:0;border-radius:0;box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line); /* hairlines between cells; the outer ones are clipped */
+  padding:var(--s-4) var(--s-5);display:flex;flex-direction:column;justify-content:flex-start;gap:var(--s-1);contain:layout style;
 }
-.kpi:not(.k-om):not(.r-pj):not(.h-tot):hover{background:var(--acc-blush);border-color:var(--acc-rule)}
 .kpi-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
-.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:600}
-.kpi b{display:block;font:800 22px/1.15 var(--font-display);letter-spacing:-0.025em;margin:0;white-space:normal;overflow-wrap:anywhere}
+.kpi small{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.kpi .kico{display:none}
+.kpi b{display:block;font:700 24px/1.2 var(--font-display);letter-spacing:-0.025em;margin:0;white-space:normal;overflow-wrap:anywhere}
 .kpi em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
 .kico{width:28px;height:28px;border-radius:var(--s-2);display:grid;place-items:center;flex:none;background:var(--fill);color:var(--muted)}
 .kico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -293,39 +290,25 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
   padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);font-size:12px;font-weight:600;
   background:color-mix(in oklch,var(--acc-ink) 16%,var(--acc));color:var(--acc-ink);
 }
-.kpis:has(.k-om),.kpis:has(.r-pj),.kpis:has(.h-tot){grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s-3)}
-.kpis .kpi.k-om,.kpis .kpi.r-pj,.kpis .kpi.h-tot{
-  grid-column:1/6;grid-row:1/3;padding:var(--s-5);
-  background:var(--acc);color:var(--acc-ink);border-color:var(--acc);
-}
-.kpis .kpi.k-om small,.kpis .kpi.r-pj small,.kpis .kpi.h-tot small{color:color-mix(in oklch,var(--acc-ink) 84%,var(--acc));font-weight:700}
-.kpis .kpi.k-om b,.kpis .kpi.r-pj b,.kpis .kpi.h-tot b{font-size:32px;color:var(--acc-ink);margin:var(--s-1) 0}
-.kpis .kpi.k-om .kico,.kpis .kpi.r-pj .kico,.kpis .kpi.h-tot .kico{background:color-mix(in oklch,var(--acc-ink) 16%,var(--acc));color:var(--acc-ink)}
-.kpis .kpi.k-pj,.kpis .kpi.r-om{grid-column:6/13;grid-row:1}
-.kpis:has(.k-tu) .kpi.k-pj,.kpis:has(.r-tu) .kpi.r-om{grid-column:6/10;grid-row:1}
-.kpis .kpi.k-tu,.kpis .kpi.r-tu{grid-column:10/13;grid-row:1}
-.kpis .kpi.k-pd,.kpis .kpi.r-av{grid-column:6/10;grid-row:2}
-.kpis .kpi.k-hu,.kpis .kpi.r-hu{grid-column:10/13;grid-row:2}
-.kpis .kpi.h-b0{grid-column:6/10;grid-row:1}
-.kpis .kpi.h-b1{grid-column:10/13;grid-row:1}
-.kpis .kpi.h-b2{grid-column:6/13;grid-row:2}
+.kpis .kpi.k-om b,.kpis .kpi.r-pj b,.kpis .kpi.h-tot b{color:var(--acc)}
+.kpis .kpi-pill{display:inline;padding:0;background:none;color:var(--muted);font-size:12.5px;font-weight:500}
 
 /* Toolbars, Inputs, Buttons, Chips, Segments */
 .toolbar{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--s-3)}
 .toolbar[hidden]{display:none}
 .toolbar .sp{flex:1}
 .tgl{
-  display:inline-flex;gap:var(--s-h);background:var(--fill);color:var(--ink);border:1px solid var(--line);
-  padding:var(--s-h);border-radius:var(--r-pill);max-width:100%;overflow-x:auto;scrollbar-width:none;flex:0 0 auto;
+  display:inline-flex;gap:var(--s-h);background:var(--fill);color:var(--ink);border:0;
+  padding:3px;border-radius:var(--r-sm);max-width:100%;overflow-x:auto;scrollbar-width:none;flex:0 0 auto;
 }
 .tgl::-webkit-scrollbar{display:none}
 .tgl .chip{
-  border:0;background:transparent;color:var(--muted);border-radius:var(--r-pill);
-  min-height:28px;padding:var(--s-1) var(--s-2);font-size:12px;line-height:1.2;
+  flex:none;border:0;background:transparent;color:var(--muted);border-radius:7px;
+  min-height:30px;padding:var(--s-1) var(--s-3);font-size:13px;font-weight:600;line-height:1.2;
   display:inline-flex;align-items:center;gap:var(--s-1);white-space:nowrap;
 }
-.tgl .chip:hover{background:var(--card);color:var(--ink)}
-.tgl .chip.on{background:var(--acc);color:var(--acc-ink);font-weight:700}
+.tgl .chip:hover{color:var(--ink)}
+.tgl .chip.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)}
 .tgl .chip-cal svg{width:13px;height:13px;flex:0 0 13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .drow{display:inline-flex;align-items:center;gap:var(--s-1);flex-wrap:wrap;max-width:100%}
 .drow[hidden]{display:none}
@@ -472,17 +455,17 @@ input[type=color]{-webkit-appearance:auto;appearance:auto;height:40px;padding:va
 .bar{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end}
 .bar i{
   display:block;width:100%;border-radius:4px 4px 2px 2px;min-height:3px;
-  background:var(--acc);opacity:0.86;
-  transform-origin:bottom center;animation:growY 0.4s var(--ease) backwards;transition:opacity var(--dur-micro) var(--ease);
+  background:var(--acc-rule);
+  transform-origin:bottom center;animation:growY 0.4s var(--ease) backwards;transition:background-color var(--dur-micro) var(--ease);
 }
-.bar:hover i{opacity:1}
+.bar:hover i,.bar:last-child i{background:var(--acc)}
 .chart.pk{gap:var(--s-h)}
 .chart.pk .bar:not(.hi) i{opacity:0.4}
 .chart.pk .bar.hi i{opacity:1}
 .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;font-weight:500;margin-top:var(--s-2);max-width:100%;overflow:hidden}
 .axis.pkax{gap:var(--s-h);justify-content:flex-start}
 .axis.pkax span{flex:1 1 0;min-width:0;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden}
-.meter{height:8px;background:var(--fill);border-radius:var(--r-sm);overflow:hidden;margin:var(--s-1) 0 var(--s-3)}
+.meter{height:6px;background:var(--fill);border-radius:var(--r-sm);overflow:hidden;margin:var(--s-1) 0 var(--s-3)}
 .meter i{display:block;height:100%;background:var(--acc);border-radius:var(--r-sm);transform-origin:left center;animation:growX 0.45s var(--ease) backwards}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-2);font-size:13.5px}
 .heat{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:var(--s-h);align-items:center;max-width:100%;overflow:hidden}
@@ -540,13 +523,13 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{
   text-align:left;font-size:12px;font-weight:600;
   color:var(--muted);padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line);
-  white-space:nowrap;background:var(--fill);
+  white-space:nowrap;background:var(--card);
 }
 td{padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line);vertical-align:middle}
 tfoot td{background:var(--fill);color:var(--ink);border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
 tbody tr:last-child td{border-bottom:0}
 tbody tr.click{cursor:pointer}
-@media (min-width:1025px){tbody tr.click:hover td{background:var(--acc-blush)}}
+@media (min-width:1025px){tbody tr.click td{transition:background-color var(--dur-micro) var(--ease)}tbody tr.click:hover td{background:var(--fill)}}
 tbody tr.tapped td{background:var(--acc-soft)}
 tr.off td{opacity:0.5}tr.off td:last-child,tr.off td:nth-last-child(2){opacity:1}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -573,7 +556,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .sw input,.modal .sw input{opacity:0;width:0;height:0;position:absolute;margin:0}
 .sw span{position:absolute;inset:0;background:var(--line-strong);border-radius:var(--r-pill);cursor:pointer}
 .sw span::before{content:"";position:absolute;width:22px;height:22px;left:2px;top:2px;background:var(--thumb);border-radius:50%;transition:transform var(--dur-short) var(--ease)}
-.sw input:checked+span{background:var(--ok)}.sw input:checked+span::before{transform:translateX(18px)}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span::before{transform:translateX(18px)}
 .sw.sm{width:38px;height:22px}.sw.sm span::before{width:18px;height:18px}.sw.sm input:checked+span::before{transform:translateX(16px)}
 .swrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-3)}
 .swrow>div:first-child{min-width:0}
@@ -647,7 +630,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .pm4 .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);min-height:54px;padding:var(--s-1);border-radius:var(--r-sm);font-size:11.5px;font-weight:700;line-height:1.15;text-align:center;min-width:0;background:var(--card);color:var(--ink)}
 .pm4 .chip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pm4 .chip svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pm4 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pm4 .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .tuq{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .tuq .chip{background:var(--card);color:var(--ink)}
 
@@ -662,11 +645,14 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 }
 #pickOv{z-index:70}#cfOv{z-index:85}
 #overlay[hidden]{display:none}
+#overlay{justify-content:flex-end;align-items:stretch;padding:0;animation:fadeIn var(--dur-short) var(--ease)}
 .modal,#pickOv .pbox{
   background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
   padding:var(--s-6);animation:popIn var(--dur-short) var(--ease);
 }
+.modal{max-width:500px;max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;animation:slideIn 240ms var(--ease)}
+.modal .acts{position:sticky;bottom:calc(var(--s-6) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-6) * -1) calc(var(--s-6) * -1);padding:var(--s-3) var(--s-6) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
 #pickOv .pbox{display:flex;flex-direction:column;padding:var(--s-4);max-height:82dvh}
 #pickOv .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
@@ -727,14 +713,11 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 
 /* Desktop collapsed sidebar (>= 1025px) */
 @media (min-width:1025px){
-  body.sb-min #nav .lbl,body.sb-min #nav .sbt,body.sb-min #nav .gico,body.sb-min #nav .gchev{display:none}
+  body.sb-min #nav .lbl,body.sb-min #nav .sbt,body.sb-min .kbtn span,body.sb-min .kbtn kbd{display:none}
   body.sb-min .sbhead{justify-content:center;padding-left:0;padding-right:0}
   body.sb-min #nav button,body.sb-min #nav a.sbl{justify-content:center;padding:0}
   body.sb-min #nav .sb-div{display:none}
-  body.sb-min #nav button.sbg{height:1px;min-height:0;padding:0;border:0;border-radius:0;background:var(--line);margin:var(--s-2);pointer-events:none}
-  body.sb-min #nav .sgrp .sglist{display:flex!important;margin:0;padding:0;border-left:0;gap:var(--s-h)}
-  body.sb-min #nav .sglist button.sbit{height:38px;padding:0}
-  body.sb-min #nav .sglist button.sbit svg{width:18px;height:18px;flex:0 0 18px}
+  body.sb-min #nav .sbg{height:1px;padding:0;font-size:0;background:var(--line);margin:var(--s-2)}
 }
 #nav button.feat-off{display:none!important}
 .set-sec{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;margin:var(--s-6) var(--s-h) var(--s-3);padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
@@ -763,7 +746,12 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   body.sb-open #nav{transform:none;border-right-color:var(--line-strong)}
   #scrim{display:block;position:fixed;inset:0;z-index:35;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--dur-short) var(--ease)}
   body.sb-open #scrim{opacity:1;pointer-events:auto}
-  #sbToggle{display:none}
+  #nav #sbToggle{display:none}
+  #top .crumb{display:none}
+  .kbtn{min-width:0;width:36px;padding:0;justify-content:center}.kbtn span,.kbtn kbd{display:none}
+  #overlay{align-items:flex-end}
+  .modal{height:auto;max-height:92dvh;max-width:none;border-radius:var(--r-xl) var(--r-xl) 0 0;border-width:1px 0 0;padding:var(--s-5) var(--s-4);animation:slideUp 260ms var(--ease)}
+  .modal .acts{bottom:calc(var(--s-4) * -1);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
   #toast{left:50%}
   .wrap{padding:var(--s-2) var(--s-3) calc(var(--s-10) + env(safe-area-inset-bottom))}
   .head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-1) var(--s-2);margin:var(--s-2) 0 var(--s-3)}
@@ -796,22 +784,14 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .cl-mob{display:block}
   .cl-card{padding:var(--s-3);margin-bottom:var(--s-2);border-radius:var(--r-md)}
   .cl-note-bar{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);margin-top:var(--s-2);padding:var(--s-2) var(--s-3)}
-  .kpis,.kpis:has(.k-om),.kpis:has(.r-pj),.kpis:has(.h-tot){
-    grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);margin-bottom:var(--s-3);
-  }
-  .kpi{padding:var(--s-3);gap:var(--s-1);border-radius:var(--r-md)}
-  .kpi small{font-size:11px}
-  .kpi b{font-size:17px}
-  .kpi em{font-size:11px;line-height:1.3}
-  .kico{width:24px;height:24px;border-radius:7px}
-  .kico svg{width:13px;height:13px}
-  .kpi-pill{font-size:11px;padding:var(--s-h) var(--s-2)}
-  .kpis .kpi.k-om,.kpis .kpi.r-pj,.kpis .kpi.h-tot{grid-column:1/-1;grid-row:auto;padding:var(--s-3) var(--s-4)}
-  .kpis .kpi.k-om b,.kpis .kpi.r-pj b,.kpis .kpi.h-tot b{font-size:24px;margin:var(--s-h) 0}
-  .kpis .kpi.k-pj,.kpis:has(.k-tu) .kpi.k-pj,.kpis .kpi.k-pd,.kpis .kpi.k-hu,.kpis .kpi.k-tu,
-  .kpis .kpi.r-om,.kpis:has(.r-tu) .kpi.r-om,.kpis .kpi.r-av,.kpis .kpi.r-hu,.kpis .kpi.r-tu,
-  .kpis .kpi.h-b0,.kpis .kpi.h-b1{grid-column:auto;grid-row:auto}
-  .kpis:not(:has(.k-tu)) .kpi.k-hu,.kpis:not(:has(.r-tu)) .kpi.r-hu,.kpis .kpi.h-b2{grid-column:1/-1;grid-row:auto}
+  .kpis,.kpis:has(.k-om),.kpis:has(.r-pj),.kpis:has(.h-tot){grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-bottom:var(--s-3)}
+  .kpi{padding:var(--s-3) var(--s-4);gap:var(--s-h);border-radius:0}
+  .kpi small{font-size:12px}
+  .kpi b{font-size:18px}
+  .kpi em{font-size:11.5px;line-height:1.3}
+  .kpis .kpi.k-om,.kpis .kpi.r-pj,.kpis .kpi.h-tot{grid-column:1/-1}
+  .kpis .kpi.k-om b,.kpis .kpi.r-pj b,.kpis .kpi.h-tot b{font-size:24px}
+  .kpis:not(:has(.k-tu)) .kpi.k-hu,.kpis:not(:has(.r-tu)) .kpi.r-hu,.kpis .kpi.h-b2{grid-column:1/-1}
   .sums{gap:var(--s-1) var(--s-3);padding:var(--s-2) var(--s-3);font-size:12.5px}
   .pager{padding:var(--s-2) var(--s-3);font-size:12.5px}
   .toolbar .sbox.open{flex:1 1 100%;width:100%}
@@ -1067,22 +1047,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .set-bento-sw>.card{grid-column:span 2}
   .set-bento-sw>.card.b-wide{grid-column:span 3}
   .set-bento-cfg>.card.b-full{grid-column:1/-1}
-  .kpis{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:var(--s-2);margin-bottom:var(--s-3)}
-  .kpis:has(.k-om),.kpis:has(.r-pj),.kpis:has(.h-tot){grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s-2)}
-  .kpi{padding:var(--s-3) var(--s-4);gap:var(--s-2);border-radius:var(--r-md)}
-  .kpi b{font-size:19px}
-  .kico{width:26px;height:26px;border-radius:var(--s-2)}
-  .kico svg{width:14px;height:14px}
-  .kpis .kpi.k-om,.kpis .kpi.r-pj,.kpis .kpi.h-tot{grid-column:1/6;grid-row:1/3;padding:var(--s-4)}
-  .kpis .kpi.k-om b,.kpis .kpi.r-pj b,.kpis .kpi.h-tot b{font-size:24px}
-  .kpis .kpi.k-pj,.kpis .kpi.r-om{grid-column:6/13;grid-row:1}
-  .kpis:has(.k-tu) .kpi.k-pj,.kpis:has(.r-tu) .kpi.r-om{grid-column:6/10;grid-row:1}
-  .kpis .kpi.k-tu,.kpis .kpi.r-tu{grid-column:10/13;grid-row:1}
-  .kpis .kpi.k-pd,.kpis .kpi.r-av{grid-column:6/10;grid-row:2}
-  .kpis .kpi.k-hu,.kpis .kpi.r-hu,.kpis:not(:has(.k-tu)) .kpi.k-hu,.kpis:not(:has(.r-tu)) .kpi.r-hu{grid-column:10/13;grid-row:2}
-  .kpis .kpi.h-b0{grid-column:6/10;grid-row:1}
-  .kpis .kpi.h-b1{grid-column:10/13;grid-row:1}
-  .kpis .kpi.h-b2{grid-column:6/13;grid-row:2}
+  .kpis{gap:0;margin-bottom:var(--s-3)}
+  .kpi{padding:var(--s-3) var(--s-4)}
+  .kpi b{font-size:20px}
   .toolbar .sbox.open{flex:0 1 256px;width:256px}
   table.rc tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);align-items:stretch}
   table.rc tr{margin-bottom:0;height:100%}
@@ -1101,9 +1068,12 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes popIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
 @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
-#view>*{animation:rise var(--dur-short) var(--ease) backwards}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
 }
@@ -1128,7 +1098,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 <header id="top">
   <button id="menuBtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hbt"><b>Back Office</b><small id="whoTop" class="muted"></small></span></span>
-  <div class="top-r"><button id="loBtn" class="btn sm lo" type="button" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
+  <b class="crumb" id="crumb"></b><div class="top-r"><button class="kbtn" id="palBtn" type="button" aria-label="Cari halaman"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cari halaman</span><kbd>Ctrl K</kbd></button><button id="loBtn" class="btn sm lo" type="button" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 </header>
 <aside id="nav">
   <div class="sbhead">
@@ -1136,70 +1106,55 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
     <div class="sbt"><b id="shop"></b><small>Back Office<span id="whoTxt"></span></small></div>
   </div>
   <div class="sbscroll">
-    <button data-v="overview" class="on sb-top" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="lbl">Overview</span></button>
+    <button data-v="overview" class="on sb-top" title="Ringkasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="lbl">Ringkasan</span></button>
     <div class="sb-div" aria-hidden="true"></div>
 
     <div class="sgrp shut" data-grp="sales">
-      <button type="button" class="sbg" data-g="sales" aria-expanded="false">
-        <svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>
-        <span class="lbl">Sales &amp; Cash</span>
-        <svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+      <div class="sbg">Penjualan</div>
       <div class="sglist">
-        <button data-v="tx" class="sbit" title="Transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Transactions</span></button>
-        <button data-v="reports" class="sbit" title="Reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.2"/></svg><span class="lbl">Reports</span></button>
-        <button data-v="closings" class="sbit" title="Closings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span class="lbl">Closings</span></button>
+        <button data-v="tx" class="sbit" title="Transaksi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Transaksi</span></button>
+        <button data-v="reports" class="sbit" title="Laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.2"/></svg><span class="lbl">Laporan</span></button>
+        <button data-v="closings" class="sbit" title="Tutup kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span class="lbl">Tutup kasir</span></button>
       </div>
     </div>
 
     <div class="sgrp shut" data-grp="customers">
-      <button type="button" class="sbg" data-g="customers" aria-expanded="false">
-        <svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3 3 0 0 1 0 6M18 14.5c2 .6 3.5 2.4 3.5 5.5"/></svg>
-        <span class="lbl">Customers</span>
-        <svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+      <div class="sbg">Pelanggan</div>
       <div class="sglist">
-        <button data-v="customers" class="sbit" title="Customers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Customers</span></button>
+        <button data-v="customers" class="sbit" title="Pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Pelanggan</span></button>
         <button data-v="debts" class="sbit" title="Hutang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"/></svg><span class="lbl">Hutang</span></button>
-        <button data-v="topups" class="sbit" title="Top-up"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Top-up</span></button>
+        <button data-v="topups" class="sbit" title="Top-up saldo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Top-up saldo</span></button>
       </div>
     </div>
 
     <div class="sgrp shut" data-grp="catalog">
-      <button type="button" class="sbg" data-g="catalog" aria-expanded="false">
-        <svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.4"/></svg>
-        <span class="lbl">Catalog &amp; Offers</span>
-        <svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+      <div class="sbg">Katalog</div>
       <div class="sglist">
-        <button data-v="services" class="sbit" title="Services"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="14" r="4"/><path d="M7.5 5.5h.01M10.5 5.5h.01"/></svg><span class="lbl">Services</span></button>
-        <button data-v="promos" class="sbit" title="Promos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg><span class="lbl">Promos</span></button>
+        <button data-v="services" class="sbit" title="Layanan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="14" r="4"/><path d="M7.5 5.5h.01M10.5 5.5h.01"/></svg><span class="lbl">Layanan</span></button>
+        <button data-v="promos" class="sbit" title="Promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg><span class="lbl">Promo</span></button>
       </div>
     </div>
 
     <div class="sgrp shut" data-grp="system">
-      <button type="button" class="sbg" data-g="system" aria-expanded="false">
-        <svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/></svg>
-        <span class="lbl">System</span>
-        <svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+      <div class="sbg">Sistem</div>
       <div class="sglist">
-        <button data-v="users" class="sbit" title="Users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/><path d="M17 11l1.5 1.5L21 10"/></svg><span class="lbl">Users</span></button>
-        <button data-v="audit" class="sbit" title="Audit log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg><span class="lbl">Audit log</span></button>
-        <button data-v="settings" class="sbit" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">Settings</span></button>
+        <button data-v="users" class="sbit" title="Pengguna"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/><path d="M17 11l1.5 1.5L21 10"/></svg><span class="lbl">Pengguna</span></button>
+        <button data-v="audit" class="sbit" title="Log aktivitas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg><span class="lbl">Log aktivitas</span></button>
+        <button data-v="settings" class="sbit" title="Pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">Pengaturan</span></button>
       </div>
     </div>
   </div>
   <div class="sbfoot">
-    <a class="sbl" id="posLink" href="#" title="Open POS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lbl">Open POS</span></a>
-    <button id="sbToggle" type="button" title="Collapse menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Collapse</span></button>
+    <a class="sbl" id="posLink" href="#" title="Buka kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lbl">Buka kasir</span></a>
+    <button id="sbToggle" type="button" title="Ciutkan menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Ciutkan</span></button>
   </div>
 </aside>
 <div id="scrim"></div>
 <div class="wrap" id="alertWrap" hidden style="padding-bottom:0;padding-top:12px"></div>
 <div class="wrap" id="view"></div>
 <div id="overlay" hidden><div class="modal" id="modal"></div></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="pal" role="dialog" aria-modal="true" aria-label="Cari halaman" hidden><div class="pbx"><input id="palQ" placeholder="Ketik nama halaman" autocomplete="off"><ul id="palL"></ul></div></div>
 <div id="lock" hidden><form class="box" id="loginForm" novalidate>
   <div class="brand">
     <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg></div>
@@ -1389,11 +1344,10 @@ async function boot() {
     show(A.tab);
   } catch (e) { fail(e); }
 }
-let syncAccordion = () => {};
 function show(v) {
   A.tab = v;
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
-  syncAccordion(v);
+  { const b = $('#nav button[data-v="' + v + '"] .lbl'); $('#crumb').textContent = b ? b.textContent : ''; }
   const fn = { overview: vOverview, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
   window.scrollTo(0, 0); fn(); checkAlerts();
@@ -1421,30 +1375,30 @@ $('#nav').addEventListener('click', e => {
     if (b.dataset.v === A.tab) RC.clear(); /* clicking the open page forces a fresh load */
   show(b.dataset.v);
 });
-/* sidebar groups: accordion (one group open at a time, auto-opens active tab's group, remembered on this device). */
+/* Ctrl K (or the search button): jump to any page that is switched on */
 (function () {
-  let openGrp = '';
-  try { openGrp = localStorage.getItem('bo_grp_v2') || ''; } catch (e) {}
-  const paint = () => $$('#nav .sgrp').forEach(g => {
-    const k = g.dataset.grp, isOpen = openGrp === k;
-    g.classList.toggle('shut', !isOpen);
-    const btn = $('.sbg', g);
-    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    g.classList.toggle('has-on', !!$('button.on', g));
-  });
-  const save = () => { try { localStorage.setItem('bo_grp_v2', openGrp); } catch (e) {} };
-  syncAccordion = v => {
-    const active = $('#nav button[data-v="' + v + '"]');
-    const grp = active && active.closest('.sgrp');
-    if (grp) { openGrp = grp.dataset.grp; save(); }
-    paint();
+  let res = [], at = 0;
+  const pages = () => $$('#nav button[data-v]').filter(b => !b.classList.contains('feat-off') && !b.classList.contains('mgr-off'));
+  const paint = () => {
+    const q = $('#palQ').value.trim().toLowerCase();
+    res = pages().filter(b => !q || $('.lbl', b).textContent.toLowerCase().includes(q));
+    at = Math.min(at, Math.max(res.length - 1, 0));
+    $('#palL').innerHTML = res.length ? res.map((b, i) => `<li><button type="button" class="${i === at ? 'on' : ''}" data-i="${i}">${b.querySelector('svg').outerHTML}${esc($('.lbl', b).textContent)}</button></li>`).join('') : '<li class="empty">Tidak ditemukan</li>';
   };
-  $('.sbscroll').addEventListener('click', e => {
-    const h = e.target.closest('button.sbg[data-g]'); if (!h) return;
-    openGrp = openGrp === h.dataset.g ? '' : h.dataset.g;
-    save(); paint();
+  const open = () => { $('#palQ').value = ''; at = 0; paint(); $('#pal').hidden = false; setTimeout(() => $('#palQ').focus(), 20); };
+  const close = () => { $('#pal').hidden = true; };
+  const go = i => { const b = res[i]; close(); if (b) b.click(); };
+  $('#palBtn').addEventListener('click', open);
+  $('#palQ').addEventListener('input', () => { at = 0; paint(); });
+  $('#palQ').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { at = Math.min(at + 1, res.length - 1); paint(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { at = Math.max(at - 1, 0); paint(); e.preventDefault(); }
+    if (e.key === 'Enter') go(at);
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
   });
-  paint();
+  $('#palL').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); });
+  $('#pal').addEventListener('click', e => { if (e.target.id === 'pal') close(); });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#lock').hidden) { e.preventDefault(); open(); } });
 })();
 /* mark the tapped list card (phones); stays until another card is tapped */
 document.addEventListener('click', e => {
@@ -1676,7 +1630,7 @@ function setPreset(p) {
 async function vOverview() {
   const R = A.range;
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo']];
-  $('#view').innerHTML = head('Overview', peakGraphsOn() ? 'Omset, sales, payment breakdown, top services, and peak hours.' : 'Omset, sales, payment breakdown, and top services.') + `
+  $('#view').innerHTML = head('Ringkasan', peakGraphsOn() ? 'Omset, sales, payment breakdown, top services, and peak hours.' : 'Omset, sales, payment breakdown, and top services.') + `
     <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody" class="empty">Loading…</div>`;
   $('#ovBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
@@ -1845,7 +1799,7 @@ function downloadCsv(name, head, lines) {
 async function vReports() {
   const R = A.rep;
   const presets = [['today', 'Today'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo']];
-  $('#view').innerHTML = head('Reports', 'Sales by day, service, payment method, cashier, promo, and month.', '<button class="btn" id="rpCsv">Export CSV</button>') + `
+  $('#view').innerHTML = head('Laporan', 'Sales by day, service, payment method, cashier, promo, and month.', '<button class="btn" id="rpCsv">Export CSV</button>') + `
     <div class="toolbar" id="rpBar">${rangeBarHtml('rp', R.p, R.from, R.to, presets)}</div>
     <div id="rpKpi"></div>
     <div class="seg" id="rpSeg">${REP_VIEWS.map(v => `<button data-v="${v[0]}" class="${R.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
@@ -2017,7 +1971,7 @@ function svcList() {
 }
 function vServices() {
   const F = A.sv;
-  $('#view').innerHTML = head('Services', 'Laundry services, pricing, Paket contents, and POS visibility.',
+  $('#view').innerHTML = head('Layanan', 'Laundry services, pricing, Paket contents, and POS visibility.',
     '<button class="btn primary" id="svcAdd">Add service</button>') + `
     <div class="toolbar">
       <div class="seg" id="svSeg" style="margin:0">${[['', 'All'], ['Paket', 'Paket'], ['Non-Paket', 'Non-Paket']].map(x => `<button data-c="${x[0]}" class="${F.cat === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
@@ -2134,7 +2088,7 @@ function vPromos() {
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promotion</th><th>Applies to</th><th>Offer</th><th>Who</th><th>Min qty</th><th>Period</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
   const used = A.promos.filter(isUsed), live = A.promos.filter(p => !isUsed(p) && promoState(p) === 'Live'), rest = A.promos.filter(p => !isUsed(p) && promoState(p) !== 'Live');
-  $('#view').innerHTML = head('Promotions', 'Automatic discounts and coupon codes applied at POS checkout.',
+  $('#view').innerHTML = head('Promo', 'Automatic discounts and coupon codes applied at POS checkout.',
     '<button class="btn" id="prPerf">Performance</button> <button class="btn primary" id="prAdd">New promotion</button>') +
     (A.promos.length
       ? `<div class="sec"><h2>Active</h2><span>${live.length} ${live.length === 1 ? 'promotion' : 'promotions'}</span></div>` +
@@ -2352,7 +2306,7 @@ function vTx() {
   const T = A.tx, f = T.f;
   if (!T.p) T.p = 'month';
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo'], ['all', 'All']];
-  $('#view').innerHTML = head('Transactions', 'Order and payment history with filters, detail view, and CSV export.',
+  $('#view').innerHTML = head('Transaksi', 'Order and payment history with filters, detail view, and CSV export.',
     '<button class="btn" id="txCsv">Export CSV</button>') + `
     <div class="seg" id="txSeg"><button data-m="orders" class="${T.mode === 'orders' ? 'on' : ''}">Orders</button><button data-m="payments" class="${T.mode === 'payments' ? 'on' : ''}">Payments</button></div>
     <div class="toolbar" id="txBar">
@@ -2473,7 +2427,7 @@ function exportCsv() {
 /* ======================= CLOSINGS ======================= */
 A.clPage = 0;
 async function vClosings() {
-  $('#view').innerHTML = head('Closings', 'End-of-day cash reconciliation, expected vs. counted, and variance.') + '<div class="card flush" id="clCard"><div class="empty">Loading…</div></div>';
+  $('#view').innerHTML = head('Tutup kasir', 'End-of-day cash reconciliation, expected vs. counted, and variance.') + '<div class="card flush" id="clCard"><div class="empty">Loading…</div></div>';
   try {
     const rows = await rpc('closings'); if (A.tab !== 'closings') return;
     const lim = alertsOn() ? (Number(A.settings.CashAlertAmt) || 0) : 0;
@@ -2564,7 +2518,7 @@ async function vCustomers() {
   const C = A.cust;
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   if (C.sel) return vCustomer(C.sel);
-  $('#view').innerHTML = head('Customers', 'Customer directory, Member status, saldo, points, and insights.',
+  $('#view').innerHTML = head('Pelanggan', 'Customer directory, Member status, saldo, points, and insights.',
     '<button class="btn" id="cDup">Find duplicates</button> <button class="btn primary" id="cAdd">+ New</button>') + `
     <div class="toolbar"><div class="seg" id="cMode" style="margin:0"><button data-m="all">All customers</button><button data-m="quiet">Quiet members</button><button data-m="insights">Insights</button></div></div>
     <div class="toolbar" id="cBarAll">
@@ -3000,7 +2954,7 @@ function auDetail(x) {
 async function vAudit() {
   const T = A.audit;
   const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  $('#view').innerHTML = head('Audit log', 'Staff activity log for voids, item edits, discounts, and logins.') + `
+  $('#view').innerHTML = head('Log aktivitas', 'Staff activity log for voids, item edits, discounts, and logins.') + `
     <div class="toolbar" id="auBar">
       ${[['', 'All'], ['Void', 'Void'], ['Quantity', 'Quantity'], ['Discount', 'Discount'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Search user, order, detail" value="${esc(T.q)}" style="min-width:220px">
@@ -3049,7 +3003,7 @@ function methodIcon(m) {
 function vTopups() {
   const T = A.tu, f = T.f, canAdd = A.role !== 'manager' && depOnA();
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo'], ['all', 'All']];
-  $('#view').innerHTML = head('Top-up', depOnA() ? 'Customer saldo balances, top-ups, usage, refunds, and adjustments.' : 'Saldo is off. Turn it on under Settings > Additional features.',
+  $('#view').innerHTML = head('Top-up saldo', depOnA() ? 'Customer saldo balances, top-ups, usage, refunds, and adjustments.' : 'Saldo is off. Turn it on under Settings > Additional features.',
     '<button class="btn" id="tuCsv" type="button">Export CSV</button>' + (canAdd ? ' <button class="btn primary" id="tuAdd" type="button">Top-up</button>' : '')) + `
     <div id="tuKpi"></div>
     <div class="seg" id="tuSeg">${TU_TYPES.map(x => `<button type="button" data-t="${x[0]}" class="${f.type === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
@@ -3187,7 +3141,7 @@ async function openCustPicker(onPick) {
 const roleBadge = r => r === 'admin' ? badge('Admin', 'Live') : (r === 'manager' ? badge('Manager', 'Partial') : badge('Cashier', 'Received'));
 const adminCount = () => A.users.filter(u => u.role === 'admin').length;
 async function vUsers() {
-  $('#view').innerHTML = head('Users', 'POS and Back Office staff accounts, roles, and login PINs.',
+  $('#view').innerHTML = head('Pengguna', 'POS and Back Office staff accounts, roles, and login PINs.',
     '<button class="btn primary" id="usAdd">Add user</button>') + '<div class="card flush" id="usCard"><div class="empty">Loading…</div></div>';
   $('#usAdd').onclick = () => editUser(null);
   const paint = () => {
@@ -3251,7 +3205,7 @@ function editUser(v) {
 /* ======================= SETTINGS ======================= */
 function vSettings() {
   const s = A.settings;
-  $('#view').innerHTML = head('Settings', 'Essential shop setup, access PINs, and optional feature switches.', '<button class="btn primary" id="sSave">Save settings</button>') + `
+  $('#view').innerHTML = head('Pengaturan', 'Essential shop setup, access PINs, and optional feature switches.', '<button class="btn primary" id="sSave">Save settings</button>') + `
     <div class="set-sec">
       <div><h2>Essential</h2><p>Core shop details, receipt formatting, payment methods, and back-office access PINs.</p></div>
       <span class="badge b-Live">Always active</span>
