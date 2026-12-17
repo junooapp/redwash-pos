@@ -1136,6 +1136,85 @@ table.cx-o td.trunc{max-width:170px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
 }
+
+/* ===== Bento redesign ===== */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tile:oklch(0.34 0.105 14);--tile-ink:oklch(0.97 0.01 12)}}
+:root[data-theme=dark]{--tile:oklch(0.34 0.105 14);--tile-ink:oklch(0.97 0.01 12)}
+:root{--tile:var(--acc);--tile-ink:var(--acc-ink);--side:color-mix(in oklch,var(--fill) 50%,var(--bg));--sh-card:0 1px 2px oklch(0.25 0.03 15 / .05),0 6px 20px oklch(0.25 0.03 15 / .06)}
+#nav{background:var(--side)}
+#nav button[data-v].on{background:var(--card);color:var(--acc);box-shadow:0 1px 2px oklch(0.25 0.03 15 / .08)}
+#nav button.has-sub[aria-expanded=true]:not(.on){color:var(--ink);font-weight:600}
+#nav button.has-sub[aria-expanded=true]>svg:first-child{color:var(--acc)}
+#nav svg.chev{width:15px;height:15px;flex:0 0 15px;margin-left:auto;opacity:.7;transition:transform var(--dur-micro) var(--ease)}
+#nav button.has-sub[aria-expanded=true] svg.chev{transform:rotate(90deg)}
+#nav button.sbg{height:auto;margin:0;padding:var(--s-4) var(--s-3) var(--s-1);font:600 12px/1.2 var(--font-sans);color:var(--muted);background:none;box-shadow:none}
+#nav button.sbg:hover{background:none;color:var(--ink)}
+#nav svg.gchev{width:14px;height:14px;flex:0 0 14px;margin-left:auto;transition:transform var(--dur-micro) var(--ease)}
+#nav .sgrp.fold svg.gchev{transform:rotate(-90deg)}
+#nav .sgrp.fold .sglist{display:none}
+.sbsub{margin:2px 0 6px 21px;padding-left:12px;border-left:1px solid var(--line-strong)}
+.sbsub[hidden]{display:none}
+#nav .sbsub button{height:34px;margin:0 0 1px;padding:0 var(--s-3);font-size:13.5px;color:var(--muted);font-weight:500}
+#nav .sbsub button.on{background:var(--acc-soft);color:var(--acc);font-weight:650;box-shadow:none}
+#nav .sbsub button.on::before{content:"";position:absolute;left:-13px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--acc)}
+body.sb-min #nav .sbsub,body.sb-min #nav svg.chev,body.sb-min #nav svg.gchev{display:none}
+body.sb-min #nav .sgrp.fold .sglist{display:flex}
+.crumb span{color:var(--muted);font-weight:500}
+.crumb i{font-style:normal;color:var(--line-strong);margin:0 8px}
+.crumb b{font-weight:650}
+.card{box-shadow:var(--sh-card)}
+thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
+/* figures as a bento: the first tile is the big burgundy one */
+#view .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:none;border:0;border-radius:0;overflow:visible;margin-bottom:14px}
+#view .kpis .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-card);padding:18px 20px;grid-column:auto}
+#view .kpis .kpi .kico{display:grid}
+#view .kpis .kpi b{font-size:22px;margin-top:auto;padding-top:var(--s-3)}
+#view .kpis .kpi:first-child{grid-column:span 2;grid-row:span 2;background:var(--tile);border-color:var(--tile);color:var(--tile-ink);position:relative;overflow:hidden}
+#view .kpis .kpi:first-child small,#view .kpis .kpi:first-child em,#view .kpis .kpi:first-child .kpi-pill{color:color-mix(in oklch,var(--tile-ink) 78%,transparent)}
+#view .kpis .kpi:first-child b{color:var(--tile-ink);font-size:36px;margin-top:var(--s-3);padding-top:0}
+#view .kpis .kpi:first-child .kico{background:color-mix(in oklch,var(--tile-ink) 16%,transparent);color:var(--tile-ink)}
+#view .kpis .kpi:nth-child(4):last-child{grid-column:span 2}
+#view .kpis .kpi:nth-child(2):last-child{grid-column:span 2;grid-row:span 1}
+#view .kpis .kpi:first-child:nth-last-child(2){grid-row:span 1}
+.kpi .spark{display:block;width:calc(100% + 40px);height:80px;margin:var(--s-3) -20px -18px;flex:1;min-height:56px}
+.spark .sa{fill:color-mix(in oklch,var(--tile-ink) 12%,transparent)}
+.spark .sl{fill:none;stroke:color-mix(in oklch,var(--tile-ink) 75%,transparent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:14px;margin-bottom:14px}
+.ovgrid>.card{margin:0;min-width:0}
+.ov-chart{grid-column:span 3}
+.ov-svc{grid-column:span 3}
+.ovgrid.short .ov-pay{grid-column:span 4}
+.chart .bar.now i{background:var(--acc)}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;font-size:14px}
+.rank>span{color:var(--ink);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.rank>b{font-weight:650;white-space:nowrap}
+.rank>small{grid-column:1/-1;color:var(--muted);font-size:12.5px;margin-top:-2px}
+.rank i{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:var(--fill);overflow:hidden;margin-top:2px}
+.rank i b{display:block;height:100%;background:var(--acc);border-radius:99px}
+.ov-cl{display:flex;flex-direction:column}
+.ov-cl .cl-d{font:700 20px/1.2 var(--font-display);letter-spacing:-.02em;margin-top:var(--s-1)}
+.cl-row{display:flex;justify-content:space-between;gap:var(--s-2);padding:var(--s-2) 0;border-top:1px solid var(--line);font-size:14px;margin-top:var(--s-2)}
+.cl-row+.cl-row{margin-top:0}
+.cl-row span{color:var(--muted)}
+.cl-row b{white-space:nowrap}.cl-row b.ok{color:var(--ok)}.cl-row b.bad{color:var(--bad)}
+.ov-cl .btn{margin-top:auto;width:100%;justify-content:center}
+.ov-cl .cl-row:last-of-type{margin-bottom:var(--s-3)}
+@media (max-width:1100px){
+  #view .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view .kpis .kpi:first-child{grid-row:span 1}
+  .ovgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-chart,.ov-svc,.ovgrid.short .ov-pay{grid-column:span 2}
+  .kpi .spark{flex:none;height:72px}
+}
+@media (max-width:600px){
+  #view .kpis,.ovgrid{gap:10px}
+  #view .kpis .kpi{padding:14px}
+  #view .kpis .kpi b{font-size:18px}
+  #view .kpis .kpi:first-child b{font-size:28px}
+  .kpi .spark{width:calc(100% + 28px);margin:var(--s-2) -14px -14px;height:60px}
+  .ovgrid{grid-template-columns:minmax(0,1fr)}
+  .ov-chart,.ov-svc,.ov-pay,.ov-cl,.ovgrid.short .ov-pay{grid-column:auto}
+}
 </style>
 <script>
 (function(){
@@ -1169,25 +1248,28 @@ table.cx-o td.trunc{max-width:170px}
     <div class="sb-div" aria-hidden="true"></div>
 
     <div class="sgrp shut" data-grp="sales">
-      <div class="sbg">Penjualan</div>
+      <button type="button" class="sbg" aria-expanded="true">Penjualan<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="sglist">
-        <button data-v="tx" class="sbit" title="Transaksi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Transaksi</span></button>
-        <button data-v="reports" class="sbit" title="Laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.2"/></svg><span class="lbl">Laporan</span></button>
+        <button data-v="tx" class="sbit has-sub" aria-expanded="false" title="Transaksi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Transaksi</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="sbsub" data-for="tx" hidden><button type="button" data-sub="tx" data-k="orders"><span class="lbl">Pesanan</span></button><button type="button" data-sub="tx" data-k="payments"><span class="lbl">Pembayaran</span></button></div>
+        <button data-v="reports" class="sbit has-sub" aria-expanded="false" title="Laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.2"/></svg><span class="lbl">Laporan</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="sbsub" data-for="reports" hidden><button type="button" data-sub="reports" data-k="day"><span class="lbl">Per hari</span></button><button type="button" data-sub="reports" data-k="service"><span class="lbl">Per layanan</span></button><button type="button" data-sub="reports" data-k="method"><span class="lbl">Per pembayaran</span></button><button type="button" data-sub="reports" data-k="cashier"><span class="lbl">Per kasir</span></button><button type="button" data-sub="reports" data-k="cashierday"><span class="lbl">Kasir per hari</span></button><button type="button" data-sub="reports" data-k="promo"><span class="lbl">Promo</span></button><button type="button" data-sub="reports" data-k="month"><span class="lbl">Bulanan</span></button></div>
         <button data-v="closings" class="sbit" title="Tutup kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span class="lbl">Tutup kasir</span></button>
       </div>
     </div>
 
     <div class="sgrp shut" data-grp="customers">
-      <div class="sbg">Pelanggan</div>
+      <button type="button" class="sbg" aria-expanded="true">Pelanggan<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="sglist">
-        <button data-v="customers" class="sbit" title="Pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Pelanggan</span></button>
+        <button data-v="customers" class="sbit has-sub" aria-expanded="false" title="Pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Pelanggan</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="sbsub" data-for="customers" hidden><button type="button" data-sub="customers" data-k="all"><span class="lbl">Semua</span></button><button type="button" data-sub="customers" data-k="quiet"><span class="lbl">Member sepi</span></button><button type="button" data-sub="customers" data-k="insights"><span class="lbl">Insight</span></button></div>
         <button data-v="debts" class="sbit" title="Hutang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"/></svg><span class="lbl">Hutang</span></button>
         <button data-v="topups" class="sbit" title="Top-up saldo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Top-up saldo</span></button>
       </div>
     </div>
 
     <div class="sgrp shut" data-grp="catalog">
-      <div class="sbg">Katalog</div>
+      <button type="button" class="sbg" aria-expanded="true">Katalog<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="sglist">
         <button data-v="services" class="sbit" title="Layanan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="14" r="4"/><path d="M7.5 5.5h.01M10.5 5.5h.01"/></svg><span class="lbl">Layanan</span></button>
         <button data-v="promos" class="sbit" title="Promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg><span class="lbl">Promo</span></button>
@@ -1195,7 +1277,7 @@ table.cx-o td.trunc{max-width:170px}
     </div>
 
     <div class="sgrp shut" data-grp="system">
-      <div class="sbg">Sistem</div>
+      <button type="button" class="sbg" aria-expanded="true">Sistem<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="sglist">
         <button data-v="users" class="sbit" title="Pengguna"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/><path d="M17 11l1.5 1.5L21 10"/></svg><span class="lbl">Pengguna</span></button>
         <button data-v="audit" class="sbit" title="Log aktivitas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg><span class="lbl">Log aktivitas</span></button>
@@ -1406,11 +1488,32 @@ async function boot() {
 function show(v) {
   A.tab = v;
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
-  { const b = $('#nav button[data-v="' + v + '"] .lbl'); $('#crumb').textContent = b ? b.textContent : ''; }
   const fn = { overview: vOverview, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
-  window.scrollTo(0, 0); fn(); checkAlerts();
+  window.scrollTo(0, 0); fn(); syncSub(); checkAlerts();
 }
+/* sidebar level 3: the open page's views (same state as the page's own tabs) */
+const SUBSET = { tx: k => { A.tx.mode = k; A.tx.page = 0; }, reports: k => { A.rep.view = k; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
+function syncSub() {
+  const cur = { tx: A.tx.mode, reports: A.rep.view, customers: A.cust.mode || 'all' };
+  let subLbl = '';
+  $$('#nav .sbsub').forEach(box => {
+    const p = box.dataset.for, open = p === A.tab, par = $('#nav button[data-v="' + p + '"]');
+    box.hidden = !open; if (par) par.setAttribute('aria-expanded', open);
+    $$('button', box).forEach(b => {
+      const on = open && b.dataset.k === cur[p];
+      b.classList.toggle('on', on);
+      if (on) { b.setAttribute('aria-current', 'page'); subLbl = $('.lbl', b).textContent; } else b.removeAttribute('aria-current');
+    });
+  });
+  const pb = $('#nav button[data-v="' + A.tab + '"]'), g = pb && pb.closest('.sgrp'), gl = g && $('.sbg', g);
+  const parts = [gl ? gl.textContent : '', pb ? $('.lbl', pb).textContent : '', subLbl].filter(Boolean);
+  $('#crumb').innerHTML = parts.map((t, i) => i === parts.length - 1 ? '<b>' + esc(t) + '</b>' : '<span>' + esc(t) + '</span><i aria-hidden="true">/</i>').join('');
+}
+document.addEventListener('click', e => { if (e.target.closest('#view .seg.vtabs button')) setTimeout(syncSub, 0); });
+/* group headings fold their pages away (remembered) */
+const SB_FOLD = (() => { try { return JSON.parse(localStorage.getItem('bo_fold') || '[]'); } catch (e) { return []; } })();
+$$('#nav .sgrp').forEach(g => { if (SB_FOLD.indexOf(g.dataset.grp) >= 0) { g.classList.add('fold'); $('.sbg', g).setAttribute('aria-expanded', 'false'); } });
 /* Void alert banner: checked at most once a minute when a page opens */
 let alT = 0;
 async function checkAlerts() {
@@ -1428,6 +1531,15 @@ async function checkAlerts() {
 }
 $('#alertWrap').addEventListener('click', e => { const b = e.target.closest('[data-al]'); if (b) { A.audit.f = b.dataset.al; show('audit'); } });
 $('#nav').addEventListener('click', e => {
+  const gh = e.target.closest('button.sbg');
+  if (gh) {
+    const g = gh.closest('.sgrp'), fold = g.classList.toggle('fold'); gh.setAttribute('aria-expanded', !fold);
+    const i = SB_FOLD.indexOf(g.dataset.grp); if (fold && i < 0) SB_FOLD.push(g.dataset.grp); if (!fold && i >= 0) SB_FOLD.splice(i, 1);
+    try { localStorage.setItem('bo_fold', JSON.stringify(SB_FOLD)); } catch (x) {}
+    return;
+  }
+  const sb = e.target.closest('button[data-sub]');
+  if (sb) { SUBSET[sb.dataset.sub](sb.dataset.k); document.body.classList.remove('sb-open'); show(sb.dataset.sub); return; }
   const b = e.target.closest('button[data-v]'); if (!b) return;
   if (b.dataset.v === 'customers') A.cust.sel = null; // always land on the list, not on the last opened customer
   document.body.classList.remove('sb-open');
@@ -1727,6 +1839,8 @@ async function vOverview() {
     const max = Math.max(1, ...d.daily.map(x => x.received));
     const mt = d.byMethod, ml = Array.from(new Set(methodsList().concat(Object.keys(mt)))), mTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(mt[m] || 0), 0));
     $('#ovBody').className = '';
+    const tpS = d.byTop || {}, ordM = m => (mt[m] || 0) - (tpS[m] || 0), oTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(ordM(m)), 0)), tks = Object.keys(tpS).filter(m => tpS[m]);
+    const svMax = Math.max(1, ...d.topServices.map(x => x.revenue || 0));
     $('#ovBody').innerHTML = `
       <div class="kpis">
         ${kpiCard('k-om', 'Omset', money(omset), d.orders + ' orders', 'cash', 'acc', { hero: true })}
@@ -1735,23 +1849,35 @@ async function vOverview() {
         ${kpiCard('k-hu', 'Hutang', money(d.periodUnpaid || 0), (d.periodUnpaidOrders || 0) + ' orders' + (d.voids ? ' · ' + d.voids + ' voided in period' : ''), 'clock', 'bad', { neg: (d.periodUnpaid || 0) > 0 })}
         ${d.topTotal ? kpiCard('k-tu', 'Top-up Saldo', money(d.topTotal), 'Not included in Omset', 'plus', 'ok') : ''}
       </div>
-      <div class="cols"${short ? ' style="grid-template-columns:1fr"' : ''}>
-        <div class="card"${short ? ' hidden' : ''}><h2>Omset Harian</h2>
-          <div class="chart">${d.daily.map(x => `<div class="bar" title="${esc(fmtDS(x.date))}: ${esc(money(x.received))} · ${x.orders} orders"><i style="height:${Math.max(1, Math.round(Math.max(x.received, 0) / max * 100))}%"></i></div>`).join('')}</div>
+      <div class="ovgrid${short ? ' short' : ''}">
+        <div class="card ov-chart"${short ? ' hidden' : ''}><h2>Omset Harian</h2>
+          <div class="chart">${d.daily.map(x => `<div class="bar${x.date === ymd(new Date()) ? ' now' : ''}" title="${esc(fmtDS(x.date))}: ${esc(money(x.received))} · ${x.orders} orders"><i style="height:${Math.max(1, Math.round(Math.max(x.received, 0) / max * 100))}%"></i></div>`).join('')}</div>
           <div class="axis"><span>${esc(fmtDS(d.from))}</span><span>${esc(fmtDS(d.to))}</span></div>
         </div>
-        <div class="card"><h2>By payment method</h2>
-          ${(() => { const tp = d.byTop || {}, ord = m => (mt[m] || 0) - (tp[m] || 0), oTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(ord(m)), 0)), tks = Object.keys(tp).filter(m => tp[m]);
-            return ml.map(m => `<div class="kv"><span>${esc(m)}</span><b>${money(ord(m))}</b></div><div class="meter"><i style="width:${Math.round(Math.abs(ord(m)) / oTot * 100)}%"></i></div>`).join('') +
-              (tks.length ? `<div class="kv"><span class="muted">Top-up saldo</span><b>${money(d.topTotal || 0)}</b></div>` + tks.map(m => `<div class="kv small muted"><span>${esc(m)}</span><span>${money(tp[m])}</span></div>`).join('') : ''); })()}
+        <div class="card ov-pay"><h2>By payment method</h2>
+          ${ml.map(m => `<div class="kv"><span>${esc(m)}</span><b>${money(ordM(m))}</b></div><div class="meter"><i style="width:${Math.round(Math.abs(ordM(m)) / oTot * 100)}%"></i></div>`).join('') +
+            (tks.length ? `<div class="kv"><span class="muted">Top-up saldo</span><b>${money(d.topTotal || 0)}</b></div>` + tks.map(m => `<div class="kv small muted"><span>${esc(m)}</span><span>${money(tpS[m])}</span></div>`).join('') : '')}
         </div>
+        <div class="card ov-svc"><h2>Top services</h2>
+          ${d.topServices.length ? d.topServices.map(x => `<div class="rank"><span>${esc(x.name)}</span><b>${money(x.revenue)}</b><small>${qtyTxt(x.qty)}</small><i><b style="width:${Math.round(Math.max(0, x.revenue) / svMax * 100)}%"></b></i></div>`).join('') : '<div class="empty">No orders in this period</div>'}
+        </div>
+        <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2><div class="empty">Loading…</div></div>
       </div>
-      <div id="ovPeak"></div>
-      <div class="card flush"><div style="padding:16px 16px 0"><h2>Top services</h2></div>
-        ${d.topServices.length ? `<div class="tbl"><table><thead><tr><th>Service</th><th class="num">Quantity</th><th class="num">Revenue</th></tr></thead><tbody>
-          ${d.topServices.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${qtyTxt(s.qty)}</td><td class="num">${money(s.revenue)}</td></tr>`).join('')}
-        </tbody></table></div>` : '<div class="empty">No orders in this period</div>'}
-      </div>`;
+      <div id="ovPeak"></div>`;
+    if (!short && d.daily.length > 1) { // month line inside the Omset tile
+      const mx = Math.max(1, ...d.daily.map(x => Math.max(0, x.received))), n = d.daily.length - 1;
+      const pts = d.daily.map((x, k) => (k ? 'L' : 'M') + (k / n * 100).toFixed(2) + ' ' + (38 - Math.max(0, x.received) / mx * 34).toFixed(2)).join(' ');
+      $('.kpi.k-om').insertAdjacentHTML('beforeend', `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="sa" d="${pts} L100 40 L0 40 Z"/><path class="sl" d="${pts}"/></svg>`);
+    }
+    rpc('closings').then(cl => {
+      const box = $('#ovClose'); if (!box || A.tab !== 'overview') return;
+      const c = (cl || [])[0];
+      box.innerHTML = '<h2>Tutup kasir terakhir</h2>' + (c ? `<b class="cl-d">${esc(fmtDS(c.date))}</b><div class="small muted">${c.orders} orders${c.closedBy ? ' · ' + esc(c.closedBy) : ''}</div>
+        <div class="cl-row"><span>Omset</span><b>${money(c.received)}</b></div>
+        <div class="cl-row"><span>Selisih kas</span><b class="${c.difference === 0 ? 'ok' : 'bad'}">${c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div>
+        <button class="btn" type="button" id="ovClGo">Semua tutup kasir</button>` : '<div class="empty">No closings yet</div>');
+      const go = $('#ovClGo'); if (go) go.onclick = () => show('closings');
+    }).catch(() => { const box = $('#ovClose'); if (box) box.hidden = true; });
     if (short || !peakGraphsOn()) { A.peak.seq++; $('#ovPeak').innerHTML = ''; } else loadPeaks(R);
   } catch (e) { fail(e); $('#ovBody').textContent = 'Could not load data'; }
 }
