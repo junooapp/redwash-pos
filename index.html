@@ -635,7 +635,6 @@ a.srow,button.srow{cursor:pointer}
 }
 #tabbar #btnScan:hover{background:var(--acc-hover)}
 #tabbar #btnScan svg{width:22px;height:22px;stroke-width:1.8}
-#tabbar #btnScan,#tabbar #btnScan:hover{background-clip:padding-box} /* gradient stays inside the page-colour ring */
 #tabbar #btnScan span{font-size:11px;line-height:1.05}
 
 /* ===== SHEETS, DIALOGS, CUSTOMER PICKER & CONFIRM ===== */
@@ -883,6 +882,7 @@ a.srow,button.srow{cursor:pointer}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
 #btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent;color:var(--acc-ink)}
 #btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
+#tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
 </style>
 <style id="pageStyle"></style>
 <script>
