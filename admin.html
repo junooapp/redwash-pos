@@ -1215,6 +1215,10 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
   .ovgrid{grid-template-columns:minmax(0,1fr)}
   .ov-chart,.ov-svc,.ov-pay,.ov-cl,.ovgrid.short .ov-pay{grid-column:auto}
 }
+
+/* Operational: the app fills the page under the top bar */
+body.ops-on #view{max-width:none;padding:0}
+.opsf{display:block;width:100%;height:calc(100dvh - 55px);border:0;background:var(--bg)}
 </style>
 <script>
 (function(){
@@ -1245,6 +1249,8 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
   </div>
   <div class="sbscroll">
     <button data-v="overview" class="on sb-top" title="Ringkasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="lbl">Ringkasan</span></button>
+    <button data-v="ops" class="sb-top has-sub" aria-expanded="false" title="Operational"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11h8M8 15h5"/></svg><span class="lbl">Operational</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sbsub" data-for="ops" hidden><button type="button" data-sub="ops" data-k="absensi"><span class="lbl">Absensi</span></button><button type="button" data-sub="ops" data-k="mdr"><span class="lbl">MDR</span></button><button type="button" data-sub="ops" data-k="uwash"><span class="lbl">Top-Up Uwash</span></button><button type="button" data-sub="ops" data-k="sewa"><span class="lbl">Sewa</span></button><button type="button" data-sub="ops" data-k="report"><span class="lbl">Report</span></button></div>
     <div class="sb-div" aria-hidden="true"></div>
 
     <div class="sgrp shut" data-grp="sales">
@@ -1488,16 +1494,17 @@ async function boot() {
 function show(v) {
   A.tab = v;
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
-  const fn = { overview: vOverview, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
+  const fn = { overview: vOverview, ops: vOps, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
   if (SUBSET[v]) SUB_OPEN.add(v);
+  document.body.classList.toggle('ops-on', v === 'ops');
   window.scrollTo(0, 0); fn(); syncSub(); checkAlerts();
 }
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
 const SUB_OPEN = new Set(); // view lists stay open until folded, so nothing above the pointer moves
-const SUBSET = { tx: k => { A.tx.mode = k; A.tx.page = 0; }, reports: k => { A.rep.view = k; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
+const SUBSET = { ops: k => { A.ops = k; }, tx: k => { A.tx.mode = k; A.tx.page = 0; }, reports: k => { A.rep.view = k; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
 function syncSub() {
-  const cur = { tx: A.tx.mode, reports: A.rep.view, customers: A.cust.mode || 'all' };
+  const cur = { ops: A.ops || 'absensi', tx: A.tx.mode, reports: A.rep.view, customers: A.cust.mode || 'all' };
   let subLbl = '';
   $$('#nav .sbsub').forEach(box => {
     const p = box.dataset.for, open = SUB_OPEN.has(p), par = $('#nav button[data-v="' + p + '"]');
@@ -1765,6 +1772,20 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
   const opt = o || {};
   return `<div class="kpi${cls ? ' ' + cls : ''}"><div class="kpi-hd"><small>${lbl}</small><span class="kico ${tone}"><svg viewBox="0 0 24 24" aria-hidden="true">${KPI_ICO[ico]}</svg></span></div><b${opt.neg ? ' class="neg"' : ''}>${val}</b>${opt.hero ? `<span class="kpi-pill">${sub}</span>` : `<em>${sub}</em>`}</div>`;
 };
+
+/* ======================= OPERATIONAL (separate app in ops.html, own Google Sheet) ======================= */
+function vOps() {
+  const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
+  if (w && typeof w.goTo === 'function') { w.goTo(k); return; } // already open: switch its page, no reload
+  $('#view').innerHTML = `<iframe id="opsFrame" class="opsf" title="Operational" src="ops.html#${k}"></iframe>`;
+  $('#opsFrame').onload = function () {
+    try { // same site: hide the app's own menus, the back office sidebar replaces them
+      const d = this.contentDocument, st = d.createElement('style');
+      st.textContent = '.side,.tabs{display:none!important}.app{margin-left:0!important}';
+      d.head.appendChild(st);
+    } catch (e) {}
+  };
+}
 
 /* ======================= OVERVIEW ======================= */
 function presetRange(p) {
