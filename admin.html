@@ -281,7 +281,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
   padding:var(--s-4) var(--s-5);display:flex;flex-direction:column;justify-content:flex-start;gap:var(--s-1);contain:layout style;
 }
 .kpi-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
-.kpi small{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.kpi small{display:block;color:var(--muted);font-size:13px;font-weight:700}
 .kpi .kico{display:none}
 .kpi b{display:block;font:700 24px/1.2 var(--font-display);letter-spacing:-0.025em;margin:0;white-space:normal;overflow-wrap:anywhere}
 .kpi em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
@@ -806,9 +806,10 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .toolbar .sp{display:none}
 
   /* Mobile cardified tables for narrow screens */
-  .card.flush.split{background:none;border:0;border-radius:0;overflow:visible}
+  .card.flush.split{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible} /* invisible wrapper: no shadow haze around the row cards */
   .card.flush.split .tbl{overflow:visible}
   .card.flush.split .sums,.card.flush.split .pager{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:var(--s-2)}
+  .card.flush.split .pager{margin-top:var(--s-3)} /* gap between the last row card and the pager card */
   table.rc,table.rc tbody,table.rc tfoot{display:block}
   table.rc thead{display:none}
   table.rc tr{
@@ -817,6 +818,8 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
     margin-bottom:var(--s-2);contain:layout style;
   }
   table.rc tr[hidden]{display:none}
+  table.rc tfoot tr{margin-top:var(--s-3)} /* Total card: same gap as the pager card */
+  table.rc tfoot td{background:none;border:0} /* no desktop footer fill behind each label */
   table.rc td,table.rc td.num{display:block;padding:0;border:0;min-width:0;text-align:left;white-space:normal;font-size:13.5px}
   table.rc td.trunc{max-width:none;overflow:visible}
   table.rc td:first-child,table.rc td[colspan],table.rc td:last-child:not([data-label]){grid-column:1/-1}
@@ -1194,6 +1197,13 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
 .kpi .spark{display:block;width:calc(100% + 40px);height:80px;margin:var(--s-3) -20px -18px;flex:1;min-height:56px}
 .spark .sa{fill:color-mix(in oklch,var(--tile-ink) 12%,transparent)}
 .spark .sl{fill:none;stroke:color-mix(in oklch,var(--tile-ink) 75%,transparent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.spark .avg,.spark .pk{fill:none;stroke:color-mix(in oklch,var(--tile-ink) 45%,transparent);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.spark .pk{stroke:color-mix(in oklch,var(--tile-ink) 70%,transparent)}
+.spk-cap{display:flex;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-4);font-size:12px;color:color-mix(in oklch,var(--tile-ink) 78%,transparent);font-variant-numeric:tabular-nums}
+.spk-cap b{display:inline!important;padding:0!important;font-size:inherit!important;margin:0!important;color:var(--tile-ink)!important;font-weight:600}
+.spk-cap+.spark{margin-top:var(--s-1)}
+.spk-ax{position:absolute;left:20px;right:20px;bottom:6px;display:flex;justify-content:space-between;font-size:11px;color:color-mix(in oklch,var(--tile-ink) 70%,transparent);pointer-events:none}
+@media (max-width:600px){.spk-ax{left:14px;right:14px;bottom:4px}.spk-cap{font-size:11.5px}}
 .ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:14px;margin-bottom:14px}
 .ovgrid>.card{margin:0;min-width:0}
 .ov-chart{grid-column:span 3}
@@ -1238,7 +1248,7 @@ body.ops-on #view{max-width:none;padding:0}
 .imp-sum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .imp-sum span{padding:6px 10px;border-radius:999px;background:var(--fill);font-size:13px}
 .imp-sum b{font-weight:800}
-.imp-tbl{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.imp-tbl{overflow:auto;border:1px solid var(--line);border-radius:10px}
 .imp-tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
 .imp-tbl th,.imp-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
 .imp-tbl td.st{color:var(--muted);white-space:nowrap}
@@ -1252,6 +1262,82 @@ body.ops-on #view{max-width:none;padding:0}
 .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
 .kbtn{background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}.kbtn:hover{background:var(--fill)}
+.kdelta{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;margin-top:6px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.kdelta.pos{color:var(--ok)}.kdelta.neg{color:var(--bad)}.kdelta.flat{color:var(--muted)}.kdelta .kd-n{white-space:nowrap}.kdelta i{font-style:normal;font-weight:500;color:var(--muted)}
+.kpi.k-om .kdelta{position:relative;z-index:1;display:inline-flex;width:max-content;padding:3px 9px;border-radius:999px;background:oklch(1 0 0 / .16);color:var(--acc-ink)}
+.kpi.k-om .kdelta i{color:inherit;opacity:.8}
+.oc-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s-3);margin-bottom:var(--s-4)}
+.oc-hd h2{margin:0!important}
+.oc-sum{text-align:right;font-variant-numeric:tabular-nums}
+.oc-sum b{display:block;font:700 18px/1.2 var(--font-display);letter-spacing:-0.02em;color:var(--ink)}
+.oc-sum span{font-size:12px;color:var(--muted)}
+.oc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:184px auto;column-gap:10px}
+.oc-y{position:relative;min-width:30px;font-size:11px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.oc-y span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
+.oc-plot{position:relative;border-bottom:1px solid var(--line-strong);box-shadow:inset 0 1px 0 var(--line);background-image:linear-gradient(to top,var(--line) 1px,transparent 1px);background-size:100% 25%}
+.oc-bars{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:clamp(2px,1.1%,10px);align-items:end;padding:0 2px}
+.oc-b{position:relative;height:100%;display:flex;align-items:flex-end;cursor:default}
+.oc-b i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:6px 6px 2px 2px;
+  background:linear-gradient(to top,color-mix(in oklch,var(--acc-rule) 55%,var(--card)),var(--acc-rule));
+  transform-origin:bottom center;animation:growY .5s var(--ease) backwards;animation-delay:calc(var(--k) * 14ms);transition:background-color var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease)}
+.oc-b.pk i,.oc-b.now i{background:linear-gradient(to top,color-mix(in oklch,var(--acc) 70%,var(--card)),var(--acc))}
+.oc-b.zero i{background:var(--line)}
+.oc-bars:hover .oc-b:not(.on) i{opacity:.55}
+.oc-b.on i{background:var(--acc)}
+.oc-b em{position:absolute;left:50%;bottom:calc(var(--h) + 5px);transform:translateX(-50%);font:600 10.5px/1 var(--font-sans);font-style:normal;color:var(--acc);white-space:nowrap;pointer-events:none}
+.oc-avg{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in oklch,var(--acc) 45%,transparent);pointer-events:none;z-index:1}
+.oc-key{display:inline-block;width:14px;margin-right:6px;vertical-align:middle;border-top:1.5px dashed color-mix(in oklch,var(--acc) 45%,transparent)}
+.oc-x{grid-column:2;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:clamp(2px,1.1%,10px);padding:0 2px;margin-top:7px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.oc-x span{text-align:center;white-space:nowrap;overflow:visible;display:flex;justify-content:center}
+.oc-x span.now{color:var(--acc);font-weight:650}
+.oc-tip{position:absolute;z-index:2;transform:translate(-50%,-8px);padding:7px 10px;border-radius:10px;background:var(--ink);color:var(--card);font-size:12px;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px oklch(0.2 0.03 15 / .18)}
+.oc-tip b{display:block;font-size:13px}
+.oc-tip[hidden]{display:none}
+@media (max-width:600px){.oc{grid-template-rows:150px auto}.oc-sum b{font-size:16px}.oc-b em{display:none}}
+@media (prefers-reduced-motion:reduce){.oc-b i{animation:none}}
+.oc-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.oc-svg .s0{stop-color:var(--acc);stop-opacity:.28}.oc-svg .s1{stop-color:var(--acc);stop-opacity:0}
+.oc-svg{animation:ocReveal .9s var(--ease) backwards}
+.oc-area{fill:url(#ocFill)}
+.oc-line{fill:none;stroke:var(--acc);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+@keyframes ocReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.oc-bars{z-index:1}
+.oc-b{align-items:stretch}
+.oc-b::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--line-strong);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
+.oc-b.on::before{opacity:1}
+.oc-b .oc-dot{position:absolute;left:50%;bottom:var(--h);width:9px;height:9px;min-height:0;border-radius:50%;transform:translate(-50%,50%) scale(0);background:var(--card);border:2.25px solid var(--acc);box-sizing:border-box;animation:none;transition:transform var(--dur-micro) var(--ease)}
+.oc-b.pk .oc-dot,.oc-b.now .oc-dot,.oc-b.on .oc-dot{transform:translate(-50%,50%) scale(1)}
+.oc-b.pk .oc-dot,.oc-b.on .oc-dot{background:var(--acc)}
+.oc-bars:hover .oc-b:not(.on) .oc-dot{opacity:1}
+.oc-b em{bottom:calc(var(--h) + 10px)}
+@media (prefers-reduced-motion:reduce){.oc-svg{animation:none}}
+.hx-sum{display:flex;gap:var(--s-2);margin:var(--s-1) 0 var(--s-4)}
+.hx-sum>div{flex:1;min-width:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--acc-soft)}
+.hx-sum small{display:block;font-size:11.5px;color:var(--muted)}
+.hx-sum b{display:block;font:700 16px/1.25 var(--font-display);letter-spacing:-0.01em;color:var(--acc);margin-top:2px}
+.hx-sum em{font-style:normal;font-size:12px;color:var(--muted)}
+.hx-wrap{position:relative}
+.hx{display:grid;grid-template-columns:32px repeat(var(--c),minmax(0,1fr)) minmax(48px,72px);gap:4px;align-items:center}
+.hx>b{font-size:12px;font-weight:600;color:var(--muted)}
+.hx-h{font-size:10.5px;color:var(--subtle);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hx-tt{padding-left:6px}
+.hx>i{display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:6px;font:600 11px/1 var(--font-sans);font-style:normal;font-variant-numeric:tabular-nums;cursor:default;transition:transform var(--dur-micro) var(--ease),box-shadow var(--dur-micro) var(--ease)}
+.hx>i.on{transform:scale(1.12);box-shadow:0 2px 8px oklch(0.2 0.03 15 / .22);position:relative;z-index:1}
+.hx>i.top{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--acc)}
+.hx i.l0,.hx-leg i.l0{background:var(--fill)}
+.hx i.l1,.hx-leg i.l1{background:color-mix(in oklch,var(--acc) 14%,var(--card));color:var(--acc)}
+.hx i.l2,.hx-leg i.l2{background:color-mix(in oklch,var(--acc) 30%,var(--card));color:var(--acc)}
+.hx i.l3,.hx-leg i.l3{background:color-mix(in oklch,var(--acc) 50%,var(--card));color:var(--acc-ink)}
+.hx i.l4,.hx-leg i.l4{background:color-mix(in oklch,var(--acc) 74%,var(--card));color:var(--acc-ink)}
+.hx i.l5,.hx-leg i.l5{background:var(--acc);color:var(--acc-ink)}
+.hx-tot{display:flex;align-items:center;gap:6px;padding-left:6px;min-width:0}
+.hx-tot i{display:block;height:6px;border-radius:99px;background:color-mix(in oklch,var(--acc) 55%,var(--card));min-width:3px;flex:none;max-width:calc(100% - 24px)}
+.hx-tot em{font-style:normal;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.hx-tip{transform:translate(-50%,-8px)}
+.hx-leg{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:var(--s-3);font-size:11px;color:var(--muted)}
+.hx-leg i{width:12px;height:12px;border-radius:3px}
+.hx-leg span{margin:0 4px}
+@media (max-width:600px){.hx{grid-template-columns:28px repeat(var(--c),minmax(0,1fr)) 44px;gap:3px}.hx>i{border-radius:4px;font-size:0}.hx-h{font-size:9.5px}.hx-tot i{display:none}.hx-sum b{font-size:15px}}
 </style>
 <script>
 (function(){
@@ -1388,6 +1474,8 @@ const alertsOn = () => defOn(A.settings && A.settings.AlertsOn);
 const promoOn = () => defOn(A.settings && A.settings.PromoOn);
 const hutangOn = () => defOn(A.settings && A.settings.HutangOn);
 const peakGraphsOn = () => defOn(A.settings && A.settings.PeakGraphsOn);
+const compareOn = () => defOn(A.settings && A.settings.CompareOn);
+const cashierRepOn = () => defOn(A.settings && A.settings.CashierReportOn);
 const depOnA = () => /^(true|1|on|yes)$/i.test(String((A.settings && A.settings.DepositOn) || ''));
 function syncNavGroups() {
   $$('#nav .sgrp').forEach(g => {
@@ -1661,10 +1749,21 @@ function labelTables() {
 }
 /* Cards and pagination for every list table. Transactions and Customers (all) have their own pager. */
 const PG = 10, PGMEM = {};
+// Same pager for lists that are not tables (e.g. duplicate groups).
+function pageBlocks(els, per) {
+  if (els.length <= per) return;
+  const pages = Math.ceil(els.length / per), bar = document.createElement('div'); let p = 0; bar.className = 'pager pg';
+  const paint = () => {
+    els.forEach((e, i) => { e.style.display = i < p * per || i >= (p + 1) * per ? 'none' : ''; });
+    bar.innerHTML = '<span>' + (p * per + 1) + '–' + Math.min((p + 1) * per, els.length) + ' of ' + els.length + '</span><span><button class="btn sm" type="button" data-pg="-1"' + (p ? '' : ' disabled') + '>Previous</button> <button class="btn sm" type="button" data-pg="1"' + (p >= pages - 1 ? ' disabled' : '') + '>Next</button></span>';
+  };
+  bar.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; p = Math.max(0, Math.min(pages - 1, p + Number(b.dataset.pg))); paint(); els[p * per].scrollIntoView({ block: 'nearest' }); };
+  paint(); els[els.length - 1].after(bar);
+}
 function pageTables() {
   $$('table').forEach(t => {
     if (t.classList.contains('rc')) { const cf = t.closest('.card.flush'); if (cf) cf.classList.add('split'); }
-    if (t.dataset.pg || t.closest('#txCard') || t.closest('.imp-tbl') || (t.closest('#cCard') && A.cust.mode !== 'quiet')) return;
+    if (t.dataset.pg || t.closest('#txCard') || (t.closest('#cCard') && A.cust.mode !== 'quiet')) return;
     const tb = t.tBodies[0]; if (!tb) return;
     const groups = [];
     Array.prototype.forEach.call(tb.children, r => { if (r.classList.contains('sub') && groups.length) groups[groups.length - 1].push(r); else groups.push([r]); });
@@ -1881,6 +1980,69 @@ function setPreset(p) {
   const R = A.range, r = presetRange(p); R.p = p;
   if (r) { R.from = r[0]; R.to = r[1]; }
 }
+// Period to compare the chosen range with: same weekday last week, previous 7 days, same days last month, or the span before.
+function cmpRange(p, from, to) {
+  if (!from || !to) return null;
+  const sh = (x, n) => { const d = parseD(x); d.setDate(d.getDate() + n); return ymd(d); };
+  if (p === 'today' || p === 'yesterday') return [sh(from, -7), sh(to, -7), 'vs last week'];
+  if (p === '7') return [sh(from, -7), sh(to, -7), 'vs previous 7 days'];
+  const f = parseD(from), t = parseD(to);
+  if (p === 'month') return [ymd(new Date(f.getFullYear(), f.getMonth() - 1, 1)), ymd(new Date(f.getFullYear(), f.getMonth() - 1, Math.min(t.getDate(), new Date(f.getFullYear(), f.getMonth(), 0).getDate()))), 'vs same days last month'];
+  if (p === 'last') return [ymd(new Date(f.getFullYear(), f.getMonth() - 1, 1)), ymd(new Date(f.getFullYear(), f.getMonth(), 0)), 'vs month before'];
+  const n = Math.round((t - f) / 864e5) + 1;
+  return [sh(from, -n), sh(to, -n), 'vs previous ' + n + ' days'];
+}
+function kDelta(cur, prev, lbl, lowerIsGood) {
+  if (!prev) return cur ? `<span class="kdelta flat">New <i>${esc(lbl)}</i></span>` : '';
+  const pc = Math.round((cur - prev) / Math.abs(prev) * 100), good = lowerIsGood ? pc < 0 : pc > 0;
+  return `<span class="kdelta ${pc === 0 ? 'flat' : good ? 'pos' : 'neg'}" title="${esc(lbl)}: ${esc(money(prev))}"><span class="kd-n">${pc === 0 ? 'Same' : (pc > 0 ? '▲ ' : '▼ ') + Math.abs(pc) + '%'}</span> <i>${esc(lbl)}</i></span>`;
+}
+// Omset Harian: y grid with short labels, average line, peak/today highlighted, hover/tap tooltip.
+const shortRp = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toString().replace('.', ',') + 'jt' : v >= 1e3 ? Math.round(v / 1e3) + 'rb' : String(Math.round(v));
+// Smooth line through the points (monotone curve: never overshoots a day's value or dips below zero) and the area under it.
+function ocPaths(p) {
+  const n = p.length, f = v => v.toFixed(2), s = [], m = [];
+  for (let i = 0; i < n - 1; i++) s.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? (s[0] || 0) : i === n - 1 ? s[n - 2] : (s[i - 1] * s[i] <= 0 ? 0 : (s[i - 1] + s[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (!s[i]) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / s[i], b = m[i + 1] / s[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * s[i]; m[i + 1] = t * b * s[i]; }
+  }
+  let d = 'M' + f(p[0][0]) + ' ' + f(p[0][1]);
+  for (let i = 1; i < n; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], h = (x1 - x0) / 3; d += ` C${f(x0 + h)} ${f(y0 + m[i - 1] * h)} ${f(x1 - h)} ${f(y1 - m[i] * h)} ${f(x1)} ${f(y1)}`; }
+  return `<path class="oc-area" d="${d} L${f(p[n - 1][0])} 100 L${f(p[0][0])} 100 Z"/><path class="oc-line" d="${d}"/>`;
+}
+function omsetChart(daily) {
+  const n = daily.length, vals = daily.map(x => Math.max(0, x.received)), mx = Math.max(1, ...vals);
+  const raw = mx / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), top = [1, 2, 2.5, 5, 10].find(m => m * mag >= raw) * mag * 4;
+  const total = vals.reduce((a, v) => a + v, 0), avg = Math.round(total / n), today = ymd(new Date());
+  let pk = 0; vals.forEach((v, k) => { if (v > vals[pk]) pk = k; });
+  const lbl = (x, k) => { const dt = parseD(x.date), dd = dt.getDate(); return n <= 10 || k === 0 || k === n - 1 || (dd % 5 === 0 && k > 1 && k < n - 2) ? (k === 0 || dd === 1 ? dd + ' ' + MON3[dt.getMonth()] : String(dd)) : ''; };
+  return `<div class="oc-hd"><h2>Omset Harian</h2><div class="oc-sum"><b>${esc(money(total))}</b><span><i class="oc-key" aria-hidden="true"></i>avg ${esc(money(avg))} / day</span></div></div>
+    <div class="oc" style="--n:${n}">
+      <div class="oc-y" aria-hidden="true">${[0, 1, 2, 3, 4].map(t => `<span style="bottom:${t * 25}%">${t ? shortRp(top * t / 4) : '0'}</span>`).join('')}</div>
+      <div class="oc-plot" role="img" aria-label="Daily omset, ${esc(fmtDS(daily[0].date))} to ${esc(fmtDS(daily[n - 1].date))}: total ${esc(money(total))}, average ${esc(money(avg))} a day, best day ${esc(fmtDS(daily[pk].date))} with ${esc(money(vals[pk]))}">
+        <div class="oc-avg" style="bottom:${(avg / top * 100).toFixed(2)}%"></div>
+        <svg class="oc-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ocFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset="1" class="s1"/></linearGradient></defs>${ocPaths(vals.map((v, k) => [(k + 0.5) / n * 100, 100 - v / top * 100]))}</svg>
+        <div class="oc-bars">${daily.map((x, k) => `<div class="oc-b${k === pk && vals[k] ? ' pk' : ''}${x.date === today ? ' now' : ''}${vals[k] ? '' : ' zero'}" data-k="${k}" style="--h:${(vals[k] / top * 100).toFixed(2)}%;--k:${k}"><i class="oc-dot"></i>${k === pk && vals[k] ? `<em>${esc(shortRp(vals[k]))}</em>` : ''}</div>`).join('')}</div>
+        <div class="oc-tip" hidden></div>
+      </div>
+      <div class="oc-x" aria-hidden="true">${daily.map((x, k) => `<span${x.date === today ? ' class="now"' : ''}>${lbl(x, k)}</span>`).join('')}</div>
+    </div>`;
+}
+function bindOmsetChart(box, daily) {
+  const bars = box.querySelector('.oc-bars'), tip = box.querySelector('.oc-tip'); if (!bars) return;
+  const n = daily.length, hide = () => { tip.hidden = true; bars.querySelectorAll('.on').forEach(b => b.classList.remove('on')); };
+  const showK = b => {
+    const k = +b.dataset.k, x = daily[k]; bars.querySelectorAll('.on').forEach(e => e !== b && e.classList.remove('on')); b.classList.add('on');
+    tip.innerHTML = `<b>${esc(money(Math.max(0, x.received)))}</b>${esc(fmtDS(x.date))} · ${x.orders} orders`; tip.hidden = false;
+    const c = (k + 0.5) / n * 100, w = tip.offsetWidth / bars.offsetWidth * 100;
+    tip.style.left = Math.min(100 - w / 2, Math.max(w / 2, c)) + '%'; tip.style.top = 'calc(' + (100 - parseFloat(b.style.getPropertyValue('--h'))) + '% - ' + tip.offsetHeight + 'px)';
+  };
+  bars.addEventListener('pointermove', e => { const b = e.target.closest('.oc-b'); if (b) showK(b); });
+  bars.addEventListener('pointerleave', hide);
+}
 let ovSeq = 0, rpSeq = 0, auSeq = 0, qSeq = 0; // newest load per page; older answers are ignored
 async function vOverview() {
   const R = A.range, my = ++ovSeq;
@@ -1903,7 +2065,6 @@ async function vOverview() {
     const d = await rpc('dashboard', R.from, R.to);
     if (my !== ovSeq || A.tab !== 'overview') return;
     const omset = d.received - (d.topTotal || 0), short = R.p === 'today' || R.p === 'yesterday';
-    const max = Math.max(1, ...d.daily.map(x => x.received));
     const mt = d.byMethod, ml = Array.from(new Set(methodsList().concat(Object.keys(mt)))), mTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(mt[m] || 0), 0));
     $('#ovBody').className = '';
     const tpS = d.byTop || {}, ordM = m => (mt[m] || 0) - (tpS[m] || 0), oTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(ordM(m)), 0)), tks = Object.keys(tpS).filter(m => tpS[m]);
@@ -1917,10 +2078,7 @@ async function vOverview() {
         ${d.topTotal ? kpiCard('k-tu', 'Top-up Saldo', money(d.topTotal), 'Not included in Omset', 'plus', 'ok') : ''}
       </div>
       <div class="ovgrid${short ? ' short' : ''}">
-        <div class="card ov-chart"${short ? ' hidden' : ''}><h2>Omset Harian</h2>
-          <div class="chart">${d.daily.map(x => `<div class="bar${x.date === ymd(new Date()) ? ' now' : ''}" title="${esc(fmtDS(x.date))}: ${esc(money(x.received))} · ${x.orders} orders"><i style="height:${Math.max(1, Math.round(Math.max(x.received, 0) / max * 100))}%"></i></div>`).join('')}</div>
-          <div class="axis"><span>${esc(fmtDS(d.from))}</span><span>${esc(fmtDS(d.to))}</span></div>
-        </div>
+        <div class="card ov-chart"${short ? ' hidden' : ''}>${short || !d.daily.length ? '' : omsetChart(d.daily)}</div>
         <div class="card ov-pay"><h2>By payment method</h2>
           ${ml.map(m => `<div class="kv"><span>${esc(m)}</span><b>${money(ordM(m))}</b></div><div class="meter"><i style="width:${Math.round(Math.abs(ordM(m)) / oTot * 100)}%"></i></div>`).join('') +
             (tks.length ? `<div class="kv"><span class="muted">Top-up saldo</span><b>${money(d.topTotal || 0)}</b></div>` + tks.map(m => `<div class="kv small muted"><span>${esc(m)}</span><span>${money(tpS[m])}</span></div>`).join('') : '')}
@@ -1931,11 +2089,25 @@ async function vOverview() {
         <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2><div class="empty">Loading…</div></div>
       </div>
       <div id="ovPeak"></div>`;
+    if (!short && d.daily.length) bindOmsetChart($('.ov-chart'), d.daily);
     if (!short && d.daily.length > 1) { // month line inside the Omset tile
       const mx = Math.max(1, ...d.daily.map(x => Math.max(0, x.received))), n = d.daily.length - 1;
       const pts = d.daily.map((x, k) => (k ? 'L' : 'M') + (k / n * 100).toFixed(2) + ' ' + (38 - Math.max(0, x.received) / mx * 34).toFixed(2)).join(' ');
-      $('.kpi.k-om').insertAdjacentHTML('beforeend', `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="sa" d="${pts} L100 40 L0 40 Z"/><path class="sl" d="${pts}"/></svg>`);
+      const avg = Math.round(d.daily.reduce((a, x) => a + Math.max(0, x.received), 0) / d.daily.length), ay = (38 - avg / mx * 34).toFixed(2);
+      let pk = 0; d.daily.forEach((x, k) => { if (x.received > d.daily[pk].received) pk = k; });
+      const px = (pk / n * 100).toFixed(2), py = (38 - Math.max(0, d.daily[pk].received) / mx * 34).toFixed(2);
+      const sd = x => pad(parseD(x).getDate()) + ' ' + MON3[parseD(x).getMonth()], first = d.daily[0].date, last = d.daily[n].date;
+      $('.kpi.k-om').insertAdjacentHTML('beforeend', `<div class="spk-cap"><span>Daily omset, avg <b>${esc(money(avg))}</b></span><span>Peak <b>${esc(money(d.daily[pk].received))}</b> on ${esc(sd(d.daily[pk].date))}</span></div>
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Daily omset ${esc(sd(first))} to ${esc(sd(last))}, average ${esc(money(avg))} a day, peak ${esc(money(d.daily[pk].received))} on ${esc(sd(d.daily[pk].date))}"><path class="sa" d="${pts} L100 40 L0 40 Z"/><path class="avg" d="M0 ${ay} L100 ${ay}"/><path class="pk" d="M${px} ${py} L${px} 40"/><path class="sl" d="${pts}"/></svg>
+        <div class="spk-ax" aria-hidden="true"><span>${esc(sd(first))}</span><span>${esc(sd(last))}</span></div>`);
     }
+    const cmp = cmpRange(R.p, R.from, R.to);
+    if (cmp && compareOn()) rpc('dashboard', cmp[0], cmp[1]).then(p => {
+      if (my !== ovSeq || A.tab !== 'overview') return;
+      const put = (cls, cur, prev, low) => { const el = $('.kpi.' + cls); if (el) (el.querySelector('.kpi-pill') || el.lastElementChild).insertAdjacentHTML('afterend', kDelta(cur, prev, cmp[2], low)); };
+      put('k-om', omset, p.received - (p.topTotal || 0)); put('k-pj', d.orderValue, p.orderValue);
+      put('k-pd', d.promoOff + d.manualOff, (p.promoOff || 0) + (p.manualOff || 0), true); put('k-hu', d.periodUnpaid || 0, p.periodUnpaid || 0, true);
+    }).catch(() => {});
     rpc('closings').then(cl => {
       const box = $('#ovClose'); if (!box || A.tab !== 'overview') return;
       const c = (cl || [])[0];
@@ -2005,11 +2177,20 @@ function paintPeaks() {
     g.forEach((r, i) => r.forEach((v, h) => { if (v > bc) { bc = v; bw = i; bh = h; } }));
     const bd = tot.indexOf(Math.max(...tot));
     const sum = bw < 0 ? 'No orders in this period.' : `Busiest weekday: <b>${DAY3[WD_ORDER[bd]]}</b> · busiest slot: <b>${DAY3[WD_ORDER[bw]]} ${pad2(bh)}:00</b> (${bc} orders)`;
-    busyBody = `<div class="small muted" style="margin-bottom:8px">${sum}</div>
-      <div class="heat"><span></span>${Array.from({ length: 24 }, (_, h) => `<span>${h % 3 === 0 ? pad2(h) : ''}</span>`).join('')}
-      ${g.map((r, i) => `<b>${DAY3[WD_ORDER[i]]}</b>` + r.map((v, h) => `<i title="${DAY3[WD_ORDER[i]]} ${pad2(h)}:00 · ${v} orders"${v ? ` style="background:var(--acc);opacity:${(.18 + .82 * v / max).toFixed(2)}"` : ''}></i>`).join('')).join('')}</div>
-      <div class="wk-grid">${g.map((r, i) => `<div><div class="kv small"><span>${DAY3[WD_ORDER[i]]}</span><b>${tot[i]}</b></div><div class="meter"><i style="width:${Math.round(tot[i] / tmax * 100)}%"></i></div></div>`).join('')}</div>
-      <div class="hint">Darker cell = more orders. Use it to plan staff shifts.${truncNote} Voided orders are excluded.</div>`;
+    // Show only the hours the shop is busy (first to last hour with orders, at least 8 wide) so cells stay big.
+    let h0 = 24, h1 = -1; g.forEach(r => r.forEach((v, h) => { if (v) { h0 = Math.min(h0, h); h1 = Math.max(h1, h); } }));
+    if (h1 < 0) { h0 = 8; h1 = 20; }
+    while (h1 - h0 < 7) { if (h0 > 0) h0--; if (h1 - h0 < 7 && h1 < 23) h1++; }
+    const hrs = []; for (let h = h0; h <= h1; h++) hrs.push(h);
+    const lvl = v => v ? Math.max(1, Math.ceil(v / max * 5)) : 0, step = hrs.length > 12 ? 3 : 2;
+    busyBody = `<div class="hx-sum">${bw < 0 ? '<span class="muted small">No orders in this period.</span>' : `<div><small>Busiest weekday</small><b>${DAY3[WD_ORDER[bd]]}</b><em>${tot[bd]} orders</em></div><div><small>Busiest hour</small><b>${DAY3[WD_ORDER[bw]]} ${pad2(bh)}:00</b><em>${bc} orders</em></div>`}</div>
+      <div class="hx-wrap"><div class="hx" style="--c:${hrs.length}">
+        <span></span>${hrs.map(h => `<span class="hx-h">${(h - h0) % step === 0 ? pad2(h) : ''}</span>`).join('')}<span class="hx-h hx-tt">Orders</span>
+        ${g.map((r, i) => `<b>${DAY3[WD_ORDER[i]]}</b>` + hrs.map(h => { const v = r[h]; return `<i class="l${lvl(v)}${i === bw && h === bh ? ' top' : ''}" data-t="${DAY3[WD_ORDER[i]]} ${pad2(h)}:00–${pad2((h + 1) % 24)}:00" data-v="${v}">${v && hrs.length <= 14 ? v : ''}</i>`; }).join('') +
+          `<span class="hx-tot"><i style="width:${Math.round(tot[i] / tmax * 100)}%"></i><em>${tot[i]}</em></span>`).join('')}
+      </div><div class="oc-tip hx-tip" hidden></div></div>
+      <div class="hx-leg"><span>Fewer</span>${[0, 1, 2, 3, 4, 5].map(l => `<i class="l${l}"></i>`).join('')}<span>More</span></div>
+      <div class="hint">Each square is one hour on one weekday; the stronger the colour, the more orders. Use it to plan staff shifts.${truncNote} Voided orders are excluded.</div>`;
   }
 
   box.innerHTML = `<div class="pkgrid">
@@ -2028,6 +2209,16 @@ function paintPeaks() {
     </div>
   </div>`;
   $('#pkMode').onclick = e => { const b = e.target.closest('[data-pm]'); if (b && b.dataset.pm !== P.mode) { P.mode = b.dataset.pm; paintPeaks(); } };
+  const hx = box.querySelector('.hx-wrap');
+  if (hx) { const tip = hx.querySelector('.hx-tip'), off = () => { tip.hidden = true; hx.querySelectorAll('i.on').forEach(c => c.classList.remove('on')); };
+    hx.addEventListener('pointermove', e => {
+      const c = e.target.closest('.hx > i'); if (!c) return off();
+      hx.querySelectorAll('i.on').forEach(x => x !== c && x.classList.remove('on')); c.classList.add('on');
+      tip.innerHTML = `<b>${c.dataset.v} order${c.dataset.v === '1' ? '' : 's'}</b>${esc(c.dataset.t)}`; tip.hidden = false;
+      const w = hx.getBoundingClientRect(), r = c.getBoundingClientRect(), half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(w.width - half, Math.max(half, r.left - w.left + r.width / 2)) + 'px'; tip.style.top = (r.top - w.top - tip.offsetHeight) + 'px';
+    });
+    hx.addEventListener('pointerleave', off); }
   const wdEl = $('#pkWd');
   if (wdEl) wdEl.onclick = e => { const b = e.target.closest('[data-wd]'); if (b) { P.wd = b.dataset.wd; paintPeaks(); } };
 }
@@ -2125,10 +2316,20 @@ function reportTable(v, d) {
       foot: ['Total', '', t.orders, t.sales, t.received], money: [3, 4],
       csv: cd.map(x => [x.date, x.cashier, x.orders, x.sales, x.received]), csvHead: ['Date', 'Cashier', 'Pesanan', 'Penjualan', 'Omset'] };
   }
-  if (v === 'cashier') {
+  if (v === 'cashier' && !cashierRepOn()) {
     return { head: ['Cashier', 'Pesanan', 'Penjualan', 'Rata-rata Penjualan', 'Omset'], num: [1, 2, 3, 4], empty: !d.cashiers.length,
       rows: d.cashiers.map(x => [x.cashier, x.orders, x.sales, x.orders ? Math.round(x.sales / x.orders) : 0, x.received]),
       foot: ['Total', t.orders, t.sales, t.avg, t.received], money: [2, 3, 4], csv: d.cashiers.map(x => [x.cashier, x.orders, x.sales, x.orders ? Math.round(x.sales / x.orders) : 0, x.received]) };
+  }
+  if (v === 'cashier') {
+    const cs = d.cashiers, sum = k => cs.reduce((a, x) => a + (x[k] || 0), 0);
+    const diffTxt = x => !x.closings ? '<span class="muted">-</span>' : (x.diff ? `<span class="neg">${x.diff > 0 ? '+' : ''}${esc(money(x.diff))}</span>` : '<span class="pos">Cocok</span>') + ` <span class="muted small">${x.mismatch ? x.mismatch + ' of ' + x.closings + ' shifts off' : x.closings + (x.closings > 1 ? ' shifts' : ' shift')}</span>`;
+    return { head: ['Cashier', 'Pesanan', 'Penjualan', 'Diskon', 'Void', 'Selisih kas', 'Omset'], num: [1, 2, 3, 4, 5, 6], empty: !cs.length,
+      rows: cs.map(x => [x.cashier, x.orders, x.sales, x.discount || 0, x.voids ? `<span class="neg">${x.voids}</span>` : '0', diffTxt(x), x.received]),
+      foot: ['Total', t.orders, t.sales, sum('discount'), sum('voids'), sum('diff'), t.received], money: [2, 3, 5, 6], raw: [4, 5],
+      note: 'Diskon is the manual and points discount the cashier gave. Void counts orders that cashier voided. Selisih kas adds up the cash differences of the shifts that cashier closed.',
+      csvHead: ['Cashier', 'Pesanan', 'Penjualan', 'Diskon', 'Void', 'Selisih kas', 'Shifts closed', 'Shifts with selisih', 'Omset'],
+      csv: cs.map(x => [x.cashier, x.orders, x.sales, x.discount || 0, x.voids || 0, x.diff || 0, x.closings || 0, x.mismatch || 0, x.received]) };
   }
   const ms = d.months, rows = ms.map((m, i) => { const pv = ms[i - 1];
     return [monthLbl(m.month), m.orders, m.sales, pv ? deltaTxt(m.sales, pv.sales) : '', m.avg, m.received, pv ? deltaTxt(m.received, pv.received) : ''] ; }).reverse();
@@ -2655,7 +2856,7 @@ function renderTx() {
         <td><span class="lb">Method</span>${esc(p.method)}</td><td>${badge(p.type, p.type === 'Refund' ? 'Void' : (p.type === 'Topup' ? 'Received' : 'Paid'))}</td><td class="num ${p.amount < 0 ? 'neg' : ''}"><span class="lb">Amount</span>${money(p.amount)}</td><td class="small"><span class="lb">Cashier</span>${esc(p.cashier || '-')}</td></tr>`).join('')}</tbody>`;
   }
   $('#txCard').innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="rc ${T.mode === 'orders' ? 'cx-o' : 'cx-pay'}">${table}</table></div>
-    <div class="pager"><span>${r.truncated ? 'Showing the newest ' + r.rows.length + ' of ' + r.count + ' — narrow the dates to see older ones. ' : ''}Page ${T.page + 1} of ${pages}</span>
+    <div class="pager pg"><span>${r.truncated ? 'Showing the newest ' + r.rows.length + ' of ' + r.count + ' — narrow the dates to see older ones. ' : ''}${T.page * PAGE + 1}–${Math.min((T.page + 1) * PAGE, r.rows.length)} of ${r.rows.length}</span>
     <span><button class="btn sm" id="pgPrev"${T.page === 0 ? ' disabled' : ''}>Previous</button> <button class="btn sm" id="pgNext"${T.page >= pages - 1 ? ' disabled' : ''}>Next</button></span></div>`
     : '<div class="empty">No transactions match these filters</div>');
   if ($('#pgPrev')) { $('#pgPrev').onclick = () => { T.page--; renderTx(); }; $('#pgNext').onclick = () => { T.page++; renderTx(); }; }
@@ -2831,7 +3032,7 @@ function paintCustomers() {
   $('#cCard').innerHTML = rows.length ? `<div class="tbl"><table class="rc cx-c"><thead><tr><th>Customer</th><th>Saldo</th><th>Member</th>${loyaltyOn() ? '<th class="num">Points</th>' : ''}<th class="num">Orders</th><th class="num">Total spent</th><th>Last visit</th><th class="num">Unpaid</th></tr></thead><tbody>
     ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 ? '' : ' hd'}">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}</td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
      ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Points</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Orders</span>${c.orders}</td><td class="num c-sp"><span class="lb">Spent</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Last visit</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">No orders</span>'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Unpaid</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
-    </tbody></table></div>` + (pages > 1 ? `<div class="pager"><button class="btn" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Previous</button><span class="muted small">Page ${C.page + 1} of ${pages}</span><button class="btn" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Next</button></div>` : '')
+    </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} of ${rows.length}</span><span><button class="btn sm" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Previous</button> <button class="btn sm" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Next</button></span></div>` : '')
     : '<div class="empty">No customers found. Customers are saved when a cashier takes an order with a name or phone number.</div>';
   $('#cCard').onclick = e => {
     if (e.target.closest('.sw')) return;
@@ -3089,8 +3290,8 @@ function importCustomers() {
       return { name, phone, st };
     });
     $('#iPrev', m).innerHTML = `<div class="imp-sum"><span><b>${keep.length}</b> new</span>${ex ? `<span><b>${ex}</b> already exist (skipped)</span>` : ''}${dup ? `<span><b>${dup}</b> twice in file (skipped)</span>` : ''}${blank ? `<span><b>${blank}</b> no name (skipped)</span>` : ''}</div>
-      <div class="imp-tbl"><table><thead><tr><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${out.slice(0, 200).map(o => `<tr${o.st === 'New' ? '' : ' class="skip"'}><td>${esc(o.name) || '-'}</td><td>${esc(o.phone) || '-'}</td><td class="st">${o.st}</td></tr>`).join('')}</tbody></table></div>
-      ${out.length > 200 ? `<div class="hint">Showing the first 200 of ${out.length} rows.</div>` : ''}${keep.length > 5000 ? '<div class="hint">Only the first 5,000 new customers are imported per file.</div>' : ''}`;
+      <div class="imp-tbl"><table><thead><tr><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${out.map(o => `<tr${o.st === 'New' ? '' : ' class="skip"'}><td>${esc(o.name) || '-'}</td><td>${esc(o.phone) || '-'}</td><td class="st">${o.st}</td></tr>`).join('')}</tbody></table></div>
+      ${keep.length > 5000 ? '<div class="hint">Only the first 5,000 new customers are imported per file.</div>' : ''}`;
     $('#iGo', m).disabled = !keep.length; $('#iGo', m).textContent = keep.length ? 'Import ' + keep.length + (keep.length === 1 ? ' customer' : ' customers') : 'Nothing to import';
   }
   $('#iGo', m).onclick = async ev => {
@@ -3179,6 +3380,7 @@ async function openDupes() {
       : '<div class="empty">No duplicates found.</div>'}
     <div class="acts"><button class="btn" id="dClose" type="button">Close</button></div></div>`);
   const w = $('#dupWrap', m);
+  pageBlocks($$('.dgrp', w), 10);
   $('#dClose', w).onclick = closeModal;
   w.onchange = e => { // the radio marks who is kept: that row cannot be merged into itself
     if (e.target.type !== 'radio') return;
@@ -3601,6 +3803,16 @@ function vSettings() {
         <div class="swrow" style="margin:0 0 8px"><div><b>Peak day, peak hour &amp; heatmap</b><small id="sPkTxt"></small></div><label class="sw"><input class="add-sw" id="sPkOn" type="checkbox"${peakGraphsOn() ? ' checked' : ''} aria-label="Overview peak graphs"><span></span></label></div>
         <div class="hint">When off, the Overview tab hides the Peak day of the month, Peak time of the day, and Busy hours heatmap charts for a faster, simpler dashboard.</div>
       </div>
+
+      <div class="card set-card b-wide"><h3>Ringkasan comparison</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Compare with an earlier period</b><small id="sCmTxt"></small></div><label class="sw"><input class="add-sw" id="sCmOn" type="checkbox"${compareOn() ? ' checked' : ''} aria-label="Ringkasan comparison"><span></span></label></div>
+        <div class="hint">Shows a green or red change under Omset, Penjualan, Promo &amp; Discount and Hutang: today vs the same day last week, 7 days vs the 7 before, this month vs the same days last month.</div>
+      </div>
+
+      <div class="card set-card b-wide"><h3>Cashier report</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Discounts, voids &amp; cash differences</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Cashier report"><span></span></label></div>
+        <div class="hint">Adds Diskon, Void and Selisih kas per cashier to Laporan, Per kasir. When off, that table shows only orders, sales and omset.</div>
+      </div>
     </div>
 
     <div class="set-sub">Configurable modules</div>
@@ -3711,6 +3923,8 @@ function vSettings() {
   const paintTr = bindSw('#sTrOn', '#sTrTxt', '#sTrBox', 'On. Members get an automatic discount by tier.', 'Off. No automatic tier discount.');
   bindSw('#sAoOn', '#sAoTxt', '#sAoBox', 'On. The shift starts automatically at the time below.', 'Off. Cashiers start the shift manually.');
   bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'On. The shift closes automatically at the time below.', 'Off. Cashiers close the shift manually.');
+  bindSw('#sCmOn', '#sCmTxt', null, 'On. Ringkasan shows the change vs an earlier period.', 'Off. Ringkasan shows this period only.');
+  bindSw('#sCrOn', '#sCrTxt', null, 'On. Per kasir shows discounts, voids and cash differences.', 'Off. Per kasir shows orders, sales and omset only.');
   bindSw('#sPkOn', '#sPkTxt', null, 'On. Peak day, peak hour, and heatmap charts show on Overview.', 'Off. Peak & heatmap charts are hidden on Overview.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
@@ -3782,7 +3996,8 @@ function vSettings() {
       Tiers: JSON.stringify(trRows.map(t => ({ name: String(t.name).trim(), from: String(t.from).replace(/\D/g, ''), pct: String(t.pct).replace(',', '.').replace(/[^\d.]/g, ''), color: t.color || '', benefit: String(t.benefit || '').trim(), bday: String(t.bday == null ? '0' : t.bday).replace(/\D/g, '') || '0' })).filter(t => t.name)),
       AutoOpenOn: $('#sAoOn').checked ? 'true' : 'false', AutoOpenTime: $('#sAoTime').value, AutoOpenCash: $('#sAoCash').value.replace(/\D/g, ''),
       AutoCloseOn: $('#sAcOn').checked ? 'true' : 'false', AutoCloseTime: $('#sAcTime').value,
-      PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false'
+      PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
+      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false'
     };
     const pin = $('#sPin').value.trim(), apin = $('#sApin').value.trim();
     if (pin) p.PIN = pin; if (apin) p.AdminPIN = apin; { const mp = $('#sMpin').value.trim(); if (mp) p.ManagerPIN = mp; }
