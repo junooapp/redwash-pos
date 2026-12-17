@@ -1166,6 +1166,14 @@ table.cx-o td.trunc{max-width:170px}
 #nav .sbsub button.on::before{content:"";position:absolute;left:-13px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--acc)}
 body.sb-min #nav .sbsub,body.sb-min #nav svg.chev,body.sb-min #nav svg.gchev{display:none}
 body.sb-min #nav .sgrp.fold .sglist{display:flex}
+/* One look for every menu level: opening a menu does not restyle it, and the page you are on gets one highlight */
+#nav button.has-sub[aria-expanded=true]:not(.on){color:var(--muted);font-weight:500}
+#nav button.has-sub[aria-expanded=true]>svg:first-child{color:inherit}
+#nav .sbsub button{font-size:14px}
+@media (max-width:1024px){#nav .sbsub button{font-size:15px}} /* same size as the menu rows on tablet and phone */
+#nav .sbsub button.on{background:var(--card);box-shadow:0 1px 2px oklch(0.25 0.03 15 / .08)}
+#nav .sbsub button.on::before{display:none}
+body:not(.sb-min) #nav button.has-sub.on[aria-expanded=true]{background:none;box-shadow:none}
 .crumb span{color:var(--muted);font-weight:500}
 .crumb i{font-style:normal;color:var(--line-strong);margin:0 8px}
 .crumb b{font-weight:650}
