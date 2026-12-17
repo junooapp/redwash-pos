@@ -2094,10 +2094,10 @@ async function vOverview() {
         <div class="card ov-chart"${short ? ' hidden' : ''}>${short || !d.daily.length ? '' : omsetChart(d.daily)}</div>
         <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2><div class="empty">Loading…</div></div>
       </div>
+      <div id="ovPeak"></div>
       <div class="rp-sec"><h2>Rincian</h2>
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
-        <div id="rpBody" class="empty">Loading…</div></div>
-      <div id="ovPeak"></div>`;
+        <div id="rpBody" class="empty">Loading…</div></div>`;
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
     if (!short && d.daily.length) bindOmsetChart($('.ov-chart'), d.daily);
