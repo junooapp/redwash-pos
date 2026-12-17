@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Red Wash Laundromat POS: fast mobile-first cashier interface for new orders, order tracking, shift closing, and thermal receipts.">
 <meta name="theme-color" content="#F7F5F5">
 <title>Red Wash Laundromat</title>
@@ -156,7 +156,8 @@ body{
 ::selection{background:var(--acc-soft);color:var(--ink)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 input,select,textarea,button{font-family:inherit;color:inherit}
-button,.svc,.chip,.order,.step,.btn,#tabbar button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{touch-action:pan-x pan-y} /* no pinch or double-tap zoom */
+button,.svc,.chip,.order,.step,.btn,#tabbar button{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select,textarea,#overlay #sheet,.rc-wrap{-webkit-user-select:text;user-select:text}
 hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 .muted{color:var(--muted)}.small{font-size:12.5px}.right{text-align:right}
@@ -958,6 +959,7 @@ a.srow,button.srow{cursor:pointer}
 <div id="printArea"></div>
 
 <script>
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false })); // iPhone Safari ignores user-scalable=no
 (function(){
 'use strict';
 
