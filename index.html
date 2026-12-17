@@ -1849,14 +1849,14 @@ function openPaySheet(o) {
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
     </div>
-    ${o.cart ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah load</span><small id="ldHint">1 load: tanpa label</small></div>
-      <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi load">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads()}" maxlength="2" aria-label="Jumlah load"><button type="button" id="ldInc" aria-label="Tambah load">+</button></div></div>` : ''}
+    ${o.cart ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah label</span><small id="ldHint"></small></div>
+      <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi label">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads() - 1}" maxlength="2" aria-label="Jumlah label"><button type="button" id="ldInc" aria-label="Tambah label">+</button></div></div>` : ''}
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
   if (o.cart) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
-    const ln = $('#ldN', body); ldSet = v => { v = Math.max(1, Math.min(20, parseInt(v, 10) || 1)); ln.value = v; $('#ldHint', body).textContent = v > 1 ? '+ ' + (v - 1) + ' label load' : '1 load: tanpa label'; };
+    const ln = $('#ldN', body); ldSet = v => { v = Math.max(0, Math.min(19, parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup 2 struk'; }; // counter shows tags = loads - 1
     $('#ldDec', body).onclick = () => { ldMan = true; ldSet(+ln.value - 1); };
     $('#ldInc', body).onclick = () => { ldMan = true; ldSet(+ln.value + 1); };
     ln.addEventListener('change', () => { ldMan = true; ldSet(ln.value); });
@@ -1919,7 +1919,7 @@ function openPaySheet(o) {
   function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : 'Bayar ' + money(due); }
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
-    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); if (!ldMan) ldSet(autoLoads()); };
+    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); if (!ldMan) ldSet(autoLoads() - 1); };
     const subs = () => cartCalc().forEach((c, k) => {
       const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
       const pn = $('[data-pn="' + k + '"]', items); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
@@ -2155,7 +2155,7 @@ function startPay() {
     onCancel: () => { resetPctx(); closeSheet(); },
     onSubmit: async (method, amount, change, cust) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
-      const loads = Math.max(1, Math.min(20, parseInt(($('#ldN') || {}).value, 10) || 1));
+      const loads = 1 + Math.max(0, Math.min(19, parseInt(($('#ldN') || {}).value, 10) || 0)); // counter holds tags
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
