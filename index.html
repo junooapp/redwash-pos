@@ -809,15 +809,15 @@ a.srow,button.srow{cursor:pointer}
   padding:2.5mm;margin:var(--s-3) auto;max-width:100%;overflow:hidden;
 }
 .rc{
-  font:700 var(--fs,2.9mm)/1.32 var(--font-mono);
-  color:var(--rc-ink);min-width:0;letter-spacing:0;-webkit-font-smoothing:none;
+  font:500 var(--fs,3.2mm)/1.4 var(--font-sans);font-variant-numeric:tabular-nums; /* app font, numbers line up */
+  color:var(--rc-ink);min-width:0;letter-spacing:0;
 }
 .rc hr{border:0;border-top:1px dashed var(--rc-rule);margin:1.5mm 0}
 .rc .unpaid-box{display:inline-block;border:0.3mm solid var(--rc-rule);border-radius:0.7em;padding:0.1em 0.6em;font-weight:700}
 .rc .c{text-align:center}.rc .b{font-weight:800;font-size:1.08em}
 .rc .logo{display:block;margin:0 auto 1.5mm;max-width:45%;max-height:20mm;width:auto;height:auto}
 .rc .st{font-size:1.7em;line-height:1.2;margin:2.5mm 0}
-.rc .rl{display:flex;justify-content:space-between;gap:2mm;font-weight:700}.rc .rl span:last-child{text-align:right}
+.rc .rl{display:flex;justify-content:space-between;gap:2mm}.rc .rl span:last-child{text-align:right}
 .rc .sig{margin-top:9mm}
 .rc .sig span{border-top:0.3mm solid var(--rc-rule);padding-top:0.8mm;min-width:40%;text-align:center}
 .rc .isi{padding-left:3mm}
@@ -2233,7 +2233,7 @@ function receiptHtml(o) {
       (i.off || i.free ? L('  Promo ' + esc(i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)) : '') +
       (inc.length ? inc.map(n => `<div class="isi">- ${esc(n)}</div>`).join('') : '');
   };
-  return `<div class="rc" style="--fs:${mm === 80 ? '3.5mm' : '2.9mm'};--qr:${mm === 80 ? '44mm' : '36mm'}">
+  return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:${mm === 80 ? '44mm' : '36mm'}">
     ${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}
     <div class="c b">${esc(s.ShopName)}</div>
     ${addrLines(s.Address).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
@@ -2254,7 +2254,7 @@ function receiptHtml(o) {
 /* Load tags 2..n: big LOAD k/n and name, then order no and date; Belum Bayar only when unpaid. */
 function tagsHtml(o, n) {
   let h = '';
-  for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.5mm' : '2.9mm'}">
+  for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
     <div class="load">LOAD ${k}/${n}</div><div class="load">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
     ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
@@ -2291,7 +2291,7 @@ function waText(o) {
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function receiptCanvas(o) {
   const s = S.settings, W = paperMM() === 80 ? 576 : 384, P = 16, K = 2, FS = W > 400 ? 24 : 21, LH = Math.round(FS * 1.35);
-  const font = '700 ' + FS + 'px "Noto Sans Mono","Droid Sans Mono","Roboto Mono","DejaVu Sans Mono",Menlo,Consolas,"Liberation Mono",monospace';
+  const font = '500 ' + FS + 'px Roboto,"Segoe UI",system-ui,sans-serif'; // same face as the on-screen receipt
   const m = document.createElement('canvas').getContext('2d'); m.font = font;
   const ops = []; let y = P;
   const wrap = t => { const out = []; let cur = ''; String(t).split(' ').forEach(w => { const n = cur ? cur + ' ' + w : w; if (m.measureText(n).width > W - 2 * P && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; };
@@ -3249,7 +3249,7 @@ function closingHtml() {
     if (r.t === 'sign') return `<div class="rl sig"><span>${esc(r.a)}</span><span>${esc(r.b)}</span></div>`;
     return `<div class="rl${r.bold ? ' b' : ''}"><span>${esc(r.a)}</span><span>${esc(r.b)}</span></div>`;
   }).join('');
-  return `<div class="rc" style="--fs:${s.PaperMM === '80' ? '3.5mm' : '2.9mm'}">${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}${body}</div>`;
+  return `<div class="rc" style="--fs:${s.PaperMM === '80' ? '3.8mm' : '3.2mm'}">${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}${body}</div>`;
 }
 function closingText() {
   const w = S.settings.PaperMM === '80' ? 48 : 32;
