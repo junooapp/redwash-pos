@@ -767,7 +767,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
   setTimeout(function(){if(!window.__posReady)show('Script POS tidak berjalan. Pastikan seluruh isi Index.html tersalin utuh, lalu deploy versi baru.');},4000);
 })();
 </script>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script><!-- bump v when config.js changes: phones keep cached copies -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body data-tab="new">
@@ -956,7 +956,7 @@ function rpcCore(quiet, method, args) {
   busy(1);
   return new Promise((res, rej) => {
     const gas = window.google && google.script && google.script.run; // served by Apps Script itself
-    if (!gas && !API_URL) { busy(-1); return rej(new Error('API_URL belum diisi di index.html (URL web app Apps Script)')); }
+    if (!gas && !API_URL) { busy(-1); return rej(new Error('API_URL belum diisi di config.js (URL web app Apps Script). Muat ulang halaman.')); }
     let done = false;
     const tm = setTimeout(() => { if (done) return; done = true; busy(-1); const er = new Error('Server tidak merespons (timeout). Pastikan Code.gs sudah di-deploy sebagai versi baru.'); er.net = true; er.unsure = true; netBad(true); rej(er); }, 30000);
     const ok = r => {
