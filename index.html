@@ -1804,6 +1804,11 @@ function coItemsHtml() {
     <div class="stepper"><button type="button" data-dec="${i}" aria-label="Kurang">&minus;</button><input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(it.qty)}" data-qty="${i}" aria-label="Jumlah"><button type="button" data-inc="${i}" aria-label="Tambah">+</button></div>
     <span class="t" data-sub="${i}">${money(cartLine(it).total)}</span><div class="promo-note" data-pn="${i}">${promoNoteTxt(it)}</div></div>`).join('');
 }
+/* Loads = total qty of Paket lines; Non-Paket (kg) is left to the cashier. Tags print for loads 2..n. */
+const autoLoads = () => Math.max(1, Math.min(20, Math.ceil(S.cart.reduce((a, c) => {
+  const sv = !c.custom && S.services.find(x => x.id === c.serviceId);
+  return a + (sv && sv.category === 'Paket' ? Number(c.qty) || 0 : 0);
+}, 0))));
 function openPaySheet(o) {
   // o: {title, due, customer (ask name/phone), onSubmit(method, amount, change, customer)}
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
@@ -1845,15 +1850,17 @@ function openPaySheet(o) {
       <div id="change" class="small muted"></div>
     </div>
     ${o.cart ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah load</span><small id="ldHint">1 load: tanpa label</small></div>
-      <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi load">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="1" maxlength="2" aria-label="Jumlah load"><button type="button" id="ldInc" aria-label="Tambah load">+</button></div></div>` : ''}
+      <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi load">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads()}" maxlength="2" aria-label="Jumlah load"><button type="button" id="ldInc" aria-label="Tambah load">+</button></div></div>` : ''}
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
+  let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
   if (o.cart) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
-    const ln = $('#ldN', body), ldSet = v => { v = Math.max(1, Math.min(20, parseInt(v, 10) || 1)); ln.value = v; $('#ldHint', body).textContent = v > 1 ? '+ ' + (v - 1) + ' label load' : '1 load: tanpa label'; };
-    $('#ldDec', body).onclick = () => ldSet(+ln.value - 1);
-    $('#ldInc', body).onclick = () => ldSet(+ln.value + 1);
-    ln.addEventListener('change', () => ldSet(ln.value));
+    const ln = $('#ldN', body); ldSet = v => { v = Math.max(1, Math.min(20, parseInt(v, 10) || 1)); ln.value = v; $('#ldHint', body).textContent = v > 1 ? '+ ' + (v - 1) + ' label load' : '1 load: tanpa label'; };
+    $('#ldDec', body).onclick = () => { ldMan = true; ldSet(+ln.value - 1); };
+    $('#ldInc', body).onclick = () => { ldMan = true; ldSet(+ln.value + 1); };
+    ln.addEventListener('change', () => { ldMan = true; ldSet(ln.value); });
+    ldSet(ln.value);
   }
   const getAmt = () => Number(String(amt.value).replace(/\D/g, '')) || 0;     // "Rp 50.000" -> 50000
   const setAmt = v => { amt.value = v > 0 ? money(v) : ''; };                  // 50000 -> "Rp 50.000"
@@ -1912,7 +1919,7 @@ function openPaySheet(o) {
   function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : 'Bayar ' + money(due); }
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
-    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); };
+    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); if (!ldMan) ldSet(autoLoads()); };
     const subs = () => cartCalc().forEach((c, k) => {
       const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
       const pn = $('[data-pn="' + k + '"]', items); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
