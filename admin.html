@@ -1219,6 +1219,16 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
 /* Operational: the app fills the page under the top bar */
 body.ops-on #view{max-width:none;padding:0}
 .opsf{display:block;width:100%;height:calc(100dvh - 55px);border:0;background:var(--bg)}
+/* Customer import preview */
+.imp-sum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.imp-sum span{padding:6px 10px;border-radius:999px;background:var(--fill);font-size:13px}
+.imp-sum b{font-weight:800}
+.imp-tbl{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.imp-tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
+.imp-tbl th,.imp-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+.imp-tbl td.st{color:var(--muted);white-space:nowrap}
+.imp-tbl tr.skip td{color:var(--muted);text-decoration:line-through}
+.imp-tbl tr.skip td.st{text-decoration:none}
 </style>
 <script>
 (function(){
@@ -1616,7 +1626,7 @@ $('#scrim').addEventListener('click', () => document.body.classList.remove('sb-o
 /* Phone card layout: copy each column title onto its cells (the CSS shows it as a small label). Closings keeps its normal table. */
 function labelTables() {
   $$('table:not(.rc)').forEach(t => {
-    if (t.closest('#clCard')) return;
+    if (t.closest('#clCard') || t.closest('.imp-tbl')) return; // import preview stays a plain scrolling table
     const ths = $$('thead th', t).map(h => h.textContent.trim());
     if (!ths.length) return;
     t.classList.add('rc');
@@ -1631,7 +1641,7 @@ const PG = 10, PGMEM = {};
 function pageTables() {
   $$('table').forEach(t => {
     if (t.classList.contains('rc')) { const cf = t.closest('.card.flush'); if (cf) cf.classList.add('split'); }
-    if (t.dataset.pg || t.closest('#txCard') || (t.closest('#cCard') && A.cust.mode !== 'quiet')) return;
+    if (t.dataset.pg || t.closest('#txCard') || t.closest('.imp-tbl') || (t.closest('#cCard') && A.cust.mode !== 'quiet')) return;
     const tb = t.tBodies[0]; if (!tb) return;
     const groups = [];
     Array.prototype.forEach.call(tb.children, r => { if (r.classList.contains('sub') && groups.length) groups[groups.length - 1].push(r); else groups.push([r]); });
@@ -2751,7 +2761,7 @@ async function vCustomers() {
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   if (C.sel) return vCustomer(C.sel);
   $('#view').innerHTML = head('Pelanggan', 'Customer directory, Member status, saldo, points, and insights.',
-    '<button class="btn" id="cDup">Find duplicates</button> <button class="btn primary" id="cAdd">+ New</button>') + `
+    '<button class="btn" id="cDup">Find duplicates</button>' + (A.role === 'manager' ? '' : ' <button class="btn" id="cImp">Import</button>') + ' <button class="btn primary" id="cAdd">+ New</button>') + `
     <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">All customers</button><button data-m="quiet">Quiet members</button><button data-m="insights">Insights</button></div></div>
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Search name or phone" value="${esc(C.q)}" style="min-width:230px">
@@ -2770,6 +2780,7 @@ async function vCustomers() {
   $('#cDays').onchange = e => { C.days = Number(e.target.value) || 30; loadQuiet(); };
   $('#cDup').onclick = openDupes;
   $('#cAdd').onclick = addCustomer;
+  if ($('#cImp')) $('#cImp').onclick = importCustomers;
   const draw = async () => {
     $$('#cMode button').forEach(b => b.classList.toggle('on', b.dataset.m === C.mode));
     $('#cBarAll').hidden = C.mode !== 'all'; $('#cBarQuiet').hidden = C.mode !== 'quiet';
@@ -2999,6 +3010,69 @@ function addCustomer() {
       A.cust.list = null; A.customers = null; A.cust.page = 0;
       closeModal(); toast(u.name + ' added'); vCustomers();
     } catch (e) { fail(e); b.disabled = false; }
+  };
+}
+/* ---- Import customers from an old POS file (.xls/.xlsx/.csv): name + phone, names kept as in the file ---- */
+let xlsxLib = null;
+const loadXlsx = () => xlsxLib || (xlsxLib = new Promise((ok, no) => {
+  if (window.XLSX) return ok(window.XLSX);
+  const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxLib = null; no(new Error('Could not load the Excel reader. Check the internet and try again.')); };
+  document.head.appendChild(sc);
+}));
+function importCustomers() {
+  const m = openModal(`
+    <h3>Import customers</h3>
+    <label class="field"><span>File from the old POS</span><input id="iFile" type="file" accept=".xls,.xlsx,.csv"><div class="hint">Excel (.xls, .xlsx) or CSV. First row should be the column headers. Names are kept exactly as in the file; everyone is added as Guest.</div></label>
+    <div id="iCols" hidden><div class="two"><label class="field"><span>Name column</span><select id="iName"></select></label><label class="field"><span>Phone column</span><select id="iPhone"></select></label></div></div>
+    <div id="iPrev"></div>
+    <div class="acts"><button class="btn" id="iCancel" type="button">Cancel</button><button class="btn primary" id="iGo" type="button" disabled>Import</button></div>`);
+  const cc = String((A.settings && A.settings.CountryCode) || '62').replace(/\D/g, ''); // Code.gs default
+  const normPhone = raw => { let d = String(raw || '').replace(/\D/g, ''); if (!d) return ''; if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d; return d; }; // same rule as Code.gs normPhone_
+  let head = [], rows = [], keep = [], phones = new Set(), names = new Set();
+  rpc('customerList').then(l => { (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
+  $('#iCancel', m).onclick = closeModal;
+  $('#iFile', m).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('#iPrev', m).innerHTML = '<div class="muted small" style="margin:12px 0">Reading file…</div>';
+    try {
+      const X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' });
+      const all = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }).map(r => r.map(c => String(c))).filter(r => r.some(c => String(c).trim()));
+      head = all[0] || []; rows = all.slice(1);
+      if (!rows.length) throw new Error('No rows found under the header row');
+    } catch (err) { $('#iPrev', m).innerHTML = ''; $('#iCols', m).hidden = true; $('#iGo', m).disabled = true; return fail(err); }
+    const opts = head.map((h, i) => `<option value="${i}">${esc(h || 'Column ' + (i + 1))}</option>`).join('');
+    const find = re => head.findIndex(h => re.test(String(h).toLowerCase()));
+    $('#iName', m).innerHTML = opts; $('#iPhone', m).innerHTML = '<option value="-1">(none)</option>' + opts;
+    $('#iName', m).value = Math.max(0, find(/nama|name|pelanggan|customer/));
+    $('#iPhone', m).value = find(/hp|phone|telp|tel|wa|no/);
+    $('#iCols', m).hidden = false; paint();
+  };
+  $('#iName', m).onchange = $('#iPhone', m).onchange = () => paint();
+  function paint() {
+    const ni = +$('#iName', m).value, pi = +$('#iPhone', m).value, sp = new Set(), sn = new Set(); let ex = 0, dup = 0, blank = 0;
+    keep = [];
+    const out = rows.map(r => {
+      const name = String(r[ni] || '').trim().slice(0, 60), phone = pi >= 0 ? normPhone(r[pi]) : '', key = name.toLowerCase(); let st = 'New';
+      if (!name) { st = 'No name'; blank++; }
+      else if (phone ? phones.has(phone) : names.has(key)) { st = 'Already exists'; ex++; }
+      else if (phone ? sp.has(phone) : sn.has(key)) { st = 'Twice in file'; dup++; }
+      else keep.push({ name, phone });
+      if (phone) sp.add(phone); else if (name) sn.add(key);
+      return { name, phone, st };
+    });
+    $('#iPrev', m).innerHTML = `<div class="imp-sum"><span><b>${keep.length}</b> new</span>${ex ? `<span><b>${ex}</b> already exist (skipped)</span>` : ''}${dup ? `<span><b>${dup}</b> twice in file (skipped)</span>` : ''}${blank ? `<span><b>${blank}</b> no name (skipped)</span>` : ''}</div>
+      <div class="imp-tbl"><table><thead><tr><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${out.slice(0, 200).map(o => `<tr${o.st === 'New' ? '' : ' class="skip"'}><td>${esc(o.name) || '-'}</td><td>${esc(o.phone) || '-'}</td><td class="st">${o.st}</td></tr>`).join('')}</tbody></table></div>
+      ${out.length > 200 ? `<div class="hint">Showing the first 200 of ${out.length} rows.</div>` : ''}${keep.length > 5000 ? '<div class="hint">Only the first 5,000 new customers are imported per file.</div>' : ''}`;
+    $('#iGo', m).disabled = !keep.length; $('#iGo', m).textContent = keep.length ? 'Import ' + keep.length + (keep.length === 1 ? ' customer' : ' customers') : 'Nothing to import';
+  }
+  $('#iGo', m).onclick = async ev => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Importing…';
+    try {
+      const r = await rpc('importCustomers', keep.slice(0, 5000));
+      A.cust.list = null; A.customers = null; A.cust.page = 0; RC.clear();
+      closeModal(); toast(r.added + ' customers imported' + (r.skipped ? ', ' + r.skipped + ' skipped' : '')); vCustomers();
+    } catch (e) { fail(e); paint(); }
   };
 }
 /* ---- Edit a customer ---- */
