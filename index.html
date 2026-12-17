@@ -667,6 +667,23 @@ a.srow,button.srow{cursor:pointer}
 .pcard .chip{background:var(--card);color:var(--ink);border-color:var(--line-strong)}.pcard .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .pcard .chip.debt{background:var(--bad-soft);border-color:var(--bad-rule);color:var(--bad)}
 .pcard .chip.debt.on{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+/* one-screen checkout: cart lines, folded note & discount, sticky pay button */
+.co-items{border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-3);margin-bottom:var(--s-1)}
+.co-it{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n n' 's t' 'p p';column-gap:var(--s-2);row-gap:var(--s-2);align-items:center;padding:var(--s-2) 0;border-bottom:1px solid var(--line)}
+.co-it:last-child{border:0}
+.co-it .n{grid-area:n;min-width:0;display:flex;justify-content:space-between;gap:var(--s-2);align-items:baseline}
+.co-it .n b{font-size:14.5px;overflow-wrap:anywhere}.co-it .n small{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.co-it .stepper{grid-area:s}.co-it .stepper button{width:36px;height:36px}.co-it .stepper input{width:52px;height:36px}
+.co-it .t{grid-area:t;font:700 15px/1 var(--font-sans);text-align:right}
+.co-it .promo-note{grid-area:p;margin:0}.co-it .promo-note:empty{display:none}
+.co-more summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:44px;font:600 13.5px/1.2 var(--font-sans);color:var(--muted)}
+.co-more summary::-webkit-details-marker{display:none}
+.co-more summary span{color:var(--acc)}.co-more[open] summary span{display:none}
+.co-more summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.co-more .nm{display:flex;gap:var(--s-2);align-items:center;margin-bottom:var(--s-2)}.co-more .nm input{margin:0;flex:1;min-width:0}
+.btnrow.co-go{position:sticky;bottom:calc(-1 * var(--s-4));z-index:1;background:var(--card);margin:var(--s-2) 0 calc(-1 * var(--s-4));padding:var(--s-3) 0 var(--s-4)}
+.btnrow.co-go .btn{min-height:52px;font-size:16.5px;font-weight:800}
+@media (max-width:640px){.btnrow.co-go{bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));margin-bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));padding-bottom:calc(var(--s-4) + env(safe-area-inset-bottom))}}
 .pcard.disc{display:flex;align-items:center;gap:var(--s-2)}
 .pcard.disc[hidden]{display:none}
 .pcard.disc .lbl{margin:0;flex:0 0 auto}
@@ -1170,7 +1187,7 @@ const PCTX = { id: '', used: [], cat: 'Guest', pts: 0, redeem: 0, dep: 0, tier: 
 function closeSheet() {
   const sb = $('#sheetBody');
   stopScan(); resetPctx();
-  S.cartOpen = false; S.open = null;
+  S.open = null;
   const wasOpen = !$('#overlay').hidden;
   $('#overlay').hidden = true; sb.innerHTML = ''; sb.onclick = null; sb.oninput = null;
   SHEET_BG.forEach(id => { const el = document.getElementById(id); if (el) el.inert = false; });
@@ -1752,100 +1769,8 @@ function updateTotal() {
   $('#checkout').classList.toggle('empty', !S.cart.length);
 }
 
-/* ---------- cart (floating dialog) ---------- */
-function cartItemHtml(it, i) {
-  return `<div class="item">
-    <div class="item-top"><b>${esc(it.name)}</b><button class="x" data-rm="${i}" aria-label="Hapus">&times;</button></div>
-    <div class="item-row">
-      <div class="stepper">
-        <button type="button" data-dec="${i}" aria-label="Kurang">&minus;</button>
-        <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(it.qty)}" data-qty="${i}" aria-label="Jumlah">
-        <button type="button" data-inc="${i}" aria-label="Tambah">+</button>
-      </div>
-      <span class="sub" data-sub="${i}">${money(cartLine(it).total)}</span>
-    </div>
-    <div class="promo-note" data-pn="${i}">${promoNoteTxt(it)}</div>
-  </div>`;
-}
-function openCart() { if (S.cart.length) renderCartDialog(); }
-function refreshCartTotals(body) { // update the numbers without re-rendering, so the discount box keeps focus
-  const t = totals();
-  $('#cSub', body).textContent = money(t.sub);
-  $('#cDiscRow', body).hidden = !t.disc;
-  $('#cDiscAmt', body).textContent = '-' + money(t.disc);
-  $('#cTotal', body).textContent = money(t.total);
-  updateTotal();
-}
-function renderCartDialog() {
-  const keep = S.cartOpen ? $('#sheet').scrollTop : 0;
-  const t = totals();
-  const cur = esc(S.settings.Currency || 'Rp');
-  const body = openSheet(`
-    <div class="between"><h3>Keranjang</h3><button class="x" id="cClose" type="button" aria-label="Tutup">&times;</button></div>
-    <div class="small muted cart-sub">${S.cart.length} item</div>
-    <div id="cItems">${S.cart.map(cartItemHtml).join('')}</div>
-    <div class="pcard" style="margin-top:12px">
-      <span class="lbl">Catatan (opsional)</span>
-      <div class="nm">
-        <input id="cNote" type="text" maxlength="100" placeholder="Contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan">
-      </div>
-    </div>
-    <div class="pcard disc" style="margin-top:0"${discountOn() ? '' : ' hidden'}>
-      <span class="lbl">Diskon</span>
-      <div class="nm">
-        <input id="cDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(S.disc.value)}" aria-label="Diskon">
-        <div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${cur}</button></div>
-      </div>
-    </div>
-    <hr>
-    <div class="kv"><span>Subtotal</span><span id="cSub">${money(t.sub)}</span></div>
-    <div class="kv" id="cDiscRow"${t.disc ? '' : ' hidden'}><span>Diskon</span><span id="cDiscAmt">-${money(t.disc)}</span></div>
-    <div class="kv b"><span>Total</span><span id="cTotal">${money(t.total)}</span></div>
-    <div class="btnrow"><button class="btn" id="cClear" type="button">Batal</button><button class="btn primary" id="cPay" type="button">Bayar</button></div>`, true);
-  S.cartOpen = true;
-  $('#sheet').scrollTop = keep;
-  const changed = () => { renderServices(); updateTotal(); if (!S.cart.length) { resetDisc(); closeSheet(); } else renderCartDialog(); };
-  body.onclick = e => {
-    const g = a => e.target.closest('[' + a + ']');
-    let el;
-    if ((el = g('data-t'))) {
-      S.disc.type = el.dataset.t === 'amt' ? 'amt' : 'pct';
-      $$('#cDiscT button', body).forEach(b => b.classList.toggle('on', b === el));
-      return refreshCartTotals(body);
-    }
-    if ((el = g('data-rm'))) { S.cart.splice(+el.dataset.rm, 1); return changed(); }
-    if ((el = g('data-inc')) || (el = g('data-dec'))) {
-      const it = S.cart[+(el.dataset.inc !== undefined ? el.dataset.inc : el.dataset.dec)]; if (!it) return;
-      it.qty = Math.max(0, Math.round((it.qty + (el.dataset.inc !== undefined ? 1 : -1)) * 100) / 100);
-      if (it.qty === 0) S.cart.splice(S.cart.indexOf(it), 1);
-      return changed();
-    }
-    if (e.target.closest('#cClose')) return closeSheet();
-    if (e.target.closest('#cClear')) {
-      askConfirm('Kosongkan keranjang?', 'Semua item di keranjang akan dihapus.', 'Kosongkan', true).then(ok => {
-        if (!ok) return;
-        S.cart = []; resetDisc(); renderServices(); updateTotal(); closeSheet();
-      });
-      return;
-    }
-    if (e.target.closest('#cPay')) return startPay(true);
-  };
-  body.oninput = e => {
-    if (e.target.id === 'cNote') { S.note = e.target.value; return; }
-    if (e.target.id === 'cDisc') { S.disc.value = e.target.value; return refreshCartTotals(body); }
-    const i = e.target.dataset.qty; if (i === undefined) return;
-    const it = S.cart[+i]; if (!it) return;
-    it.qty = parseFloat(e.target.value) || 0;
-    const calc = cartCalc();
-    S.cart.forEach((row, k) => {
-      const c = calc[k];
-      const sub = $('[data-sub="' + k + '"]', body); if (sub) sub.textContent = money(c.total);
-      const pn = $('[data-pn="' + k + '"]', body);
-      if (pn) pn.innerHTML = c.free ? TAG_ICO + esc(c.promo.name) + ' \u00b7 Gratis ' + esc(c.free.name) + ' x' + qtyTxt(c.free.qty) : (c.promo && c.off ? TAG_ICO + esc(c.promo.name) + ' \u00b7 -' + money(c.off) : '');
-    });
-    renderServices(); refreshCartTotals(body);
-  };
-}
+/* The bar's Bayar opens the payment sheet, which also holds the cart (one screen, fewer taps). */
+function openCart() { if (S.cart.length) startPay(); }
 
 function clearForm() {
   S.cart = []; S.customerId = ''; resetDisc();
@@ -1869,6 +1794,11 @@ function methodIcon(m) {
     : k === 'transfer' || k.indexOf('bank') >= 0 || k.indexOf('trf') >= 0 ? 'transfer' : k === 'hutang' ? 'hutang' : k === 'saldo' ? 'saldo' : 'card';
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[key] + '</svg>';
 }
+function coItemsHtml() {
+  return S.cart.map((it, i) => `<div class="co-it"><div class="n"><b>${esc(it.name)}</b><small>${money(it.price)}</small></div>
+    <div class="stepper"><button type="button" data-dec="${i}" aria-label="Kurang">&minus;</button><input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(it.qty)}" data-qty="${i}" aria-label="Jumlah"><button type="button" data-inc="${i}" aria-label="Tambah">+</button></div>
+    <span class="t" data-sub="${i}">${money(cartLine(it).total)}</span><div class="promo-note" data-pn="${i}">${promoNoteTxt(it)}</div></div>`).join('');
+}
 function openPaySheet(o) {
   // o: {title, due, customer (ask name/phone), onSubmit(method, amount, change, customer)}
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
@@ -1877,8 +1807,13 @@ function openPaySheet(o) {
   let method = ms.indexOf(lastM) >= 0 && lastM !== 'Hutang' ? lastM : (ms[0] || 'Cash'); // remember the last method used
   if (o.getDue) { PCTX.method = method; due = o.getDue(); }
   const body = openSheet(`
-    <h3>${esc(o.title)}</h3>
+    ${o.cart ? `<div class="between"><h3>${esc(o.title)}</h3><button class="x" id="pCancel" type="button" aria-label="Tutup">&times;</button></div>` : `<h3>${esc(o.title)}</h3>`}
     <div class="big" id="pDue">${money(due)}</div>
+    ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
+    <details class="co-more"${S.note || S.disc.value ? ' open' : ''}><summary>${discountOn() ? 'Catatan &amp; diskon' : 'Catatan'}<span>Tambah</span></summary>
+      <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Catatan, contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
+      ${discountOn() ? `<div class="nm"><input id="cDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div>` : ''}
+    </details>` : ''}
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
     ${o.customer ? `<div class="pcard">
@@ -1904,7 +1839,8 @@ function openPaySheet(o) {
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
     </div>
-    <div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>`, true);
+    ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
+      : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
   const getAmt = () => Number(String(amt.value).replace(/\D/g, '')) || 0;     // "Rp 50.000" -> 50000
   const setAmt = v => { amt.value = v > 0 ? money(v) : ''; };                  // 50000 -> "Rp 50.000"
@@ -1946,7 +1882,7 @@ function openPaySheet(o) {
         method = ms.filter(m => m !== 'Hutang')[0] || 'Cash';
         $$('#pm .chip', body).forEach(c => c.classList.toggle('on', c.dataset.m === method));
         $('#amtCard', body).hidden = false; $('#debtCard', body).hidden = true;
-        if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); }
+        if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); payLbl(); }
       }
     }
   }
@@ -1958,8 +1894,32 @@ function openPaySheet(o) {
       if (tt) tt.textContent = PCTX.tier && PCTX.cat === 'Member' && tx ? 'Member ' + PCTX.tier.name + (tx.tierOff > 0 ? ': diskon ' + PCTX.tier.pct + '% (-' + money(tx.tierOff) + ')' : '') + (PCTX.tier.benefit ? ' \u00b7 ' + PCTX.tier.benefit : '') : ''; }
     paintSaldo();
     if (method !== 'Hutang') setAmt(due);
-    quick(); change();
+    quick(); change(); payLbl();
   };
+  function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : 'Bayar ' + money(due); }
+  if (o.cart) { // cart lines, note and discount live in this sheet
+    const items = $('#coItems', body);
+    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); };
+    const subs = () => cartCalc().forEach((c, k) => {
+      const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
+      const pn = $('[data-pn="' + k + '"]', items); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
+    });
+    items.addEventListener('click', e => {
+      const el = e.target.closest('[data-inc],[data-dec]'); if (!el) return;
+      const it = S.cart[+(el.dataset.inc !== undefined ? el.dataset.inc : el.dataset.dec)]; if (!it) return;
+      it.qty = Math.max(0, Math.round((it.qty + (el.dataset.inc !== undefined ? 1 : -1)) * 100) / 100);
+      if (it.qty === 0) S.cart.splice(S.cart.indexOf(it), 1);
+      if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
+      items.innerHTML = coItemsHtml(); reprice();
+    });
+    items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = parseFloat(e.target.value) || 0; subs(); reprice(); });
+    body.addEventListener('input', e => {
+      if (e.target.id === 'cNote') S.note = e.target.value;
+      else if (e.target.id === 'cDisc') { S.disc.value = e.target.value; reprice(); }
+    });
+    const dt = $('#cDiscT', body);
+    if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
+  }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
   let cSeq = 0;
  const applyCtx = async (id, cat, pts, dep, tier) => {
@@ -1999,7 +1959,7 @@ function openPaySheet(o) {
   const ptsBox = $('#pPts', body); // only exists in the new-order dialog (customer form)
   if (ptsBox) ptsBox.addEventListener('click', e => { if (e.target.closest('#ptsBtn')) { PCTX.redeem = PCTX.redeem > 0 ? 0 : PCTX.pts; setDue(o.getDue()); } });
   quick(); change();
-  paintSaldo();
+  paintSaldo(); payLbl();
   amt.addEventListener('input', () => { setAmt(getAmt()); change(); }); // live currency format
   $('#pm', body).addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
@@ -2167,15 +2127,14 @@ function openCustom() {
   [nm, pr].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }));
   setTimeout(() => nm.focus(), 60);
 }
-function startPay(fromCart) {
+function startPay() {
   if (!S.cart.length) return;
-  if (S.cart.some(i => !(i.qty > 0))) return toast('Periksa jumlah item', true);
   resetPctx(); S.customerId = ''; const t0 = totals();
-  S.cartOpen = false;
   openPaySheet({
-    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true,
-    onCancel: () => { resetPctx(); if (fromCart) openCart(); else closeSheet(); },
+    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true,
+    onCancel: () => { resetPctx(); closeSheet(); },
     onSubmit: async (method, amount, change, cust) => {
+      if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
