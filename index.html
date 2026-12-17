@@ -635,6 +635,7 @@ a.srow,button.srow{cursor:pointer}
 }
 #tabbar #btnScan:hover{background:var(--acc-hover)}
 #tabbar #btnScan svg{width:22px;height:22px;stroke-width:1.8}
+#tabbar #btnScan,#tabbar #btnScan:hover{background-clip:padding-box} /* gradient stays inside the page-colour ring */
 #tabbar #btnScan span{font-size:11px;line-height:1.05}
 
 /* ===== SHEETS, DIALOGS, CUSTOMER PICKER & CONFIRM ===== */
@@ -676,10 +677,7 @@ a.srow,button.srow{cursor:pointer}
 .co-it .stepper{grid-area:s}.co-it .stepper button{width:36px;height:36px}.co-it .stepper input{width:52px;height:36px}
 .co-it .t{grid-area:t;font:700 15px/1 var(--font-sans);text-align:right}
 .co-it .promo-note{grid-area:p;margin:0}.co-it .promo-note:empty{display:none}
-.co-more summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:44px;font:600 13.5px/1.2 var(--font-sans);color:var(--muted)}
-.co-more summary::-webkit-details-marker{display:none}
-.co-more summary span{color:var(--acc)}.co-more[open] summary span{display:none}
-.co-more summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.co-more{margin:var(--s-3) 0 0}.co-more .lbl{display:block;margin-bottom:var(--s-2)}
 .co-more .nm{display:flex;gap:var(--s-2);align-items:center;margin-bottom:var(--s-2)}.co-more .nm input{margin:0;flex:1;min-width:0}
 .btnrow.co-go{position:sticky;bottom:calc(-1 * var(--s-4));z-index:1;background:var(--card);margin:var(--s-2) 0 calc(-1 * var(--s-4));padding:var(--s-3) 0 var(--s-4)}
 .btnrow.co-go .btn{min-height:52px;font-size:16.5px;font-weight:800}
@@ -825,7 +823,7 @@ a.srow,button.srow{cursor:pointer}
 #printArea .rc.ltag{break-before:page} /* each load tag is its own slip */
 .co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3)}
 .co-ld small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.co-ld .stepper button{width:44px;height:44px}.co-ld .stepper input{width:52px;height:44px;text-align:center}
+.co-ld .stepper button{width:44px;height:44px}.co-ld .stepper input{width:52px;height:44px;min-height:0;margin:0;box-sizing:border-box;border:1px solid var(--line);font-size:16px;text-align:center}
 .rc .bc{margin-top:var(--s-3)}.rc .bc svg{display:block;width:var(--qr,36mm);height:var(--qr,36mm);margin:0 auto}
 .rc .bc .c{text-align:center;letter-spacing:0.06em;margin-top:var(--s-h)}
 @media print{
@@ -1829,10 +1827,10 @@ function openPaySheet(o) {
     ${o.cart ? `<div class="between"><h3>${esc(o.title)}</h3><button class="x" id="pCancel" type="button" aria-label="Tutup">&times;</button></div>` : `<h3>${esc(o.title)}</h3>`}
     <div class="big" id="pDue">${money(due)}</div>
     ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
-    <details class="co-more"${S.note || S.disc.value ? ' open' : ''}><summary>${discountOn() ? 'Catatan &amp; diskon' : 'Catatan'}<span>Tambah</span></summary>
+    <div class="co-more"><span class="lbl">${discountOn() ? 'Catatan &amp; diskon' : 'Catatan'}</span>
       <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Catatan, contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
       ${discountOn() ? `<div class="nm"><input id="cDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div>` : ''}
-    </details>` : ''}
+    </div>` : ''}
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
     ${o.customer ? `<div class="pcard">
