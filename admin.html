@@ -1064,6 +1064,63 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   #cPts .swval b,#cDep .swval b{font-size:22px}
 }
 
+/* ===== Page redesign: tabs, filters, date button, one-line names, touch sizes ===== */
+.seg{border:0;border-radius:var(--r-sm);padding:3px;gap:2px}
+.seg button{border-radius:7px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)}
+.seg.vtabs{display:flex;gap:22px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:0 0 var(--s-4);box-shadow:none}
+.seg.vtabs button{position:relative;min-height:42px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);font:600 14px/1 var(--font-sans)}
+.seg.vtabs button:hover{color:var(--ink)}
+.seg.vtabs button.on{background:none;box-shadow:none;color:var(--ink)}
+.seg.vtabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--acc)}
+.rwrap{position:relative;display:inline-flex;flex:none}
+.rdd{gap:var(--s-2);white-space:nowrap}
+.rdd svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rdd .chev{color:var(--muted);margin-right:-4px}
+.tgl.rpop{display:none}
+.rwrap.open .tgl.rpop{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:auto;min-width:210px;max-width:none;overflow:visible;padding:6px;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:0 12px 40px oklch(0.2 0.02 12 / 0.16);animation:fadeIn 120ms var(--ease)}
+.rpop .chip{display:flex;justify-content:flex-start;align-items:center;gap:var(--s-2);width:100%;min-height:38px;padding:0 var(--s-3);border:0;border-radius:8px;background:none;box-shadow:none;color:var(--ink);font:500 14px/1.2 var(--font-sans);white-space:nowrap}
+.rpop .chip:hover{background:var(--fill)}
+.rpop .chip.on{background:var(--acc-soft);color:var(--acc);font-weight:650;box-shadow:none}
+.rpop .chip-cal{flex-direction:row!important}
+/* names and phone numbers stay on one line; a long one scrolls sideways instead of wrapping */
+.tx-cn,.c-nm,table.cx-q td:first-child,table.cx-d td:first-child,table.cx-tu td:nth-child(2),table.cx-u td:first-child{white-space:nowrap}
+table.rc.cx-o td:nth-child(3),table.rc.cx-pay td:nth-child(3),table.rc td.c-nm,table.rc.cx-q td:first-child,table.rc.cx-d td:first-child,table.rc.cx-tu td:nth-child(2),table.rc.cx-u td:first-child{min-width:0;white-space:nowrap;overflow-x:auto;text-overflow:clip;scrollbar-width:none}
+table.rc td::-webkit-scrollbar{display:none}
+.urow b{overflow:visible!important;text-overflow:clip!important}
+table.cx-o td:first-child,table.cx-pay td:nth-child(2){white-space:nowrap}
+table.cx-o td:nth-child(2),table.cx-pay td:first-child,table.cx-tu td:first-child{min-width:96px}
+table.cx-o td.trunc{max-width:170px}
+@media (min-width:1025px){
+  .tx-cn{display:inline-block;max-width:200px;overflow-x:auto;vertical-align:bottom;scrollbar-width:none}
+  .tx-cn::-webkit-scrollbar{display:none}
+  table.cx-o th,table.cx-o td,table.cx-pay th,table.cx-pay td{padding-left:12px;padding-right:12px}
+}
+/* tablet and phone: bigger text and finger-sized controls */
+@media (max-width:1024px){
+  .btn,.toolbar input,.toolbar select,.rdd{min-height:44px}
+  .btn.sm{min-height:38px}
+  .seg button{min-height:36px;font-size:14px}
+  .seg.vtabs button{min-height:46px;font-size:15px}
+  .rpop .chip{min-height:44px;font-size:15px}
+  #nav button,#nav a.sbl{min-height:44px;font-size:15px}
+  #nav .sbg{font-size:13px}
+  .sums{font-size:14px}
+  .kpi small{font-size:13.5px}.kpi em,.kpi .kpi-pill{font-size:13px}
+  table.rc td,table.rc td.num{font-size:14.5px}
+  table.rc td[data-label]:not(:first-child)::before,.lb,table.rc .lb{font-size:12.5px!important}
+  table.rc .small,table.rc .muted.small{font-size:13px!important}
+  table.rc .badge,.badge{font-size:12.5px}
+  table.rc.cx-o td:nth-child(3),table.rc.cx-pay td:nth-child(3){font-size:15.5px}
+  table.rc td.c-nm b,table.rc.cx-d td:first-child b,table.rc.cx-q td:first-child b,table.rc.cx-tu td:nth-child(2) b,table.rc.cx-u .urow b{font-size:15.5px}
+  .head .sub{font-size:14px}
+  /* transaction cards: the name gets the whole first line, badges sit beside the date */
+  table.rc.cx-o td:nth-child(3),table.rc.cx-pay td:nth-child(3){grid-column:1/-1;grid-row:1}
+  table.rc.cx-o td:nth-child(2),table.rc.cx-pay td:nth-child(1){grid-column:1;grid-row:2;align-self:center;margin:var(--s-1) 0 var(--s-2)}
+  table.rc.cx-o td:nth-child(9){grid-column:2;grid-row:2;align-self:center}
+  table.rc.cx-o td:nth-child(8),table.rc.cx-pay td:nth-child(5){grid-column:3;grid-row:2;align-self:center}
+}
+
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes popIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
@@ -1400,6 +1457,21 @@ $('#nav').addEventListener('click', e => {
   $('#pal').addEventListener('click', e => { if (e.target.id === 'pal') close(); });
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#lock').hidden) { e.preventDefault(); open(); } });
 })();
+/* date button: opens the preset list; picking one runs the page's own chip handler, then closes */
+function rangeLbl(w) {
+  if (!w) return;
+  const on = $('.rpop [data-p].on', w), l = $('.rlbl', w);
+  if (l && on) l.textContent = on.textContent.trim();
+}
+function closeRange(w) { if (w) { w.classList.remove('open'); const b = $('.rdd', w); if (b) b.setAttribute('aria-expanded', 'false'); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('.rdd'), open = $('.rwrap.open');
+  if (open && (!e.target.closest('.rwrap') || t)) { closeRange(open); if (t && t.parentNode === open) return; }
+  if (t) { t.parentNode.classList.add('open'); t.setAttribute('aria-expanded', 'true'); const on = $('.rpop [data-p].on', t.parentNode); if (on) on.focus(); return; }
+  const c = e.target.closest('.rpop [data-p]');
+  if (c) { const w = c.closest('.rwrap'); setTimeout(() => { closeRange(w); rangeLbl(w); }, 0); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const w = $('.rwrap.open'); if (w) { closeRange(w); $('.rdd', w).focus(); } } });
 /* mark the tapped list card (phones); stays until another card is tapped */
 document.addEventListener('click', e => {
   if (e.target.closest('.sw, a, button, input, select, textarea')) return;
@@ -1513,7 +1585,7 @@ function initSearchBoxes(root) {
   });
 }
 function fitToggles(root) {
-  const els = $$('.tgl,.seg', root || document).filter(el => el.offsetParent !== null);
+  const els = $$('.tgl:not(.rpop),.seg:not(.vtabs)', root || document).filter(el => el.offsetParent !== null);
   if (!els.length) return;
   const info = els.map(el => {
     const btns = Array.prototype.slice.call(el.children).filter(b => !b.hidden);
@@ -1594,10 +1666,11 @@ const shortRange = (a, b) => {
 };
 function rangeBarHtml(pfx, curP, from, to, presets, openCustom) {
   const showD = curP === 'custom' || !!openCustom;
-  return `<div class="tgl" data-rgl="${pfx}">
+  const lbl = curP === 'custom' ? shortRange(from, to) : ((presets.find(x => x[0] === curP) || [])[1] || 'Custom');
+  return `<div class="rwrap"><button type="button" class="btn rdd" aria-haspopup="true" aria-expanded="false">${CAL_ICO}<span class="rlbl">${esc(lbl)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tgl rpop" data-rgl="${pfx}" role="menu">
       ${presets.map(x => `<button class="chip${curP === x[0] ? ' on' : ''}" data-p="${x[0]}" type="button">${x[1]}</button>`).join('')}
       <button class="chip chip-cal${showD ? ' on' : ''}" data-p="custom" type="button" aria-expanded="${showD ? 'true' : 'false'}">${CAL_ICO}<span>${curP === 'custom' ? esc(shortRange(from, to)) : 'Custom'}</span></button>
-    </div>
+    </div></div>
     <div class="drow" id="${pfx}Dates"${showD ? '' : ' hidden'}>
       <label class="dpill sm${from ? '' : ' none'}" for="${pfx}From">${CAL_ICO}<span id="${pfx}FromTxt">${from ? esc(shortRange(from, from)) : 'From'}</span><input type="date" id="${pfx}From" value="${esc(from || '')}" aria-label="From date"></label>
       <span class="muted small">to</span>
@@ -1611,6 +1684,7 @@ function syncDatePills(pfx, curP, openCustom) {
   if (fr) { const ft = $('#' + pfx + 'FromTxt'); if (ft) ft.textContent = fr.value ? shortRange(fr.value, fr.value) : 'From'; if (fr.parentNode) fr.parentNode.classList.toggle('none', !fr.value); }
   if (to) { const tt = $('#' + pfx + 'ToTxt'); if (tt) tt.textContent = to.value ? shortRange(to.value, to.value) : 'To'; if (to.parentNode) to.parentNode.classList.toggle('none', !to.value); }
   const gl = $('[data-rgl="' + pfx + '"]');
+  if (gl) setTimeout(() => rangeLbl(gl.closest('.rwrap')), 0);
   if (gl) {
     $$('[data-p]', gl).forEach(b => {
       const isCal = b.dataset.p === 'custom';
@@ -1802,7 +1876,7 @@ async function vReports() {
   $('#view').innerHTML = head('Laporan', 'Sales by day, service, payment method, cashier, promo, and month.', '<button class="btn" id="rpCsv">Export CSV</button>') + `
     <div class="toolbar" id="rpBar">${rangeBarHtml('rp', R.p, R.from, R.to, presets)}</div>
     <div id="rpKpi"></div>
-    <div class="seg" id="rpSeg">${REP_VIEWS.map(v => `<button data-v="${v[0]}" class="${R.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
+    <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button data-v="${v[0]}" class="${R.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
     <div id="rpBody" class="empty">Loading…</div>`;
   $('#rpBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
@@ -2308,7 +2382,7 @@ function vTx() {
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo'], ['all', 'All']];
   $('#view').innerHTML = head('Transaksi', 'Order and payment history with filters, detail view, and CSV export.',
     '<button class="btn" id="txCsv">Export CSV</button>') + `
-    <div class="seg" id="txSeg"><button data-m="orders" class="${T.mode === 'orders' ? 'on' : ''}">Orders</button><button data-m="payments" class="${T.mode === 'payments' ? 'on' : ''}">Payments</button></div>
+    <div class="seg vtabs" id="txSeg"><button data-m="orders" class="${T.mode === 'orders' ? 'on' : ''}">Orders</button><button data-m="payments" class="${T.mode === 'payments' ? 'on' : ''}">Payments</button></div>
     <div class="toolbar" id="txBar">
       ${rangeBarHtml('f', T.p, f.from, f.to, presets)}
       ${T.mode === 'orders' ? `
@@ -2520,7 +2594,7 @@ async function vCustomers() {
   if (C.sel) return vCustomer(C.sel);
   $('#view').innerHTML = head('Pelanggan', 'Customer directory, Member status, saldo, points, and insights.',
     '<button class="btn" id="cDup">Find duplicates</button> <button class="btn primary" id="cAdd">+ New</button>') + `
-    <div class="toolbar"><div class="seg" id="cMode" style="margin:0"><button data-m="all">All customers</button><button data-m="quiet">Quiet members</button><button data-m="insights">Insights</button></div></div>
+    <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">All customers</button><button data-m="quiet">Quiet members</button><button data-m="insights">Insights</button></div></div>
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Search name or phone" value="${esc(C.q)}" style="min-width:230px">
       <select id="cCat"><option value="">All categories</option><option${C.cat === 'Member' ? ' selected' : ''}>Member</option><option${C.cat === 'Guest' ? ' selected' : ''}>Guest</option></select>
@@ -3006,7 +3080,7 @@ function vTopups() {
   $('#view').innerHTML = head('Top-up saldo', depOnA() ? 'Customer saldo balances, top-ups, usage, refunds, and adjustments.' : 'Saldo is off. Turn it on under Settings > Additional features.',
     '<button class="btn" id="tuCsv" type="button">Export CSV</button>' + (canAdd ? ' <button class="btn primary" id="tuAdd" type="button">Top-up</button>' : '')) + `
     <div id="tuKpi"></div>
-    <div class="seg" id="tuSeg">${TU_TYPES.map(x => `<button type="button" data-t="${x[0]}" class="${f.type === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+    <div class="seg vtabs" id="tuSeg">${TU_TYPES.map(x => `<button type="button" data-t="${x[0]}" class="${f.type === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
     <div class="toolbar" id="tuBar">
       ${rangeBarHtml('tu', T.p, f.from, f.to, presets)}
       <input type="search" id="tuSearch" placeholder="Search customer or phone" value="${esc(f.q)}" style="min-width:210px">
@@ -3146,7 +3220,7 @@ async function vUsers() {
   $('#usAdd').onclick = () => editUser(null);
   const paint = () => {
     $('#usCard').innerHTML = A.users.length ? `<div class="tbl"><table class="cx-u"><thead><tr><th>User</th><th>Username</th><th>Role</th><th></th></tr></thead><tbody>
-      ${A.users.map(u => `<tr><td><div class="urow"><span class="avatar">${esc((u.name || u.username).charAt(0).toUpperCase())}</span><b>${esc(u.name)}</b></div></td>
+      ${A.users.map(u => `<tr><td><div class="urow"><b>${esc(u.name)}</b></div></td>
         <td>${esc(u.username)}</td><td>${roleBadge(u.role)}</td>
         <td class="num"><button class="btn sm" data-ed="${esc(u.username)}">Edit</button> <button class="btn sm danger" data-del="${esc(u.username)}">Delete</button></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="empty">No users yet.<br>Add an admin first, then your cashiers.</div>';
