@@ -1,0 +1,6 @@
+# Only the static site goes to GitHub Pages: index.html, admin.html, config.js
+*
+!.gitignore
+!index.html
+!admin.html
+!config.js
