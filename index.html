@@ -1412,7 +1412,8 @@ async function refreshView() {
   const tab = document.body.dataset.tab;
   refreshShift();
   if (tab === 'orders' && !typing()) loadOrders(true);
-  if (tab === 'close' && !typing() && !($('#clCount') && $('#clCount').value) && !($('#clNotes') && $('#clNotes').value)) {
+  const opTyped = $('#clOpen') && $('#clOpen').type === 'text' && S.cl && $('#clOpen').value !== curFmt(S.cl.opening); // unsaved Kas awal
+  if (tab === 'close' && !typing() && !opTyped && !($('#clCount') && $('#clCount').value) && !($('#clNotes') && $('#clNotes').value)) {
     try { S.cl = await rpcQ('getClosing', $('#clDate').value || ymd(new Date())); renderClosing(); } catch (e) { /* next tick */ }
   }
   if (S.open && !$('#overlay').hidden && !typing()) { // an order card is open: show a change made on another device
@@ -2628,7 +2629,7 @@ function renderDebtor(g, d) {
         const r = await rpc('collectDebt', { key: g.key, method: method, amount: amount, cashier: S.staff });
         toast('Pembayaran ' + money(r.applied) + ' tersimpan' + (r.debtor ? '' : ' \u00b7 lunas') + (change > 0 ? ' \u00b7 kembalian ' + money(change) : ''));
         if (document.body.dataset.tab === 'orders') loadOrders(true);
-        const nd = await rpc('debtors');
+        let nd; try { nd = await rpc('debtors'); } catch (e) { closeSheet(); return; } // paid already: never let Bayar run twice
         const ng = r.debtor && nd.list.find(x => x.key === g.key);
         if (ng) renderDebtor(ng, nd); else renderDebts(nd);
       }
