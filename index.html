@@ -821,6 +821,11 @@ a.srow,button.srow{cursor:pointer}
 .rc .sig{margin-top:9mm}
 .rc .sig span{border-top:0.3mm solid var(--rc-rule);padding-top:0.8mm;min-width:40%;text-align:center}
 .rc .isi{padding-left:3mm}
+.rc.ltag .load{font-size:2.6em;font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+#printArea .rc.ltag{break-before:page} /* each load tag is its own slip */
+.co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3)}
+.co-ld small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.co-ld .stepper button{width:44px;height:44px}.co-ld .stepper input{width:52px;height:44px;text-align:center}
 .rc .bc{margin-top:var(--s-3)}.rc .bc svg{display:block;width:var(--qr,36mm);height:var(--qr,36mm);margin:0 auto}
 .rc .bc .c{text-align:center;letter-spacing:0.06em;margin-top:var(--s-h)}
 @media print{
@@ -1839,9 +1844,17 @@ function openPaySheet(o) {
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
     </div>
+    ${o.cart ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah load</span><small id="ldHint">1 load: tanpa label</small></div>
+      <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi load">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="1" maxlength="2" aria-label="Jumlah load"><button type="button" id="ldInc" aria-label="Tambah load">+</button></div></div>` : ''}
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
+  if (o.cart) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
+    const ln = $('#ldN', body), ldSet = v => { v = Math.max(1, Math.min(20, parseInt(v, 10) || 1)); ln.value = v; $('#ldHint', body).textContent = v > 1 ? '+ ' + (v - 1) + ' label load' : '1 load: tanpa label'; };
+    $('#ldDec', body).onclick = () => ldSet(+ln.value - 1);
+    $('#ldInc', body).onclick = () => ldSet(+ln.value + 1);
+    ln.addEventListener('change', () => ldSet(ln.value));
+  }
   const getAmt = () => Number(String(amt.value).replace(/\D/g, '')) || 0;     // "Rp 50.000" -> 50000
   const setAmt = v => { amt.value = v > 0 ? money(v) : ''; };                  // 50000 -> "Rp 50.000"
   function quick() {
@@ -2135,6 +2148,7 @@ function startPay() {
     onCancel: () => { resetPctx(); closeSheet(); },
     onSubmit: async (method, amount, change, cust) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
+      const loads = Math.max(1, Math.min(20, parseInt(($('#ldN') || {}).value, 10) || 1));
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
@@ -2158,8 +2172,8 @@ function startPay() {
         try { order = await rpc('createOrder', payload); }
         catch (e) { if (!e.net) throw e; if (method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon) throw new Error('Koneksi terputus. Cek daftar Pesanan sebelum mengulang.'); order = offQueue(payload, snap, !!e.unsure); }
       }
-      resetPctx(true); clearForm(); showReceipt(order, { change });
-      if (autoPrintOn() && PR.dev) autoPrintClose(order);
+      resetPctx(true); clearForm(); showReceipt(order, { change, loads });
+      if (autoPrintOn() && PR.dev) autoPrintClose(order, loads);
     }
   });
 }
@@ -2229,6 +2243,15 @@ function receiptHtml(o) {
     <hr><div class="c" style="white-space:pre-line">${esc(s.Footer)}</div>
     <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c">${esc(o.orderNo)}</div></div>
   </div>`;
+}
+/* Load tags 2..n: big LOAD k/n and name, then order no and date; Belum Bayar only when unpaid. */
+function tagsHtml(o, n) {
+  let h = '';
+  for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.5mm' : '2.9mm'}">
+    <div class="load">LOAD ${k}/${n}</div><div class="load">${esc(o.customer)}</div><hr>
+    <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
+    ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
+  return h;
 }
 function printHtml(html) {
   const mm = S.settings.PaperMM === '80' ? 80 : 58;
@@ -2329,11 +2352,11 @@ function showReceipt(o, extra) {
     ${o.offline ? '<div class="offnote">Mode offline: nomor sementara. Pesanan dikirim otomatis saat internet kembali.</div>' : ''}
     ${extra && extra.change > 0 ? `<div class="note">Change: <b>${money(extra.change)}</b></div>` : ''}
     <div class="rc-wrap" style="width:${paperMM()}mm">${receiptHtml(o)}</div>
-    <div class="btnrow"><button class="btn" id="rcPrint">Cetak</button>${waOn() ? '<button class="btn" id="rcWa">WhatsApp</button>' : ''}</div>
+    <div class="btnrow"><button class="btn" id="rcPrint">${extra && extra.loads > 1 ? 'Cetak + ' + (extra.loads - 1) + ' label' : 'Cetak'}</button>${waOn() ? '<button class="btn" id="rcWa">WhatsApp</button>' : ''}</div>
     <button class="btn block" id="rcImg" type="button">Kirim struk sebagai gambar</button>
     <button class="btn primary block" id="rcDone">Selesai</button>`);
   $('#rcImg', body).onclick = () => shareReceipt(o);
-  $('#rcPrint', body).onclick = () => printOrder(o);
+  $('#rcPrint', body).onclick = () => printOrder(o, extra && extra.loads);
   if ($('#rcWa', body)) $('#rcWa', body).onclick = () => o.phone ? window.open(waLink(o.phone, waText(o)), '_blank') : toast('Nomor HP pelanggan belum ada', true);
   $('#rcDone', body).onclick = () => { closeSheet(); if (document.body.dataset.tab === 'orders') loadOrders(); };
 }
@@ -3353,7 +3376,8 @@ function logoBytes() {
     img.src = src;
   });
 }
-async function printOrder(o) {
+async function printOrder(o, loads) {
+  const n = Math.max(1, Math.min(20, loads || 1));
   if (PR.dev && await ensurePrinter()) {
     try {
       const te = new TextEncoder();
@@ -3378,20 +3402,29 @@ async function printOrder(o) {
         [0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30,
          0x0A, 0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
       ];
+      const asc = t => te.encode(String(t).replace(/[^\x20-\x7E\n]/g, '?'));
+      for (let k = 2; k <= n; k++) { // one cut slip per load tag
+        const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
+        parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n' + o.customer + '\n'),
+          [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDTS(o.createdAt))));
+        if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
+        parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+      }
       const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
       let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; });
       await sendBytes(out); return true;
     } catch (e) { toast('Printer failed. Using browser print.', true); }
   }
-  printHtml(receiptHtml(o));
+  printHtml(receiptHtml(o) + tagsHtml(o, n));
   return false;
 }
 const autoPrintOn = () => lsGet('autoPrint') !== '0';
 const printCopies = () => lsGet('printCopies') === '2' ? 2 : 1;
 /* Printer connected: print right after payment and close the receipt (no taps). */
-async function autoPrintClose(o) {
-  let ok = await printOrder(o);
-  if (ok && printCopies() === 2) ok = await printOrder(o); // Jumlah cetak 2x: second copy right after the first
+async function autoPrintClose(o, loads) {
+  const two = printCopies() === 2;
+  let ok = await printOrder(o, two ? 1 : loads);
+  if (ok && two) ok = await printOrder(o, loads); // Jumlah cetak 2x: second copy right after the first, then the load tags
   if (ok) setTimeout(() => { if ($('#rcDone')) closeSheet(); }, 900);
 }
 
