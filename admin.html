@@ -1244,6 +1244,14 @@ body.ops-on #view{max-width:none;padding:0}
 .imp-tbl td.st{color:var(--muted);white-space:nowrap}
 .imp-tbl tr.skip td{color:var(--muted);text-decoration:line-through}
 .imp-tbl tr.skip td.st{text-decoration:none}
+
+/* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
+.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent}
+.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
+.btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
+.btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
+.btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
+.kbtn{background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}.kbtn:hover{background:var(--fill)}
 </style>
 <script>
 (function(){

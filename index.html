@@ -876,6 +876,15 @@ a.srow,button.srow{cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
 }
+
+/* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
+.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent}
+.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
+.btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
+.btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
+.btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
+#btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent;color:var(--acc-ink)}
+#btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
 </style>
 <style id="pageStyle"></style>
 <script>
