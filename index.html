@@ -597,6 +597,8 @@ a.srow,button.srow{cursor:pointer}
 .set-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--fill);flex:none}
 .set-seg button{min-height:38px;min-width:60px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .set-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .12)}
+.srow.off .m,.srow.off .set-seg{opacity:.45}
+.set-seg button:disabled{cursor:not-allowed}
 .set-logo{width:64px;height:40px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--plate-bg);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
 .set-logo img{max-width:100%;max-height:100%;display:block}
 .set-logo svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -1614,7 +1616,7 @@ function renderServices() {
   const TICK = '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>';
   const card = s => {
     const ci = S.cart.find(c => c.serviceId === s.id);
-    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${esc(s.name)}</b><small class="pr">${money(s.price)}${s.unit ? ' <i>/ ' + esc(s.unit) + '</i>' : ''}</small>${promoPills(s)}` +
+    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${esc(s.name)}</b><small class="pr">${money(s.price)}</small>${promoPills(s)}` +
       (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Less">\u2212</button>
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(s.id)}" aria-label="More">+</button></div>` : '') + `</div>`;
@@ -3418,9 +3420,11 @@ async function printOrder(o) {
   return false;
 }
 const autoPrintOn = () => lsGet('autoPrint') !== '0';
+const printCopies = () => lsGet('printCopies') === '2' ? 2 : 1;
 /* Printer connected: print right after payment and close the receipt (no taps). */
 async function autoPrintClose(o) {
-  const ok = await printOrder(o);
+  let ok = await printOrder(o);
+  if (ok && printCopies() === 2) ok = await printOrder(o); // Jumlah cetak 2x: second copy right after the first
   if (ok) setTimeout(() => { if ($('#rcDone')) closeSheet(); }, 900);
 }
 
@@ -3473,6 +3477,8 @@ function renderMore() {
         <button class="btn primary" id="prConnect" type="button">Hubungkan</button><button class="btn" id="prDisc" type="button">Putuskan</button></div>
       <div class="srow"><div class="m"><b>Cetak otomatis</b><small>Struk keluar setelah pembayaran</small></div>
         <button class="set-sw" id="sAuto" type="button" role="switch" aria-checked="${autoPrintOn()}" aria-label="Cetak otomatis"></button></div>
+      <div class="srow${autoPrintOn() ? '' : ' off'}" id="cpRow"><div class="m"><b>Jumlah cetak</b><small>Untuk struk otomatis</small></div>
+        <div class="set-seg" id="sCopies" role="group" aria-label="Jumlah cetak">${[1, 2].map(v => `<button type="button" data-cp="${v}" aria-pressed="${v === printCopies()}"${autoPrintOn() ? '' : ' disabled'}>${v}\u00d7</button>`).join('')}</div></div>
       <div class="srow"><div class="m"><b>Ukuran kertas</b><small>Sesuaikan dengan printer</small></div>
         <div class="set-seg" id="sPaper" role="group" aria-label="Ukuran kertas">${['58', '80'].map(v => `<button type="button" data-mm="${v}" aria-pressed="${v === paper}">${v} mm</button>`).join('')}</div></div>
     </div>
@@ -3522,7 +3528,13 @@ $('#tab-more').addEventListener('click', async e => {
   else if (e.target.closest('#pinChg')) { openChangePin(); }
   else if (e.target.closest('#sAuto')) {
     const b = e.target.closest('#sAuto'), on = b.getAttribute('aria-checked') !== 'true';
-    b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0'); toast('Cetak otomatis ' + (on ? 'nyala' : 'mati'));
+    b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0');
+    $('#cpRow').classList.toggle('off', !on); $('#sCopies').querySelectorAll('button').forEach(x => x.disabled = !on); toast('Cetak otomatis ' + (on ? 'nyala' : 'mati'));
+  }
+  else if (e.target.closest('#sCopies [data-cp]')) {
+    const b = e.target.closest('[data-cp]'); if (b.getAttribute('aria-pressed') === 'true') return;
+    $('#sCopies').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    lsSet('printCopies', b.dataset.cp); toast('Struk otomatis dicetak ' + b.dataset.cp + '\u00d7');
   }
   else if (e.target.closest('#sPaper [data-mm]')) {
     const b = e.target.closest('[data-mm]'); if (b.getAttribute('aria-pressed') === 'true') return;
