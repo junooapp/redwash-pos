@@ -1338,6 +1338,11 @@ body.ops-on #view{max-width:none;padding:0}
 .hx-leg i{width:12px;height:12px;border-radius:3px}
 .hx-leg span{margin:0 4px}
 @media (max-width:600px){.hx{grid-template-columns:28px repeat(var(--c),minmax(0,1fr)) 44px;gap:3px}.hx>i{border-radius:4px;font-size:0}.hx-h{font-size:9.5px}.hx-tot i{display:none}.hx-sum b{font-size:15px}}
+
+/* Ringkasan + Laporan on one page */
+.ovgrid.short .ov-cl{grid-column:1/-1}
+.rp-sec{margin:var(--s-5) 0 14px}
+.rp-sec>h2{margin:0 0 var(--s-2);font:700 18px/1.2 var(--font-display);letter-spacing:-.01em}
 </style>
 <script>
 (function(){
@@ -1377,8 +1382,6 @@ body.ops-on #view{max-width:none;padding:0}
       <div class="sglist">
         <button data-v="tx" class="sbit has-sub" aria-expanded="false" title="Transaksi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Transaksi</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="sbsub" data-for="tx" hidden><button type="button" data-sub="tx" data-k="orders"><span class="lbl">Pesanan</span></button><button type="button" data-sub="tx" data-k="payments"><span class="lbl">Pembayaran</span></button></div>
-        <button data-v="reports" class="sbit has-sub" aria-expanded="false" title="Laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.2"/></svg><span class="lbl">Laporan</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <div class="sbsub" data-for="reports" hidden><button type="button" data-sub="reports" data-k="day"><span class="lbl">Per hari</span></button><button type="button" data-sub="reports" data-k="service"><span class="lbl">Per layanan</span></button><button type="button" data-sub="reports" data-k="method"><span class="lbl">Per pembayaran</span></button><button type="button" data-sub="reports" data-k="cashier"><span class="lbl">Per kasir</span></button><button type="button" data-sub="reports" data-k="cashierday"><span class="lbl">Kasir per hari</span></button><button type="button" data-sub="reports" data-k="promo"><span class="lbl">Promo</span></button><button type="button" data-sub="reports" data-k="month"><span class="lbl">Bulanan</span></button></div>
         <button data-v="closings" class="sbit" title="Tutup kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span class="lbl">Tutup kasir</span></button>
       </div>
     </div>
@@ -1614,6 +1617,7 @@ async function boot() {
   } catch (e) { fail(e); }
 }
 function show(v) {
+  if (v === 'reports') { v = 'overview'; A.goRep = true; } // Laporan merged into Ringkasan
   A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, ops: vOps, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
@@ -2043,11 +2047,12 @@ function bindOmsetChart(box, daily) {
   bars.addEventListener('pointermove', e => { const b = e.target.closest('.oc-b'); if (b) showK(b); });
   bars.addEventListener('pointerleave', hide);
 }
+const rpShow = () => { paintReport(); if (A.goRep) { A.goRep = false; const sg = $('#rpSeg'); if (sg) sg.scrollIntoView({ block: 'start' }); } };
 let ovSeq = 0, rpSeq = 0, auSeq = 0, qSeq = 0; // newest load per page; older answers are ignored
 async function vOverview() {
   const R = A.range, my = ++ovSeq;
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo']];
-  $('#view').innerHTML = head('Ringkasan', peakGraphsOn() ? 'Omset, sales, payment breakdown, top services, and peak hours.' : 'Omset, sales, payment breakdown, and top services.') + `
+  $('#view').innerHTML = head('Ringkasan', 'Omset, sales, and detail by day, service, payment, cashier, promo, and month.', '<button class="btn" id="rpCsv" type="button">Export CSV</button>') + `
     <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody" class="empty">Loading…</div>`;
   $('#ovBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
@@ -2059,6 +2064,14 @@ async function vOverview() {
     }
     setPreset(b.dataset.p); vOverview();
   });
+  $('#rpCsv').onclick = exportReport;
+  { // Laporan tables: same dates as the cards above
+    const RR = A.rep, rmy = ++rpSeq; RR.p = R.p; RR.from = R.from; RR.to = R.to; RR.data = null;
+    rpc('report', R.from, R.to).then(d => {
+      if (rmy !== rpSeq) return;
+      RR.data = d; if (A.tab === 'overview' && $('#rpBody')) rpShow(); // else painted once the cards are in
+    }).catch(e => { if (rmy === rpSeq && $('#rpBody')) { fail(e); $('#rpBody').textContent = 'Could not load data'; } });
+  }
   $('#ovFrom').onchange = $('#ovTo').onchange = () => { R.p = 'custom'; R.from = $('#ovFrom').value; R.to = $('#ovTo').value; vOverview(); };
   $('#ovFrom').onclick = $('#ovTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
   try {
@@ -2079,16 +2092,14 @@ async function vOverview() {
       </div>
       <div class="ovgrid${short ? ' short' : ''}">
         <div class="card ov-chart"${short ? ' hidden' : ''}>${short || !d.daily.length ? '' : omsetChart(d.daily)}</div>
-        <div class="card ov-pay"><h2>By payment method</h2>
-          ${ml.map(m => `<div class="kv"><span>${esc(m)}</span><b>${money(ordM(m))}</b></div><div class="meter"><i style="width:${Math.round(Math.abs(ordM(m)) / oTot * 100)}%"></i></div>`).join('') +
-            (tks.length ? `<div class="kv"><span class="muted">Top-up saldo</span><b>${money(d.topTotal || 0)}</b></div>` + tks.map(m => `<div class="kv small muted"><span>${esc(m)}</span><span>${money(tpS[m])}</span></div>`).join('') : '')}
-        </div>
-        <div class="card ov-svc"><h2>Top services</h2>
-          ${d.topServices.length ? d.topServices.map(x => `<div class="rank"><span>${esc(x.name)}</span><b>${money(x.revenue)}</b><small>${qtyTxt(x.qty)}</small><i><b style="width:${Math.round(Math.max(0, x.revenue) / svMax * 100)}%"></b></i></div>`).join('') : '<div class="empty">No orders in this period</div>'}
-        </div>
         <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2><div class="empty">Loading…</div></div>
       </div>
+      <div class="rp-sec"><h2>Rincian</h2>
+        <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
+        <div id="rpBody" class="empty">Loading…</div></div>
       <div id="ovPeak"></div>`;
+    $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
+    if (A.rep.data) rpShow();
     if (!short && d.daily.length) bindOmsetChart($('.ov-chart'), d.daily);
     if (!short && d.daily.length > 1) { // month line inside the Omset tile
       const mx = Math.max(1, ...d.daily.map(x => Math.max(0, x.received))), n = d.daily.length - 1;
@@ -2340,7 +2351,7 @@ function reportTable(v, d) {
 function paintReport() {
   const R = A.rep, d = R.data; if (!d || !$('#rpBody')) return;
   const t = d.totals;
-  $('#rpKpi').innerHTML = `<div class="kpis">
+  if ($('#rpKpi')) $('#rpKpi').innerHTML = `<div class="kpis">
     ${kpiCard('r-pj', 'Omset', money(t.received), t.orders + ' pesanan · excl. top-up', 'cash', 'acc', { hero: true })}
     ${kpiCard('r-av', 'Rata-rata Penjualan', money(t.avg), 'Discounts ' + money(t.discounts), 'chart', 'warn')}
     ${kpiCard('r-om', 'Penjualan', money(t.sales), t.orders + ' pesanan' + (t.voids ? ' · ' + t.voids + ' voided' : ''), 'bag', 'info')}
