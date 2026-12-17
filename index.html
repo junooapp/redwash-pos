@@ -518,10 +518,91 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .adv:active{transform:scale(0.95)}
 
 /* ===== TAB 3: CLOSING (TUTUP KASIR) ===== */
-#tab-close{position:relative}
-#tab-close .ltitle{padding-right:156px}
-#tab-close #clBadge{position:absolute;top:var(--s-1);right:var(--s-h);margin:0;z-index:2}
-#tab-close #clBadge .badge:not(.b-Paid){background:var(--warn-soft);color:var(--warn)}
+.cl-ph{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) var(--s-h) var(--s-3)}
+.cl-ph .ltitle{margin:0}
+.cl-date{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--s-3);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
+.cl-date svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.cl-date input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.cl-date:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.cl-st{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);margin-bottom:var(--s-3);font-size:14px;background:var(--fill);color:var(--ink)}
+.cl-st svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cl-st b{display:block;font-weight:650}
+.cl-st small{display:block;font-size:13px;opacity:.85}
+.cl-st.open{background:var(--ok-soft);color:var(--ok)}
+.cl-st.done{background:var(--info-soft);color:var(--info)}
+.cl-st.wait{background:var(--warn-soft);color:var(--warn)}
+.cl-hero{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-4)}
+.cl-hero small{display:block;font-size:13px;color:var(--muted)}
+.cl-hero .cl-big{font:800 32px/1.15 var(--font-display);letter-spacing:-.03em;color:var(--acc);margin:2px 0 4px}
+.cl-hero .cl-eq{font-size:13.5px;color:var(--muted)}
+.cl-hero .cl-eq span{white-space:nowrap}
+.cl-sec{font-size:13px;font-weight:600;color:var(--muted);margin:var(--s-5) var(--s-h) var(--s-2)}
+.cl-sec:first-child{margin-top:var(--s-1)}
+input.cl-money{height:56px;margin:0;padding:0 var(--s-4);font:700 22px/1 var(--font-sans);letter-spacing:-.01em;background:var(--card);border-color:var(--line-strong)}
+input.cl-money::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
+input.cl-money[readonly]{background:var(--fill);color:var(--muted)}
+.cl-diff{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);background:var(--fill);font-size:15px}
+.cl-diff b{font-size:17px;font-weight:700;text-align:right}
+.cl-diff.ok{background:var(--ok-soft);color:var(--ok)}
+.cl-diff.bad{background:var(--bad-soft);color:var(--bad)}
+input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
+.cl-q{display:flex;gap:var(--s-2);margin-top:var(--s-2);overflow-x:auto;scrollbar-width:none}
+.cl-q::-webkit-scrollbar{display:none}
+.cl-q button{flex:none;min-height:44px;padding:0 var(--s-4);border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
+.cl-q button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.cl-more{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4);margin-top:var(--s-3)}
+.cl-more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px;font-size:15px;font-weight:600;cursor:pointer}
+.cl-more summary::-webkit-details-marker{display:none}
+.cl-more summary span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
+.cl-more summary svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;transition:transform var(--dur-micro) var(--ease)}
+.cl-more[open] summary svg{transform:rotate(180deg)}
+.cl-more .kv{padding:var(--s-3) 0;border-top:1px solid var(--line);font-size:14.5px}
+.cl-more .kv.ind span:first-child{padding-left:var(--s-3)}
+.cl-more .kv.b{font-size:15px}
+.cl-more .kv.muted{font-size:13.5px}
+.cl-btns{display:grid;gap:var(--s-2);margin-top:var(--s-4)}
+.cl-btns .btn{min-height:50px;font-size:16px;margin:0}
+.cl-hist{padding:0 var(--s-4)}
+.cl-h{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.cl-h:first-child{border-top:0}
+.cl-h .m{flex:1;min-width:0}
+.cl-h b{display:block;font-weight:600;white-space:nowrap}
+.cl-h small{font-size:13px;color:var(--muted)}
+.cl-h .r{text-align:right}
+.cl-h .r b{font-weight:650}
+.cl-tag{display:inline-block;margin-top:2px;padding:1px var(--s-2);border-radius:var(--r-pill);font-size:12.5px;font-weight:600;white-space:nowrap}
+.cl-tag.ok{background:var(--ok-soft);color:var(--ok)}.cl-tag.bad{background:var(--bad-soft);color:var(--bad)}.cl-tag.warn{background:var(--warn-soft);color:var(--warn)}
+/* settings */
+.set-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4)}
+.set-acct{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4) 0}
+.set-acct .m{flex:1;min-width:0}
+.set-acct b{display:block;font-size:16px;font-weight:650;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.set-acct b::-webkit-scrollbar{display:none}
+.set-acct small{display:block;font-size:13px;color:var(--muted);white-space:nowrap}
+.srow{display:flex;align-items:center;gap:var(--s-3);min-height:64px;padding:var(--s-2) 0;border-top:1px solid var(--line);width:100%;text-align:left;color:var(--ink);text-decoration:none;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;cursor:default}
+.set-card>.srow:first-child{border-top:0}
+a.srow,button.srow{cursor:pointer}
+.srow .m{flex:1;min-width:0}
+.srow .m b{display:block;font-weight:600;font-size:15px}
+.srow .m small{display:block;font-size:13px;color:var(--muted)}
+.srow .chev{width:18px;height:18px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
+.srow .btn{min-height:44px;margin:0;flex:none;padding:0 var(--s-4);font-size:14px}
+.set-ico{width:36px;height:36px;border-radius:var(--r-sm);background:var(--fill);color:var(--muted);display:grid;place-items:center;flex:none}
+.set-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.set-ico.ok{background:var(--ok-soft);color:var(--ok)}
+.set-sw{position:relative;width:52px;height:32px;flex:none;border-radius:var(--r-pill);border:0;padding:0;background:var(--line-strong);cursor:pointer;transition:background-color var(--dur-micro) var(--ease)}
+.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .25);transition:transform var(--dur-micro) var(--ease)}
+.set-sw[aria-checked=true]{background:var(--acc)}
+.set-sw[aria-checked=true]::after{transform:translateX(20px)}
+.set-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--fill);flex:none}
+.set-seg button{min-height:38px;min-width:60px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.set-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .12)}
+.set-logo{width:64px;height:40px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--plate-bg);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.set-logo img{max-width:100%;max-height:100%;display:block}
+.set-logo svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.set-out{display:flex;align-items:center;justify-content:center;gap:var(--s-2);width:100%;min-height:50px;margin-top:var(--s-5);border-radius:var(--r-md);border:1px solid var(--bad-rule);background:var(--card);color:var(--bad);font-size:16px;font-weight:650;cursor:pointer}
+.set-out svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.srow .btn:focus-visible,.set-sw:focus-visible,.set-seg button:focus-visible,.set-out:focus-visible,a.srow:focus-visible,.cl-q button:focus-visible,.cl-more summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* ===== FLOATING BOTTOM NAVBAR (Scan QR in the centre) ===== */
 #tabbar{
@@ -830,17 +911,12 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 
     <!-- CLOSING -->
     <section class="tab" id="tab-close">
-      <h1 class="ltitle" id="clTitle">Mulai Kasir</h1>
-      <div class="card">
-        <span class="lbl">Tanggal</span>
-        <input id="clDate" type="date">
-        <div id="clBadge"></div>
-        <div id="clBody"></div>
-      </div>
-      <div class="card">
-        <span class="lbl">Riwayat tutup kasir</span>
-        <div id="clHistory"></div>
-      </div>
+      <div class="cl-ph"><h1 class="ltitle" id="clTitle">Mulai Kasir</h1>
+        <label class="cl-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="clDateTxt">Hari ini</span><input id="clDate" type="date" aria-label="Tanggal tutup kasir"></label></div>
+      <div id="clBadge"></div>
+      <div id="clBody"></div>
+      <div class="cl-sec">Riwayat tutup kasir</div>
+      <div class="cl-more cl-hist" id="clHistory"></div>
     </section>
 
     <!-- MORE -->
@@ -3004,18 +3080,33 @@ async function refreshShift(force) {
   try { const c = await rpcQ('getClosing', ymd(new Date())); shiftLabels(c); autoOpenShift(c); autoCloseShift(c); } catch (e) { /* label stays as is */ }
 }
 $('#clDate').addEventListener('change', loadClosing);
+$('#clDate').addEventListener('click', e => { try { e.target.showPicker(); } catch (_) {} });
 
+const CL_IC = {
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const hm = s => String(s || '').slice(11, 16);
+function clStatus(cls, icon, title, sub) {
+  $('#clBadge').innerHTML = `<div class="cl-st ${cls}">${CL_IC[icon]}<div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  $('#clDateTxt').textContent = S.cl.date === ymd(new Date()) ? 'Hari ini' : fmtD(S.cl.date);
+}
 function renderStart() {
   const c = S.cl;
   shiftLabels(c);
-  $('#clBadge').innerHTML = c.closed ? `<span class="badge b-Paid">Ditutup ${esc(fmtDT(c.closedAt))}</span>` : '<span class="badge">Kasir belum dimulai</span>';
+  if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), 'Memulai kasir lagi akan membuka kembali hari ini');
+  else clStatus('', 'clock', 'Kasir belum dimulai', 'Hitung modal di laci, lalu mulai');
+  const Q = [100000, 200000, 300000, 500000];
   $('#clBody').innerHTML = `
-    ${c.closed ? '<div class="small muted" style="margin:4px 0 10px">Hari ini sudah ditutup. Memulai kasir lagi akan membuka kembali hari ini; tutup kasir sekali lagi untuk menyimpan.</div>' : ''}
-    <span class="lbl" style="margin-top:8px">Kas awal (modal laci)</span>
-    <input id="clOpen" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}">
-    <button class="btn primary block" id="clStart">Mulai Kasir</button>`;
+    <div class="cl-sec">Kas awal (modal laci)</div>
+    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">
+    <div class="cl-q" id="clQ">${Q.map(v => `<button type="button" data-v="${v}" class="${v === c.opening ? 'on' : ''}">${money(v)}</button>`).join('')}</div>
+    <div class="cl-btns"><button class="btn primary" id="clStart">Mulai Kasir</button></div>`;
   $('#clHistory').innerHTML = histHtml(c);
-  $('#clOpen').addEventListener('input', e => curInput(e.target));
+  const qOn = () => { const v = curVal($('#clOpen').value); $('#clQ').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); };
+  $('#clOpen').addEventListener('input', e => { curInput(e.target); qOn(); });
+  $('#clQ').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('#clOpen').value = curFmt(+b.dataset.v); qOn(); };
   $('#clStart').onclick = async () => {
     const btn = $('#clStart'); btn.disabled = true;
     try { S.cl = await rpc('startShift', { date: S.cl.date, opening: curVal($('#clOpen').value) }); toast('Kasir dimulai'); renderClosing(); }
@@ -3024,8 +3115,9 @@ function renderStart() {
 }
 function histHtml(c) {
   return c.history.length ? c.history.map(h => `
-    <div class="kv"><span>${esc(fmtD(h.date))} <small class="muted">\u00b7 ${h.orders} pesanan</small></span>
-    <span>${money(h.received)} <small class="diff ${h.difference === 0 ? 'ok' : 'bad'}">${h.difference === 0 ? '\u2713' : (h.difference > 0 ? '+' : '') + num(h.difference)}</small></span></div>`).join('')
+    <div class="cl-h"><div class="m"><b>${esc(fmtD(h.date))}</b><small>${h.orders} pesanan</small></div>
+    <div class="r"><b>${money(h.received)}</b><div>${h.difference === 0 ? '<span class="cl-tag ok">Pas</span>'
+      : `<span class="cl-tag ${h.difference < 0 ? 'bad' : 'warn'}">${h.difference > 0 ? '+' : '\u2212'}${money(Math.abs(h.difference))}</span>`}</div></div></div>`).join('')
     : '<div class="empty">Belum ada riwayat tutup kasir</div>';
 }
 function methodSplit(c) { // per method: order payments vs top-up
@@ -3039,48 +3131,52 @@ function renderClosing() {
   if (c.date === ymd(new Date()) && !c.started) return renderStart(); // today, shift not open: Mulai Kasir
   const roPast = c.date !== ymd(new Date()) && !isBoss();
   shiftLabels(c);
-  $('#clBadge').innerHTML = c.closed ? `<span class="badge b-Paid">Ditutup ${esc(fmtDT(c.closedAt))}</span>` : '<span class="badge">Belum ditutup</span>';
+  const today = c.date === ymd(new Date()), editOpen = !c.started && !roPast;
+  if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), c.closedBy ? 'Oleh ' + esc(c.closedBy) : '');
+  else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), c.orders + ' pesanan ' + (today ? 'hari ini' : 'hari itu'));
+  else clStatus('wait', 'clock', 'Belum ditutup', c.orders + ' pesanan');
   $('#clBody').innerHTML = `
-    <div class="kv"><span>Pesanan</span><b>${c.orders}</b></div>
-        ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
-      return '<span class="lbl" style="margin-top:6px">Pembayaran pesanan</span>' +
-        Object.keys(sp.sale).map(m => `<div class="kv"><span>${esc(m)}${m === 'Cash' ? ' diterima' : ''}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
-        `<hr><div class="kv b"><span>Total pembayaran pesanan</span><span>${money(saleTotal)}</span></div><hr>` +
-        (tk.length ? '<span class="lbl" style="margin-top:6px">Top-up saldo</span>' +
-          tk.map(m => `<div class="kv"><span>${esc(m)}</span><span>${money(sp.top[m])}</span></div>`).join('') +
-          `<hr><div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div><hr>` : ''); })()}
+    <div class="cl-hero"><small>Uang tunai seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
+    ${editOpen ? `<div class="cl-sec">Kas awal (modal laci)</div>
+    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
+      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
+    <div class="cl-sec">Uang tunai yang dihitung</div>
+    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
+    <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
+    <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
+    <details class="cl-more"><summary>Rincian ${today ? 'hari ini' : 'hari itu'}<span>${c.orders} pesanan${CL_IC.down}</span></summary>
+    ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
+      return Object.keys(sp.sale).map(m => `<div class="kv ind"><span>${esc(m)}${m === 'Cash' ? ' diterima' : ''}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
+        `<div class="kv b"><span>Pembayaran pesanan</span><span>${money(saleTotal)}</span></div>` +
+        (tk.length ? tk.map(m => `<div class="kv ind"><span>Top-up saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
+          `<div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div>` : ''); })()}
     ${c.refunds ? `<div class="kv muted"><span>Pengembalian dana (sudah termasuk)</span><span>-${money(c.refunds)}</span></div>` : ''}
     <div class="kv b"><span>Total diterima</span><span>${money(c.received)}</span></div>
     ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan Deposit (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
-    ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan hari ini</span><span>${money(c.unpaid)}</span></div>` : ''}
-    <hr>
-    <span class="lbl">Kas awal (modal laci)</span>
-    <input id="clOpen" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}"${c.started || roPast ? ' readonly' : ''}>
-    <div class="kv"><span>Kas seharusnya di laci</span><b id="clExp"></b></div>
-    ${c.topup && c.topup.methods && c.topup.methods.Cash ? `<div class="kv muted"><span>Termasuk top-up tunai</span><span>${money(c.topup.methods.Cash)}</span></div>` : ''}
-    <span class="lbl" style="margin-top:8px">Kas dihitung</span>
-    <input id="clCount" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
-    <div class="kv b"><span>Selisih</span><span id="clDiff">\u2013</span></div>
-    <input id="clNotes" type="text" placeholder="Catatan (opsional)" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
-    ${roPast ? '<div class="small muted" style="margin:6px 0">Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.</div>' : `<button class="btn primary block" id="clSave">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir hari ini'}</button>`}
-    <button class="btn block" id="clPrint">Cetak ringkasan</button>`;
+    ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan ${today ? 'hari ini' : 'hari itu'}</span><span>${money(c.unpaid)}</span></div>` : ''}
+    </details>
+    ${roPast ? '<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.</div>' : ''}
+    <div class="cl-btns">${roPast ? '' : `<button class="btn primary" id="clSave">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir ' + (today ? 'hari ini' : fmtD(c.date))}</button>`}
+    <button class="btn" id="clPrint">Cetak ringkasan</button></div>`;
   $('#clHistory').innerHTML = histHtml(c);
   calcClosing();
   if (!roPast) {
     ['#clOpen', '#clCount'].forEach(s => $(s).addEventListener('input', e => { curInput(e.target); calcClosing(); }));
+    $('#clNotes').addEventListener('input', e => e.target.removeAttribute('aria-invalid'));
     if ($('#clSave')) $('#clSave').onclick = saveClosing;
   }
   $('#clPrint').onclick = printClosing;
 }
 const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAlertAmt || '').replace(/\D/g, '')) || 0) : 0;
 function calcClosing() {
-  const exp = curVal($('#clOpen').value) + S.cl.cash;
+  const op = curVal($('#clOpen').value), exp = op + S.cl.cash, tc = (S.cl.topup && S.cl.topup.methods && S.cl.topup.methods.Cash) || 0;
   $('#clExp').textContent = money(exp);
-  const raw = $('#clCount').value, el = $('#clDiff');
-  if (raw === '') { el.textContent = '\u2013'; el.className = ''; return; }
+  $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>tunai ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
+  const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
+  if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
   const diff = curVal(raw) - exp;
-  el.textContent = diff === 0 ? 'Pas \u2713' : (diff > 0 ? '+' : '-') + money(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang');
-  el.className = 'diff ' + (diff === 0 ? 'ok' : 'bad');
+  el.textContent = diff === 0 ? 'Pas \u2713' : (diff > 0 ? '+' : '\u2212') + money(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang');
+  box.className = 'cl-diff ' + (diff === 0 ? 'ok' : 'bad');
   const nt = $('#clNotes');
   if (nt) nt.placeholder = (cashAlert() > 0 && Math.abs(diff) > cashAlert()) ? 'Catatan wajib: selisih melebihi batas' : 'Catatan (opsional)';
 }
@@ -3355,44 +3451,45 @@ function openChangePin() {
 /* ======================= MORE ======================= */
 function printerState() {
   const ok = PR.ch && PR.dev && PR.dev.gatt.connected;
-  $('#prState').innerHTML = ok ? 'Terhubung: <b>' + esc(PR.name) + '</b>'
-    : (PR.name ? 'Tersimpan: ' + esc(PR.name) + ' (belum terhubung)' : 'Belum ada printer terhubung');
+  $('#prState').innerHTML = ok ? 'Terhubung: ' + esc(PR.name)
+    : (PR.name ? 'Tersimpan: ' + esc(PR.name) + ' (belum terhubung)' : 'Belum terhubung');
   $('#prDisc').hidden = !PR.dev;
+  $('#prConnect').hidden = !!ok;
+  $('#prIco').classList.toggle('ok', !!ok);
 }
 function renderMore() {
   const s = S.settings, u = S.user || {}, admin = u.role === 'admin' || u.role === 'manager';
+  const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const paper = s.PaperMM === '80' ? '80' : '58';
   $('#tab-more').innerHTML = `<h1 class="ltitle">Pengaturan</h1>
-    <div class="card" style="padding:12px 16px">
-      <div class="acct">
-        <div style="min-width:0"><b>${esc(u.name || S.staff || '-')}</b><div class="small muted">${u.role === 'manager' ? 'Manager' : (admin ? 'Admin' : 'Kasir')}${u.username ? ' \u00b7 ' + esc(u.username) : ''}</div></div>
-        <span class="hbtns"><button class="btn pill" id="pinChg" type="button">Ganti PIN</button><button class="btn danger pill" id="btnLogout" type="button">Keluar</button></span>
-      </div>
+    <div class="set-card"><div class="set-acct">
+      <div class="m"><b>${esc(u.name || S.staff || '-')}</b><small>${u.role === 'manager' ? 'Manager' : (admin ? 'Admin' : 'Kasir')}${u.username ? ' · ' + esc(u.username) : ''}</small></div>
+      <button class="btn" id="pinChg" type="button">Ganti PIN</button>
+    </div></div>
+    <div class="cl-sec">Printer</div>
+    <div class="set-card">
+      <div class="srow"><span class="set-ico" id="prIco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span>
+        <div class="m"><b>Printer Bluetooth</b><small id="prState"></small></div>
+        <button class="btn primary" id="prConnect" type="button">Hubungkan</button><button class="btn" id="prDisc" type="button">Putuskan</button></div>
+      <div class="srow"><div class="m"><b>Cetak otomatis</b><small>Struk keluar setelah pembayaran</small></div>
+        <button class="set-sw" id="sAuto" type="button" role="switch" aria-checked="${autoPrintOn()}" aria-label="Cetak otomatis"></button></div>
+      <div class="srow"><div class="m"><b>Ukuran kertas</b><small>Sesuaikan dengan printer</small></div>
+        <div class="set-seg" id="sPaper" role="group" aria-label="Ukuran kertas">${['58', '80'].map(v => `<button type="button" data-mm="${v}" aria-pressed="${v === paper}">${v} mm</button>`).join('')}</div></div>
     </div>
-    <div class="card">
-      <span class="lbl">Printer</span>
-      <div class="small muted" id="prState" style="margin-bottom:10px"></div>
-      <button class="btn primary block" id="prConnect">Hubungkan printer (Bluetooth)</button>
-      <button class="btn block" id="prDisc">Putuskan</button>
-    </div>
-    <div class="card">
-      <span class="lbl">Cetak otomatis setelah bayar (printer Bluetooth)</span>
-      <select id="sAuto"><option value="1"${autoPrintOn() ? ' selected' : ''}>Nyala</option><option value="0"${autoPrintOn() ? '' : ' selected'}>Mati</option></select>
-    </div>
-    <div class="card">
-      <span class="lbl">Ukuran kertas struk</span>
-      <select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select>
-    </div>
-    ${admin && logoOn() ? `<div class="card">
-      <span class="lbl">Logo struk (di atas nama toko)</span>
-      <div style="margin-bottom:8px">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="small muted">Belum ada logo</div>'}</div>
-      <button class="btn block" id="logoPick" type="button">${s.Logo ? 'Ganti gambar' : 'Pilih gambar'}</button>
+    ${admin && logoOn() ? `<div class="cl-sec">Struk</div>
+    <div class="set-card"><div class="srow">
+      <span class="set-logo">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo struk">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20 16l-5-5-9 9"/></svg>'}</span>
+      <div class="m"><b>Logo struk</b><small>${s.Logo ? 'Dicetak di atas nama toko' : 'Belum ada logo'}</small></div>
+      <button class="btn" id="logoPick" type="button">${s.Logo ? 'Ganti' : 'Pilih'}</button>
+      <button class="btn danger" id="logoDel" type="button" aria-label="Hapus logo"${s.Logo ? '' : ' hidden'}>Hapus</button>
       <input id="logoFile" type="file" accept="image/*" hidden>
-      <button class="btn danger block" id="logoDel" type="button"${s.Logo ? '' : ' hidden'}>Hapus logo</button>
+    </div></div>` : ''}
+    ${admin && (S.adminUrl || S.sheetUrl) ? `<div class="cl-sec">Admin</div>
+    <div class="set-card">
+      ${S.adminUrl ? `<a class="srow" href="${HOSTED ? 'admin.html' : esc(S.adminUrl) + '?page=admin'}" target="_top"><span class="set-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span><div class="m"><b>Back office</b><small>Laporan, layanan, pengguna</small></div>${chev}</a>` : ''}
+      ${S.sheetUrl ? `<a class="srow" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener"><span class="set-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><div class="m"><b>Google Sheet</b><small>Data mentah semua transaksi</small></div>${chev}</a>` : ''}
     </div>` : ''}
-    ${admin && (S.adminUrl || S.sheetUrl) ? `<div class="card">
-      ${S.adminUrl ? `<a class="btn block" style="text-align:center;text-decoration:none" href="${HOSTED ? 'admin.html' : esc(S.adminUrl) + '?page=admin'}" target="_top">Back office</a>` : ''}
-      ${S.sheetUrl ? `<a class="btn block" style="text-align:center;text-decoration:none" href="${esc(S.sheetUrl)}" target="_blank">Buka Google Sheet</a>` : ''}
-    </div>` : ''}`;
+    <button class="set-out" id="btnLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Keluar</button>`;
   printerState();
 }
 /* Logo: resized small and saved in Settings as an image data link (kept under the cell size limit). */
@@ -3423,6 +3520,16 @@ $('#tab-more').addEventListener('click', async e => {
     printerState();
   } else if (e.target.closest('#prDisc')) { disconnectPrinter(); printerState(); }
   else if (e.target.closest('#pinChg')) { openChangePin(); }
+  else if (e.target.closest('#sAuto')) {
+    const b = e.target.closest('#sAuto'), on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0'); toast('Cetak otomatis ' + (on ? 'nyala' : 'mati'));
+  }
+  else if (e.target.closest('#sPaper [data-mm]')) {
+    const b = e.target.closest('[data-mm]'); if (b.getAttribute('aria-pressed') === 'true') return;
+    const all = $('#sPaper').querySelectorAll('button'); all.forEach(x => x.setAttribute('aria-pressed', x === b));
+    try { S.settings = Object.assign(S.settings, await rpc('saveSettings', { PaperMM: b.dataset.mm })); toast('Tersimpan'); }
+    catch (err) { fail(err); renderMore(); }
+  }
   else if (e.target.closest('#logoPick')) { $('#logoFile').click(); }
   else if (e.target.closest('#logoDel')) {
     if (!await askConfirm('Hapus logo struk?', 'Logo tidak akan dicetak lagi di struk.', 'Hapus', true)) return;
@@ -3435,10 +3542,6 @@ $('#tab-more').addEventListener('click', async e => {
 });
 $('#tab-more').addEventListener('change', async e => {
   if (e.target.id === 'logoFile') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setLogo(f); return; }
-  if (e.target.id === 'sAuto') { lsSet('autoPrint', e.target.value); toast('Tersimpan'); return; }
-  if (e.target.id !== 'sPaper') return;
-  try { S.settings = Object.assign(S.settings, await rpc('saveSettings', { PaperMM: e.target.value })); toast('Tersimpan'); }
-  catch (err) { fail(err); renderMore(); }
 });
 
 /* ---------- init ---------- */
