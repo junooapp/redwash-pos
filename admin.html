@@ -1490,18 +1490,20 @@ function show(v) {
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, services: vServices, promos: vPromosLoad, tx: vTx, reports: vReports, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
+  if (SUBSET[v]) SUB_OPEN.add(v);
   window.scrollTo(0, 0); fn(); syncSub(); checkAlerts();
 }
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
+const SUB_OPEN = new Set(); // view lists stay open until folded, so nothing above the pointer moves
 const SUBSET = { tx: k => { A.tx.mode = k; A.tx.page = 0; }, reports: k => { A.rep.view = k; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
 function syncSub() {
   const cur = { tx: A.tx.mode, reports: A.rep.view, customers: A.cust.mode || 'all' };
   let subLbl = '';
   $$('#nav .sbsub').forEach(box => {
-    const p = box.dataset.for, open = p === A.tab, par = $('#nav button[data-v="' + p + '"]');
+    const p = box.dataset.for, open = SUB_OPEN.has(p), par = $('#nav button[data-v="' + p + '"]');
     box.hidden = !open; if (par) par.setAttribute('aria-expanded', open);
     $$('button', box).forEach(b => {
-      const on = open && b.dataset.k === cur[p];
+      const on = p === A.tab && b.dataset.k === cur[p];
       b.classList.toggle('on', on);
       if (on) { b.setAttribute('aria-current', 'page'); subLbl = $('.lbl', b).textContent; } else b.removeAttribute('aria-current');
     });
@@ -1541,8 +1543,9 @@ $('#nav').addEventListener('click', e => {
   const sb = e.target.closest('button[data-sub]');
   if (sb) { SUBSET[sb.dataset.sub](sb.dataset.k); document.body.classList.remove('sb-open'); show(sb.dataset.sub); return; }
   const b = e.target.closest('button[data-v]'); if (!b) return;
+  if (b.classList.contains('has-sub') && b.dataset.v === A.tab && SUB_OPEN.has(A.tab)) { SUB_OPEN.delete(A.tab); syncSub(); return; } // second tap folds the views
   if (b.dataset.v === 'customers') A.cust.sel = null; // always land on the list, not on the last opened customer
-  document.body.classList.remove('sb-open');
+  if (!b.classList.contains('has-sub')) document.body.classList.remove('sb-open'); // pages with views keep the phone menu open to pick one
     if (b.dataset.v === A.tab) RC.clear(); /* clicking the open page forces a fresh load */
   show(b.dataset.v);
 });
