@@ -1395,6 +1395,22 @@ body.ops-on #view{max-width:none;padding:0}
 .sk-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s-3);min-height:118px}
 #view .kpis .kpi.sk-kpi:first-child .sk{background-color:color-mix(in oklch,var(--tile-ink) 16%,transparent);background-image:linear-gradient(90deg,transparent 0,color-mix(in oklch,var(--tile-ink) 14%,transparent) 50%,transparent 100%)}
 </style>
+<style>
+/* Minimal bars: thin pill columns on one baseline, soft tint, the peak in full colour with its count. */
+.chart.pk{background-image:none;border-bottom:1px solid var(--line);gap:0;height:150px;padding-top:var(--s-5)}
+.chart.pk .bar{position:relative;justify-content:center;height:100%}
+.chart.pk .bar i{width:min(58%,10px);height:var(--h);min-height:0;border-radius:999px 999px 2px 2px;opacity:1;background:color-mix(in oklch,var(--acc) 22%,var(--fill));animation:growY .5s var(--ease) backwards;animation-delay:calc(var(--i) * 14ms);transition:background-color var(--dur-micro) var(--ease)}
+.chart.pk .bar.nil i{height:2px;border-radius:1px;background:var(--line)}
+.chart.pk .bar:hover i{background:color-mix(in oklch,var(--acc) 50%,var(--fill))}
+.chart.pk .bar.hi i{background:var(--acc)}
+.chart.pk .bar em{position:absolute;left:50%;bottom:calc(var(--h) + 6px);transform:translateX(-50%);font:700 11px/1 var(--font-sans);font-style:normal;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums;animation:fadeIn .3s var(--ease) .45s backwards}
+.axis.pkax{gap:0;margin-top:var(--s-2)}
+.axis.pkax{overflow:visible}.axis.pkax span{color:var(--subtle);font-size:10.5px;font-variant-numeric:tabular-nums;overflow:visible} /* day numbers 10-30 were cut off */
+/* Table meters: a hairline track with a thin bar. */
+.meter{height:4px;background:var(--fill);border-radius:999px}
+.meter i{border-radius:999px;background:color-mix(in oklch,var(--acc) 70%,var(--fill))}
+@media (prefers-reduced-motion:reduce){.chart.pk .bar i,.chart.pk .bar em{animation:none}}
+</style>
 </head>
 <body>
 <div id="busy"></div>
@@ -2198,7 +2214,7 @@ A.peak = { mode: 'heat', wd: 'all', rows: null, trunc: false, seq: 0 };
 const WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
 function peakBars(vals, labels, titles, hi) {
   const max = Math.max(1, ...vals);
-  return '<div class="chart pk">' + vals.map((v, i) => `<div class="bar${i === hi ? ' hi' : ''}" title="${esc(titles[i])}"><i style="height:${v ? Math.max(3, Math.round(v / max * 100)) : 0}%"></i></div>`).join('') + '</div>' +
+  return '<div class="chart pk">' + vals.map((v, i) => { const h = v ? Math.max(4, Math.round(v / max * 100)) : 0; return `<div class="bar${i === hi ? ' hi' : ''}${v ? '' : ' nil'}" title="${esc(titles[i])}" style="--h:${h}%;--i:${i}"><i></i>${i === hi && v ? `<em>${v}</em>` : ''}</div>`; }).join('') + '</div>' +
     '<div class="axis pkax">' + labels.map(l => `<span>${l}</span>`).join('') + '</div>';
 }
 async function loadPeaks(R) {
@@ -4689,7 +4705,7 @@ dialog .actions{padding:0;border:0}
 .rt-v.best{fill:var(--ok)}.rt-v.low{fill:var(--red)}.rt-v.sel{fill:var(--pine)}
 .rt-v.draw{animation:rtFade .4s ease .9s backwards}
 .rt-avg{stroke:var(--faint);stroke-width:calc(1px / var(--k,1));stroke-dasharray:3 4}
-.rt-avg-t{font-size:calc(10px / var(--k,1));font-weight:600;fill:var(--mute);paint-order:stroke;stroke:var(--surface);stroke-width:calc(3px / var(--k,1));stroke-linejoin:round} /* outline keeps it readable where the line passes */
+.rt-avg-t{font-size:calc(10.5px / var(--k,1));font-weight:700;fill:var(--mute);paint-order:stroke;stroke:var(--surface);stroke-width:calc(3px / var(--k,1));stroke-linejoin:round} /* outline keeps it readable where the line passes */
 .rt-dl{justify-self:start;margin-top:4px;padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);font-weight:700;font-variant-numeric:tabular-nums}
 .rt-dl i{font-style:normal;font-weight:600;opacity:.8}
 .rt-dl.up{background:var(--ok-w);color:var(--ok)}.rt-dl.down{background:var(--red-w);color:var(--red)}.rt-dl.flat{background:var(--wash);color:var(--mute)}
@@ -6261,9 +6277,20 @@ const report = {
         dl = `<span class="rt-dl ${a === b ? 'flat' : good ? 'up' : 'down'}">${a === b ? 'Sama' : (up ? '▲ ' : '▼ ') + (b ? Math.abs(pc) + '%' : shortRp(Math.abs(a - b)))}<i> vs ${MONTHS[inspM - 2]}</i></span>`;
       }
       const line = pts.length >= 2 ? smooth(pts) : '';
+      // Spot for the "Rata-rata" label: both ends, just above or below the dashed line; the one furthest from the line's points.
+      // Checks the line itself (between months too) along the label's whole width, not only the month points.
+      const lineY = x => { if (!pts.length) return ay; if (x <= pts[0][0]) return pts[0][1]; for (let j = 1; j < pts.length; j++) if (x <= pts[j][0]) { const [x0, y0] = pts[j - 1], [x1, y1] = pts[j]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
+      const kNow = parseFloat($('rs-ch').style.getPropertyValue('--k')) || 1, lblW = (9 + shortRp(avg).length) * 10.5 * .58 / kNow;
+      let avgAt = null;
+      for (const side of ['l', 'r']) for (const dy of [-9, 10, -17, 18]) {
+        const cy = ay + dy, x0 = side === 'l' ? 3 : W - 3 - lblW; let clear = 99;
+        for (let x = x0; x <= x0 + lblW; x += 4) clear = Math.min(clear, Math.abs(lineY(x) - cy));
+        if (cy > top - 6 && cy < base - 4 && (!avgAt || clear > avgAt.clear + 1)) avgAt = { side, cy, clear };
+      }
+      avgAt = avgAt || { side: 'r', cy: ay - 9 };
       const svg = `<defs><linearGradient id="rtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="rt-s0"/><stop offset="1" class="rt-s1"/></linearGradient></defs>`
         + `<line class="rt-zero" x1="0" x2="${W}" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}"/>`
-        + (act.length >= 2 ? `<line class="rt-avg" x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}"/><text class="rt-avg-t" x="2" y="${(ay - 5).toFixed(1)}">rata-rata ${shortRp(avg)}</text>` : '')
+        + (act.length >= 2 ? `<line class="rt-avg" x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}"/><text class="rt-avg-t" x="${avgAt.side === 'l' ? 3 : W - 3}" y="${(avgAt.cy + 3.5).toFixed(1)}" text-anchor="${avgAt.side === 'l' ? 'start' : 'end'}">Rata-rata ${shortRp(avg)}</text>` : '')
         + (line ? `<path class="rt-area${draw ? ' draw' : ''}" d="${line}L${pts[pts.length - 1][0].toFixed(1)},${zy.toFixed(1)}L${pts[0][0].toFixed(1)},${zy.toFixed(1)}Z"/>`
           + `<path class="rt-ln${draw ? ' draw' : ''}" pathLength="1" d="${line}"/>` : '')
         + pts.map(q => `<circle class="rt-pt${draw ? ' draw' : ''}" style="animation-delay:${(150 + q[0] / W * 750).toFixed(0)}ms" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2"/>`).join('')
