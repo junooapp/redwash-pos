@@ -1,6 +1,11 @@
-# Only the static site goes to GitHub Pages: index.html, admin.html, config.js
+# Only the static site goes to GitHub Pages: the pages, config.js and the app-install files
 *
 !.gitignore
 !index.html
 !admin.html
 !config.js
+!manifest.webmanifest
+!sw.js
+!icon-192.png
+!icon-512.png
+!apple-touch-icon.png
