@@ -273,6 +273,8 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .cols>*,.pkgrid>*,.two>*,.kpi{min-width:0;max-width:100%}
 .pkgrid .card{margin-bottom:0}
 .pkgrid>.card:first-child{order:2} /* Busy hours first, Peak day second */
+.pkgrid{grid-template-columns:minmax(0,1fr)} /* Busy hours and Peak day stacked full width: no gap beside the shorter one */
+.pkgrid .hx>i{aspect-ratio:auto;width:100%;height:34px} /* full-width heatmap: fixed row height, squares would grow huge */
 #ovPeak{margin-bottom:var(--s-4);min-width:0;max-width:100%}
 
 /* Bento KPI Grid — Style A: Rich Burgundy Hero + Crisp White Satellites */
@@ -1054,7 +1056,8 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .card{padding:var(--s-4);margin-bottom:var(--s-3);border-radius:var(--r-md)}
   .card h2,.card h3{font-size:16px;margin-bottom:var(--s-3)}
   .cols{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--s-3)}
-  .pkgrid,.two,.set-grid,.set-bento-cfg,.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3)}
+  .two,.set-grid,.set-bento-cfg,.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3)}
+  .pkgrid{gap:var(--s-3)}
   .set-bento-sw{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s-3)}
   .set-bento-sw>.card{grid-column:span 2}
   .set-bento-sw>.card.b-wide{grid-column:span 3}
@@ -1232,12 +1235,10 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
   .ov-chart,.ov-svc,.ovgrid.short .ov-pay{grid-column:span 2}
   .kpi .spark{flex:none;height:72px}
   .ov-cl{grid-column:1/-1} /* tablet: last closing fills its row */
-  .pkgrid{grid-template-columns:minmax(0,1fr)} /* tablet: Busy hours and Peak day full width, no gap beside the shorter one */
-  .hx>i{aspect-ratio:auto;width:100%;height:34px} /* full-width heatmap: fixed row height, squares would grow huge */
 }
 @media (max-width:600px){
   #view .kpis,.ovgrid{gap:10px}
-  .hx>i{aspect-ratio:1;height:auto} /* phone: squares again */
+  .pkgrid .hx>i{aspect-ratio:1;height:auto} /* phone: squares again */
   #view .kpis .kpi{padding:14px}
   #view .kpis .kpi b{font-size:18px}
   #view .kpis .kpi:first-child b{font-size:28px}
