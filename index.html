@@ -902,6 +902,20 @@ a.srow,button.srow{cursor:pointer}
 </script>
 <script src="config.js?v=2"></script><!-- bump v when config.js changes: phones keep cached copies -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
+.tab.active{animation:rise .26s var(--ease)} /* tab switch: content settles up into place */
+#tabbar button.active::after{animation:barIn .26s var(--ease)} /* active tab underline grows from the centre */
+@keyframes barIn{from{transform:scaleX(0)}}
+.svc.just{animation:svcPop .32s var(--ease)} /* the tapped service gives a small bounce */
+@keyframes svcPop{40%{transform:scale(1.035)}}
+.svc.just .tick{animation:tickIn .34s cubic-bezier(.34,1.56,.64,1)} /* its tick pops in */
+@keyframes tickIn{from{transform:scale(0)}}
+#totalTxt{display:inline-block;font-variant-numeric:tabular-nums}
+#totalTxt.bump{animation:bump .32s var(--ease)} /* total nudges when it changes */
+@keyframes bump{40%{transform:scale(1.07)}}
+#toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
+</style>
 </head>
 <body data-tab="new">
 <div id="busy"></div>
@@ -1692,6 +1706,7 @@ $('#svcGroups').addEventListener('click', e => {
   const s = S.services.find(x => x.id === b.dataset.id); if (!s) return;
   S.cart.push({ serviceId: s.id, name: s.name, unit: s.unit, price: s.price, qty: 1 });
   renderServices(); renderCart();
+  { const nb = $$('.svc').find(x => x.dataset.id === s.id); if (nb) nb.classList.add('just'); } // bounce the tile just added
   if (s.category === 'Non-Paket') { // per-kg item: type the weight right away
     const q = $$('[data-tq]').find(i => i.dataset.tq === s.id);
     if (q) { try { q.focus(); q.select(); } catch (x) {} }
@@ -1776,7 +1791,7 @@ function totals() {
 }
 function updateTotal() {
   const t = totals();
-  $('#totalTxt').textContent = money(t.total);
+  { const el = $('#totalTxt'), v = money(t.total); if (el.textContent !== v) { const had = el.textContent; el.textContent = v; if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } } // nudge on change
   $('#itemCount').textContent = S.cart.length + ' item'; 
   $('#checkout').classList.toggle('empty', !S.cart.length);
 }

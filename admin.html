@@ -1366,6 +1366,16 @@ body.ops-on #view{max-width:none;padding:0}
 })();
 </script>
 <script src="config.js?v=2"></script><!-- bump v when config.js changes: phones keep cached copies -->
+<style>
+/* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
+#view.pg>*{animation:rise .32s var(--ease) backwards} /* opening a page: blocks settle up in turn */
+#view.pg>*:nth-child(2){animation-delay:40ms}#view.pg>*:nth-child(3){animation-delay:80ms}#view.pg>*:nth-child(4){animation-delay:120ms}#view.pg>*:nth-child(n+5){animation-delay:160ms}
+#ovBody>.kpis>*{animation:rise .36s var(--ease) backwards} /* Ringkasan cards arrive one after another */
+#ovBody>.kpis>*:nth-child(2){animation-delay:45ms}#ovBody>.kpis>*:nth-child(3){animation-delay:90ms}#ovBody>.kpis>*:nth-child(4){animation-delay:135ms}#ovBody>.kpis>*:nth-child(n+5){animation-delay:180ms}
+.kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
+#nav button[data-v]:active{transform:scale(.98)}
+#toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
+</style>
 </head>
 <body>
 <div id="busy"></div>
@@ -1634,6 +1644,18 @@ function show(v) {
   if (SUBSET[v]) SUB_OPEN.add(v);
   document.body.classList.toggle('ops-on', v === 'ops');
   window.scrollTo(0, 0); fn(); syncSub(); checkAlerts();
+  { const vw = $('#view'); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
+}
+/* Money figures count up from zero when they first appear (skipped with reduced motion; stops if the figure is redrawn). */
+function countUp(root) {
+  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $$('.kpi b', root).forEach(el => {
+    const fin = el.textContent.trim(), m = /^Rp\s([\d.]+)$/.exec(fin); if (!m) return;
+    const to = +m[1].replace(/\./g, ''); if (!to) return;
+    const t0 = performance.now(); let last = el.textContent;
+    const step = now => { if (el.textContent !== last) return; const p = Math.min(1, (now - t0) / 650); last = p < 1 ? money(Math.round(to * (1 - Math.pow(1 - p, 3)))) : fin; el.textContent = last; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
 const SUB_OPEN = new Set(); // view lists stay open until folded, so nothing above the pointer moves
@@ -2104,6 +2126,7 @@ async function vOverview() {
       <div class="rp-sec"><h2>Rincian</h2>
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
         <div id="rpBody" class="empty">Loading…</div></div>`;
+    countUp($('#ovBody'));
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
     if (!short && d.daily.length) bindOmsetChart($('.ov-chart'), d.daily);
