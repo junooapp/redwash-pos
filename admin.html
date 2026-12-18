@@ -1454,8 +1454,9 @@ const HOSTED = !(window.google && google.script && google.script.run);
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
-const ssSet = k => v => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+// The login is kept on this device (not just this tab) until Log out or the token expires (7 days), so phones don't ask again after the browser closes the tab.
+const ssGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const ssSet = k => v => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
