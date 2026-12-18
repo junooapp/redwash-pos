@@ -1305,7 +1305,12 @@ body.ops-on #view{max-width:none;padding:0}
 @media (prefers-reduced-motion:reduce){.oc-b i{animation:none}}
 .oc-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .oc-svg .s0{stop-color:var(--acc);stop-opacity:.28}.oc-svg .s1{stop-color:var(--acc);stop-opacity:0}
-.oc-svg{animation:ocReveal .9s var(--ease) backwards}
+.oc-svg{animation:ocReveal 1s var(--ease) backwards}
+.oc-area{animation:areaIn .8s var(--ease) .25s backwards}
+.kpi .spark{animation:ocReveal 1.1s var(--ease) .2s backwards} /* Omset card line draws in */
+.kpi .spark .sa{animation:areaIn .8s var(--ease) .45s backwards}
+.kpi .spark .avg,.kpi .spark .pk{animation:fadeIn .5s var(--ease) 1s backwards}
+@keyframes areaIn{from{opacity:0}}
 .oc-area{fill:url(#ocFill)}
 .oc-line{fill:none;stroke:var(--acc);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 @keyframes ocReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
@@ -1318,7 +1323,7 @@ body.ops-on #view{max-width:none;padding:0}
 .oc-b.pk .oc-dot,.oc-b.on .oc-dot{background:var(--acc)}
 .oc-bars:hover .oc-b:not(.on) .oc-dot{opacity:1}
 .oc-b em{bottom:calc(var(--h) + 10px)}
-@media (prefers-reduced-motion:reduce){.oc-svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.oc-svg,.oc-area,.kpi .spark,.kpi .spark path{animation:none}}
 .hx-sum{display:flex;gap:var(--s-2);margin:var(--s-1) 0 var(--s-4)}
 .hx-sum>div{flex:1;min-width:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--acc-soft)}
 .hx-sum small{display:block;font-size:11.5px;color:var(--muted)}
@@ -2058,6 +2063,10 @@ function kDelta(cur, prev, lbl, lowerIsGood) {
 const shortRp = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toString().replace('.', ',') + 'jt' : v >= 1e3 ? Math.round(v / 1e3) + 'rb' : String(Math.round(v));
 // Smooth line through the points (monotone curve: never overshoots a day's value or dips below zero) and the area under it.
 function ocPaths(p) {
+  const d = smoothD(p), f = v => v.toFixed(2), n = p.length;
+  return `<path class="oc-area" d="${d} L${f(p[n - 1][0])} 100 L${f(p[0][0])} 100 Z"/><path class="oc-line" d="${d}"/>`;
+}
+function smoothD(p) {
   const n = p.length, f = v => v.toFixed(2), s = [], m = [];
   for (let i = 0; i < n - 1; i++) s.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
   for (let i = 0; i < n; i++) m.push(i === 0 ? (s[0] || 0) : i === n - 1 ? s[n - 2] : (s[i - 1] * s[i] <= 0 ? 0 : (s[i - 1] + s[i]) / 2));
@@ -2068,7 +2077,7 @@ function ocPaths(p) {
   }
   let d = 'M' + f(p[0][0]) + ' ' + f(p[0][1]);
   for (let i = 1; i < n; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], h = (x1 - x0) / 3; d += ` C${f(x0 + h)} ${f(y0 + m[i - 1] * h)} ${f(x1 - h)} ${f(y1 - m[i] * h)} ${f(x1)} ${f(y1)}`; }
-  return `<path class="oc-area" d="${d} L${f(p[n - 1][0])} 100 L${f(p[0][0])} 100 Z"/><path class="oc-line" d="${d}"/>`;
+  return d;
 }
 function omsetChart(daily) {
   const n = daily.length, vals = daily.map(x => Math.max(0, x.received)), mx = Math.max(1, ...vals);
@@ -2154,7 +2163,7 @@ async function vOverview() {
     if (!short && d.daily.length) bindOmsetChart($('.ov-chart'), d.daily);
     if (!short && d.daily.length > 1) { // month line inside the Omset tile
       const mx = Math.max(1, ...d.daily.map(x => Math.max(0, x.received))), n = d.daily.length - 1;
-      const pts = d.daily.map((x, k) => (k ? 'L' : 'M') + (k / n * 100).toFixed(2) + ' ' + (38 - Math.max(0, x.received) / mx * 34).toFixed(2)).join(' ');
+      const pts = smoothD(d.daily.map((x, k) => [k / n * 100, 38 - Math.max(0, x.received) / mx * 34]));
       const avg = Math.round(d.daily.reduce((a, x) => a + Math.max(0, x.received), 0) / d.daily.length), ay = (38 - avg / mx * 34).toFixed(2);
       let pk = 0; d.daily.forEach((x, k) => { if (x.received > d.daily[pk].received) pk = k; });
       const px = (pk / n * 100).toFixed(2), py = (38 - Math.max(0, d.daily[pk].received) / mx * 34).toFixed(2);
@@ -4665,19 +4674,43 @@ dialog .actions{padding:0;border:0}
 .rt-tab{border:0;background:transparent;min-height:30px;padding:0 6px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;color:var(--mute);transition:background .15s,color .15s}
 .rt-tab.on{background:var(--surface);color:var(--pine-d);box-shadow:var(--sh-seg)}
 .rt-svg{display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
-.rt-rd{padding:10px 12px;border-radius:var(--r-in);background:var(--wash);display:grid;gap:6px}
-.rt-rd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--fs-xs);font-weight:700}
-.rt-rd-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:6px;border-top:1px solid var(--line)}
-.rt-rd-g>div{min-width:0;display:grid;gap:1px}
-.rt-rd-g small{font-size:9.5px;font-weight:600;color:var(--mute)}
-.rt-rd-g b{font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rt-rd-g .c-ok{color:var(--ok)}.rt-rd-g .c-bad{color:var(--red)}.rt-rd-g .c-ink{color:var(--ink)}
-.rt-hl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.rt-hl-c{padding:8px 10px;border-radius:var(--r-in);display:grid;gap:2px}
-.rt-hl-c.ok{background:var(--ok-w);color:var(--ok)}
-.rt-hl-c.bad{background:var(--red-w);color:var(--red)}
-.rt-hl-c small{font-size:9.5px;font-weight:700}
-.rt-hl-c b{font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
+.rt-now{display:grid;gap:2px;padding:14px 2px 0}
+.rt-now small{font-size:var(--fs-xs);font-weight:600;color:var(--mute)}
+.rt-now b{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.rt-svg{margin-top:6px}
+.rt-s0{stop-color:var(--pine);stop-opacity:.16}.rt-s1{stop-color:var(--pine);stop-opacity:0}
+.rt-area{fill:url(#rtFill)}
+.rt-ln{fill:none;stroke:var(--pine);stroke-width:calc(1.5px / var(--k,1));stroke-linecap:round;stroke-linejoin:round}
+.rt-zero{stroke:var(--line);stroke-width:calc(1px / var(--k,1))}
+#rs-ch{touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer} /* horizontal finger drag picks months; vertical swipe still scrolls */
+.rt-pt{fill:var(--surface);stroke:var(--pine);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
+.rt-pt.draw{animation:rtDot .3s cubic-bezier(.34,1.56,.64,1) backwards}
+.rt-v{font-size:calc(10px / var(--k,1));font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:calc(3px / var(--k,1));stroke-linejoin:round;font-variant-numeric:tabular-nums}
+.rt-v.best{fill:var(--ok)}.rt-v.low{fill:var(--red)}.rt-v.sel{fill:var(--pine)}
+.rt-v.draw{animation:rtFade .4s ease .9s backwards}
+.rt-avg{stroke:var(--faint);stroke-width:calc(1px / var(--k,1));stroke-dasharray:3 4}
+.rt-avg-t{font-size:calc(10px / var(--k,1));font-weight:600;fill:var(--mute);paint-order:stroke;stroke:var(--surface);stroke-width:calc(3px / var(--k,1));stroke-linejoin:round} /* outline keeps it readable where the line passes */
+.rt-dl{justify-self:start;margin-top:4px;padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);font-weight:700;font-variant-numeric:tabular-nums}
+.rt-dl i{font-style:normal;font-weight:600;opacity:.8}
+.rt-dl.up{background:var(--ok-w);color:var(--ok)}.rt-dl.down{background:var(--red-w);color:var(--red)}.rt-dl.flat{background:var(--wash);color:var(--mute)}
+.rt-hair{stroke:var(--faint);stroke-width:calc(1px / var(--k,1));stroke-dasharray:2 3}
+.rt-dot{fill:var(--pine);stroke:var(--surface);stroke-width:2.5;transform-box:fill-box;transform-origin:center}
+.rt-m{font-size:calc(11px / var(--k,1));font-weight:600;fill:var(--mute)}
+.rt-m.none{fill:var(--faint)}
+.rt-m.on{fill:var(--ink);font-weight:800}
+.rt-ln.draw{stroke-dasharray:1;animation:rtDraw .9s cubic-bezier(.22,1,.36,1) .05s backwards} /* line draws left to right */
+.rt-area.draw{animation:rtFade .7s ease .35s backwards}
+.rt-dot.draw{animation:rtDot .36s cubic-bezier(.34,1.56,.64,1) .75s backwards}
+@keyframes rtDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes rtFade{from{opacity:0}}
+@keyframes rtDot{from{transform:scale(0)}}
+.rt-foot{display:grid;gap:10px;padding:4px 2px 2px}
+.rt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.rt-stats>div{min-width:0;display:grid;gap:2px}
+.rt-stats small{font-size:var(--fs-2xs);font-weight:600;color:var(--mute)}
+.rt-stats b{font-size:clamp(11.5px,3.3vw,var(--fs-sm));font-weight:700;color:var(--ink);white-space:nowrap;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.rt-note{margin:0;font-size:var(--fs-xs);line-height:1.5;color:var(--mute)}
+.rt-note b{color:var(--ink);font-weight:700;white-space:nowrap}
 .rp-exp-bar{display:inline-flex;align-items:center;gap:5px;border:0;height:28px;padding:0 11px;border-radius:var(--r-pill);background:var(--hero-chip);color:var(--hero-ink);font-size:var(--fs-2xs);font-weight:700;flex:none}
 .rp-exp-bar .ic{width:13px;height:13px}
 .rp-exp-bar:active{transform:scale(.95)}
@@ -6059,9 +6092,9 @@ const report = {
           <button type="button" class="rt-tab" data-rm="p" role="tab" aria-selected="false">Pendapatan</button>
           <button type="button" class="rt-tab" data-rm="e" role="tab" aria-selected="false">Pengeluaran</button>
         </div>
-        <svg class="rt-svg" id="rs-ch" viewBox="0 0 320 118" role="img" aria-label="Grafik tren tahunan"></svg>
-        <div class="rt-rd" id="rs-rd"></div>
-        <div class="rt-hl" id="rs-ins"></div>
+        <div class="rt-now" id="rs-rd" aria-live="polite"></div>
+        <svg class="rt-svg" id="rs-ch" viewBox="0 0 320 136" role="img" aria-label="Grafik tren tahunan"></svg>
+        <div class="rt-foot" id="rs-ins"></div>
       </div></div></div>
     </div>
 
@@ -6188,53 +6221,68 @@ const report = {
     const sg2 = v => (v < 0 ? '-' : '') + rp(Math.abs(v));
     const smooth = pts => {
       if (pts.length < 2) return '';
-      let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-        const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]), cl = v => Math.max(lo, Math.min(hi, v));
-        d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${cl(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${cl(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+      // Monotone curve: soft like Omset Harian, never overshoots a month's value.
+      const n = pts.length, f = v => v.toFixed(1), sl = [], m = [];
+      for (let i = 0; i < n - 1; i++) sl.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+      for (let i = 0; i < n; i++) m.push(i === 0 ? sl[0] : i === n - 1 ? sl[n - 2] : (sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2));
+      for (let i = 0; i < n - 1; i++) {
+        if (!sl[i]) { m[i] = m[i + 1] = 0; continue; }
+        const a = m[i] / sl[i], b = m[i + 1] / sl[i], h = a * a + b * b;
+        if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * sl[i]; m[i + 1] = t * b * sl[i]; }
       }
+      let d = 'M' + f(pts[0][0]) + ',' + f(pts[0][1]);
+      for (let i = 1; i < n; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], h = (x1 - x0) / 3; d += `C${f(x0 + h)},${f(y0 + m[i - 1] * h)} ${f(x1 - h)},${f(y1 - m[i] * h)} ${f(x1)},${f(y1)}`; }
       return d;
     };
+    // Text and lines keep the same on-screen size at any width: the chart scales with the card, --k is that scale.
+    function fitChart() { const ch = $('rs-ch'), w = ch.getBoundingClientRect().width; if (w) ch.style.setProperty('--k', (w / 320).toFixed(3)); }
+    if (window.ResizeObserver) new ResizeObserver(fitChart).observe($('rs-ch'));
     function renderChart() {
       $('rs-yr').innerHTML = ry + ic('chevron');
       if (!tOpen) return;
       const cm = Array.from({length: 12}, (_, i) => { const c = rpCalc(ry, i + 1); return {m: i + 1, p: c.pend, e: c.peng, g: c.gross}; });
       const act = cm.map((x, i) => ({...x, i})).filter(x => x.p || x.e);
       const lowGood = tMetric === 'e', mLabel = tMetric === 'g' ? 'Gross Profit' : tMetric === 'p' ? 'Pendapatan' : 'Pengeluaran';
-      const mCol = tMetric === 'g' ? 'var(--pine)' : tMetric === 'p' ? 'var(--ok)' : 'var(--red)';
-      const mSoft = tMetric === 'g' ? 'var(--pine-w)' : tMetric === 'p' ? 'var(--ok-w)' : 'var(--red-w)';
-      const maxV = Math.max(1, ...act.map(x => Math.abs(x[tMetric])));
       const best = act.length ? act.reduce((a, b) => (lowGood ? b[tMetric] < a[tMetric] : b[tMetric] > a[tMetric]) ? b : a, act[0]) : null;
       const worst = act.length ? act.reduce((a, b) => (lowGood ? b[tMetric] > a[tMetric] : b[tMetric] < a[tMetric]) ? b : a, act[0]) : null;
-      const W = 320, H = 118, Tpad = 14, y0 = 96, ph = y0 - Tpad, gw = W / 12, bw = 13, pts = [];
-      const bars = cm.map((x, idx) => {
-        const cx = gw * (idx + .5), has = x.p > 0 || x.e > 0, on = x.m === inspM;
-        const bh = has ? Math.max(10, Math.round(Math.abs(x[tMetric]) / maxV * ph)) : 6, y = y0 - bh;
-        if (has) pts.push([cx, y, idx]);
-        const isBest = has && act.length >= 2 && best && idx === best.i;
-        const isWorst = has && act.length >= 2 && worst && idx === worst.i && worst.i !== best.i;
-        const fill = !has ? 'var(--wash2)' : isBest ? 'var(--ok)' : isWorst ? 'var(--red)' : 'var(--c-bar2)';
-        const lcol = on ? 'var(--pine)' : isBest ? 'var(--ok)' : isWorst ? 'var(--red)' : has ? 'var(--mute)' : 'var(--faint)';
-        return `${on ? `<rect x="${(gw * idx + 2).toFixed(1)}" y="4" width="${(gw - 4).toFixed(1)}" height="${y0 - 2}" rx="6" fill="${mSoft}"/>` : ''}`
-          + `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${bh}" rx="3.5" fill="${fill}" opacity="${on || isBest || isWorst ? '1' : '.78'}"/>`
-          + `<text x="${cx.toFixed(1)}" y="111" text-anchor="middle" font-size="8.5" font-weight="${on || isBest || isWorst ? '700' : '500'}" fill="${lcol}">${MONTHS[idx].slice(0, 3)}</text>`;
-      }).join('');
-      const trend = pts.length >= 2
-        ? `<path d="${smooth(pts)}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity=".72"/>`
-          + pts.map(([cx, y, idx]) => {
-            const on = idx + 1 === inspM, col = best && idx === best.i ? 'var(--ok)' : worst && idx === worst.i ? 'var(--red)' : 'var(--ink)';
-            return `<circle cx="${cx.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 3.8 : 2.3}" fill="${col}" stroke="var(--surface)" stroke-width="1.5"/>`;
+      // Scale includes zero, so a loss month sits below the baseline instead of being flipped up.
+      const vals = act.map(x => x[tMetric]), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), span = Math.max(1, hi - lo);
+      const W = 320, top = 24, base = 108, gw = W / 12, Y = v => base - (v - lo) / span * (base - top), zy = Y(0);
+      const pts = act.map(x => [gw * (x.i + .5), Y(x[tMetric]), x.i]);
+      const drawKey = ry + tMetric, draw = drawKey !== renderChart.k; renderChart.k = drawKey;
+      const sel = pts.find(q => q[2] === inspM - 1);
+      // Context: year total and monthly average of this measure; change against the month before.
+      const tot = vals.reduce((a, v) => a + v, 0), avg = vals.length ? Math.round(tot / vals.length) : 0, ay = Y(avg);
+      const shortRp = v => { const a = Math.abs(v), t = a >= 1e6 ? (Math.round(a / 1e5) / 10 + 'jt') : a >= 1e3 ? Math.round(a / 1e3) + 'rb' : String(a); return (v < 0 ? '-' : '') + t.replace('.', ','); };
+      const cur = cm[inspM - 1], prv = inspM > 1 ? cm[inspM - 2] : null, hasCur = cur && (cur.p || cur.e), hasPrv = prv && (prv.p || prv.e);
+      let dl = '';
+      if (hasCur && hasPrv) {
+        const a = cur[tMetric], b = prv[tMetric], pc = b ? Math.round((a - b) / Math.abs(b) * 100) : 0, up = a > b, good = lowGood ? !up : up;
+        dl = `<span class="rt-dl ${a === b ? 'flat' : good ? 'up' : 'down'}">${a === b ? 'Sama' : (up ? '▲ ' : '▼ ') + (b ? Math.abs(pc) + '%' : shortRp(Math.abs(a - b)))}<i> vs ${MONTHS[inspM - 2]}</i></span>`;
+      }
+      const line = pts.length >= 2 ? smooth(pts) : '';
+      const svg = `<defs><linearGradient id="rtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="rt-s0"/><stop offset="1" class="rt-s1"/></linearGradient></defs>`
+        + `<line class="rt-zero" x1="0" x2="${W}" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}"/>`
+        + (act.length >= 2 ? `<line class="rt-avg" x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}"/><text class="rt-avg-t" x="2" y="${(ay - 5).toFixed(1)}">rata-rata ${shortRp(avg)}</text>` : '')
+        + (line ? `<path class="rt-area${draw ? ' draw' : ''}" d="${line}L${pts[pts.length - 1][0].toFixed(1)},${zy.toFixed(1)}L${pts[0][0].toFixed(1)},${zy.toFixed(1)}Z"/>`
+          + `<path class="rt-ln${draw ? ' draw' : ''}" pathLength="1" d="${line}"/>` : '')
+        + pts.map(q => `<circle class="rt-pt${draw ? ' draw' : ''}" style="animation-delay:${(150 + q[0] / W * 750).toFixed(0)}ms" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2"/>`).join('')
+        + [...new Set([best && act.length >= 2 ? best.i : -1, worst && act.length >= 2 ? worst.i : -1, inspM - 1])].map(i => {
+            const q = pts.find(z => z[2] === i); if (!q) return '';
+            const kind = i === inspM - 1 ? 'sel' : best && i === best.i ? 'best' : 'low';
+            const x = Math.max(16, Math.min(W - 16, q[0])), y = q[1] - 7; // the plot starts low enough that a label always fits above its point
+            return `<text class="rt-v ${kind}${draw ? ' draw' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${shortRp(cm[i][tMetric])}</text>`;
           }).join('')
-        : '';
-      const hits = cm.map((x, idx) => `<rect data-im="${x.m}" x="${(gw * idx).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`).join('');
-      $('rs-ch').innerHTML = `<line x1="2" x2="${W - 2}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="1"/>${bars}${trend}${hits}`;
+        + (sel ? `<line class="rt-hair" x1="${sel[0].toFixed(1)}" x2="${sel[0].toFixed(1)}" y1="${top - 6}" y2="${base}"/>`
+          + `<circle class="rt-dot${draw ? ' draw' : ''}" cx="${sel[0].toFixed(1)}" cy="${sel[1].toFixed(1)}" r="4.5"/>` : '')
+        + cm.map((x, idx) => `<text class="rt-m${idx === inspM - 1 ? ' on' : ''}${act.some(q => q.i === idx) ? '' : ' none'}" x="${(gw * (idx + .5)).toFixed(1)}" y="128" text-anchor="middle">${MONTHS[idx].slice(0, 3)}</text>`).join('')
+        + cm.map((x, idx) => `<rect data-im="${x.m}" x="${(gw * idx).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="136" fill="transparent" style="cursor:pointer"><title>${MONTHS[idx]}</title></rect>`).join('');
+      $('rs-ch').innerHTML = svg; fitChart();
       const ix = cm[Math.max(0, Math.min(11, inspM - 1))];
-      $('rs-rd').innerHTML = `<div class="rt-rd-h"><span style="color:${mCol}">${MONTHS[ix.m - 1]} ${ry}</span><span>${mLabel}: ${sg2(ix[tMetric])}</span></div>
-        <div class="rt-rd-g"><div><small>Pendapatan</small><b class="c-ok">${rp(ix.p)}</b></div><div><small>Pengeluaran</small><b class="c-bad">${rp(ix.e)}</b></div><div><small>Gross</small><b class="c-ink">${sg2(ix.g)}</b></div></div>`;
-      $('rs-ins').innerHTML = act.length >= 2 && best && worst && best.i !== worst.i
-        ? `<div class="rt-hl-c ok"><small>▲ Terbaik · ${MONTHS[best.i].slice(0, 3)}</small><b>${sg2(best[tMetric])}</b></div><div class="rt-hl-c bad"><small>▼ ${lowGood ? 'Tertinggi' : 'Terendah'} · ${MONTHS[worst.i].slice(0, 3)}</small><b>${sg2(worst[tMetric])}</b></div>`
-        : '';
+      $('rs-rd').innerHTML = `<small>${mLabel}, ${MONTHS[ix.m - 1]} ${ry}</small><b>${sg2(ix[tMetric])}</b>${dl}`;
+      $('rs-ins').innerHTML = `<div class="rt-stats"><div><small>Pendapatan</small><b>${rp(ix.p)}</b></div><div><small>Pengeluaran</small><b>${rp(ix.e)}</b></div><div><small>Gross</small><b>${sg2(ix.g)}</b></div></div>`
+        + (act.length ? `<p class="rt-note">${mLabel} ${ry} <b>${sg2(tot)}</b> dari ${act.length} bulan, rata-rata <b>${sg2(avg)}</b> per bulan.`
+          + (act.length >= 2 && best && worst && best.i !== worst.i ? ` Terbaik ${MONTHS[best.i]} <b>${sg2(best[tMetric])}</b>, ${lowGood ? 'tertinggi' : 'terendah'} ${MONTHS[worst.i]} <b>${sg2(worst[tMetric])}</b>.` : '') + '</p>' : '');
     }
     $('rs-yr').onclick = e => { e.stopPropagation(); yearPicker(ry, new Set(allRpDates().map(s => s.slice(0, 4)).filter(Boolean)), y => go(y, rm)); };
     $('rt-tabs').onclick = e => {
@@ -6243,7 +6291,12 @@ const report = {
       $('rt-tabs').querySelectorAll('.rt-tab').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
       renderChart();
     };
-    $('rs-ch').addEventListener('click', e => { const t = e.target.closest('[data-im]'); if (t) { inspM = +t.dataset.im; renderChart(); } });
+    { const ch = $('rs-ch'); let down = false;
+      const pick = e => { const r = ch.getBoundingClientRect(), m = Math.max(1, Math.min(12, Math.floor((e.clientX - r.left) / r.width * 12) + 1)); if (m !== inspM) { inspM = m; renderChart(); } };
+      ch.addEventListener('pointerdown', e => { down = true; pick(e); });
+      ch.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse' && e.buttons) pick(e); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ch.addEventListener(t, () => { down = false; }));
+    }
 
     let urls = [], blobs = [], fnames = [];
     const dlg = $('rpv');
