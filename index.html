@@ -1471,7 +1471,7 @@ async function syncTick(force) {
   } catch (e) { /* offline or busy: try again next tick */ }
   finally { SYNC.busy = false; }
 }
-setInterval(() => { SYNC.n++; syncTick(SYNC.n % 6 === 0); }, 8000);   // every 8 s; a full refresh about once a minute
+setInterval(() => { SYNC.n++; syncTick(SYNC.n % 38 === 0); }, 8000);   // check every 8 s; reload only on a change, plus a safety reload about every 5 minutes
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTick(true); });
 window.addEventListener('online', () => syncTick(true));
 

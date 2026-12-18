@@ -1239,6 +1239,8 @@ thead th{background:color-mix(in oklch,var(--acc-soft) 40%,var(--card))}
 @media (max-width:600px){
   #view .kpis,.ovgrid{gap:10px}
   .pkgrid .hx>i{aspect-ratio:1;height:auto} /* phone: squares again */
+  #view .btn,#view .chip,#view .seg button,#modal .btn,#modal .chip{min-height:44px} /* finger-sized touch targets; beats the tablet rules that shrink header buttons */
+  #view .sbox-btn{width:44px;height:44px;flex-basis:44px}
   #view .kpis .kpi{padding:14px}
   #view .kpis .kpi b{font-size:18px}
   #view .kpis .kpi:first-child b{font-size:28px}
@@ -2071,17 +2073,14 @@ async function vOverview() {
     setPreset(b.dataset.p); vOverview();
   });
   $('#rpCsv').onclick = exportReport;
-  { // Laporan tables: same dates as the cards above
-    const RR = A.rep, rmy = ++rpSeq; RR.p = R.p; RR.from = R.from; RR.to = R.to; RR.data = null;
-    rpc('report', R.from, R.to).then(d => {
-      if (rmy !== rpSeq) return;
-      RR.data = d; if (A.tab === 'overview' && $('#rpBody')) rpShow(); // else painted once the cards are in
-    }).catch(e => { if (rmy === rpSeq && $('#rpBody')) { fail(e); $('#rpBody').textContent = 'Could not load data'; } });
-  }
   $('#ovFrom').onchange = $('#ovTo').onchange = () => { R.p = 'custom'; R.from = $('#ovFrom').value; R.to = $('#ovTo').value; vOverview(); };
   $('#ovFrom').onclick = $('#ovTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
   try {
-    const d = await rpc('dashboard', R.from, R.to);
+    const cmp = cmpRange(R.p, R.from, R.to), wantCmp = !!(cmp && compareOn()), noPk = R.p === 'today' || R.p === 'yesterday' || !peakGraphsOn();
+    // One request for the whole page: cards, last-period comparison, Rincian tables, last closing and busy-hours counts.
+    const all = await rpc('overview', { from: R.from, to: R.to, cmpFrom: wantCmp ? cmp[0] : '', cmpTo: wantCmp ? cmp[1] : '', peaks: !noPk });
+    const d = all.dash;
+    Object.assign(A.rep, { p: R.p, from: R.from, to: R.to, data: all.report });
     if (my !== ovSeq || A.tab !== 'overview') return;
     const omset = d.received - (d.topTotal || 0), short = R.p === 'today' || R.p === 'yesterday';
     const mt = d.byMethod, ml = Array.from(new Set(methodsList().concat(Object.keys(mt)))), mTot = Math.max(1, ml.reduce((a, m) => a + Math.abs(mt[m] || 0), 0));
@@ -2118,14 +2117,13 @@ async function vOverview() {
         <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Daily omset ${esc(sd(first))} to ${esc(sd(last))}, average ${esc(money(avg))} a day, peak ${esc(money(d.daily[pk].received))} on ${esc(sd(d.daily[pk].date))}"><path class="sa" d="${pts} L100 40 L0 40 Z"/><path class="avg" d="M0 ${ay} L100 ${ay}"/><path class="pk" d="M${px} ${py} L${px} 40"/><path class="sl" d="${pts}"/></svg>
         <div class="spk-ax" aria-hidden="true"><span>${esc(sd(first))}</span><span>${esc(sd(last))}</span></div>`);
     }
-    const cmp = cmpRange(R.p, R.from, R.to);
-    if (cmp && compareOn()) rpc('dashboard', cmp[0], cmp[1]).then(p => {
+    if (all.prev) Promise.resolve(all.prev).then(p => {
       if (my !== ovSeq || A.tab !== 'overview') return;
       const put = (cls, cur, prev, low) => { const el = $('.kpi.' + cls); if (el) (el.querySelector('.kpi-pill') || el.lastElementChild).insertAdjacentHTML('afterend', kDelta(cur, prev, cmp[2], low)); };
       put('k-om', omset, p.received - (p.topTotal || 0)); put('k-pj', d.orderValue, p.orderValue);
       put('k-pd', d.promoOff + d.manualOff, (p.promoOff || 0) + (p.manualOff || 0), true); put('k-hu', d.periodUnpaid || 0, p.periodUnpaid || 0, true);
     }).catch(() => {});
-    rpc('closings').then(cl => {
+    Promise.resolve(all.closing ? [all.closing] : []).then(cl => {
       const box = $('#ovClose'); if (!box || A.tab !== 'overview') return;
       const c = (cl || [])[0];
       box.innerHTML = '<h2>Tutup kasir terakhir</h2>' + (c ? `<b class="cl-d">${esc(fmtDS(c.date))}</b><div class="small muted">${c.orders} orders${c.closedBy ? ' · ' + esc(c.closedBy) : ''}</div>
@@ -2134,7 +2132,9 @@ async function vOverview() {
         <button class="btn" type="button" id="ovClGo">Semua tutup kasir</button>` : '<div class="empty">No closings yet</div>');
       const go = $('#ovClGo'); if (go) go.onclick = () => show('closings');
     }).catch(() => { const box = $('#ovClose'); if (box) box.hidden = true; });
-    if (short || !peakGraphsOn()) { A.peak.seq++; $('#ovPeak').innerHTML = ''; } else loadPeaks(R);
+    A.peak.seq++;
+    if (short || !all.peaks) $('#ovPeak').innerHTML = '';
+    else { A.peak.rows = all.peaks.map(x => ({ createdAt: x.k, total: x.s, n: x.n })); A.peak.trunc = false; paintPeaks(); }
   } catch (e) { if (my === ovSeq && $('#ovBody')) { fail(e); $('#ovBody').textContent = 'Could not load data'; } }
 }
 
@@ -2164,7 +2164,7 @@ function paintPeaks() {
   const truncNote = P.trunc ? ' Based on the newest ' + rows.length + ' of ' + P.total + ' orders.' : '';
   // by day of the month (1-31)
   const dn = Array(31).fill(0), ds = Array(31).fill(0);
-  rows.forEach(o => { const i = Number(String(o.createdAt).slice(8, 10)) - 1; if (i >= 0 && i < 31) { dn[i]++; ds[i] += o.total || 0; } });
+  rows.forEach(o => { const i = Number(String(o.createdAt).slice(8, 10)) - 1; if (i >= 0 && i < 31) { dn[i] += o.n || 1; ds[i] += o.total || 0; } });
   const top = a => { let m = 0, k = -1; a.forEach((v, i) => { if (v > m) { m = v; k = i; } }); return k; };
   const dk = top(dn);
   const dayTxt = dk < 0 ? 'No orders in this period.' : `Busiest day: <b>day ${dk + 1}</b> · ${dn[dk]} orders · ${money(ds[dk])}`;
@@ -2175,7 +2175,7 @@ function paintPeaks() {
     const hn = Array(24).fill(0), hs = Array(24).fill(0);
     rows.forEach(o => {
       if (sel !== null && parseD(o.createdAt).getDay() !== sel) return;
-      const h = Number(String(o.createdAt).slice(11, 13)); if (h >= 0 && h < 24) { hn[h]++; hs[h] += o.total || 0; }
+      const h = Number(String(o.createdAt).slice(11, 13)); if (h >= 0 && h < 24) { hn[h] += o.n || 1; hs[h] += o.total || 0; }
     });
     const hk = top(hn);
     const hrTxt = hk < 0 ? 'No orders for this selection.' : `Peak time: <b>${pad2(hk)}:00–${pad2((hk + 1) % 24)}:00</b> · ${hn[hk]} orders · ${money(hs[hk])}`;
@@ -2187,7 +2187,7 @@ function paintPeaks() {
     const g = WD_ORDER.map(() => Array(24).fill(0)); let max = 0;
     rows.forEach(o => {
       const h = Number(String(o.createdAt).slice(11, 13)), r = g[WD_ORDER.indexOf(parseD(o.createdAt).getDay())];
-      if (r && h >= 0 && h < 24) { r[h]++; if (r[h] > max) max = r[h]; }
+      if (r && h >= 0 && h < 24) { r[h] += o.n || 1; if (r[h] > max) max = r[h]; }
     });
     const tot = g.map(r => r.reduce((a, b) => a + b, 0)), tmax = Math.max(1, ...tot);
     let bw = -1, bh = -1, bc = 0;
