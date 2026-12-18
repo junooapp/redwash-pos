@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Red Wash Laundromat Back Office: responsive admin dashboard for sales, reports, closings, customers, hutang, promotions, and settings.">
 <meta name="theme-color" content="#F7F5F5">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="apple-touch-icon" href="admin-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Red Wash Laundromat Back Office">
 <title>Laundry Back Office</title>
 <style>
 /* Hallmark · shape: app screen · theme: brand (Red Wash Burgundy) · modes: light+dark · scope: app · v2.0.0 */
@@ -6618,5 +6622,6 @@ document.addEventListener('click', e => {
 })();
 </script>
 </template>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

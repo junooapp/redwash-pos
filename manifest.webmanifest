@@ -4,7 +4,7 @@
   "description": "Kasir Red Wash Laundromat",
   "lang": "id",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F7F5F5",
