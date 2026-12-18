@@ -916,6 +916,20 @@ a.srow,button.srow{cursor:pointer}
 @keyframes bump{40%{transform:scale(1.07)}}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 </style>
+<style>
+/* Skeleton loading, same look as the back office. The shimmer stops with reduced motion (global rule). */
+.sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
+.sk.sm{height:9px}.sk.lg{height:24px}
+@keyframes skw{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sk-list{padding:0 var(--s-4)}
+.sk-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:72px;border-top:1px solid var(--line)}
+.sk-row:first-child{border-top:0}
+.sk-col{display:grid;gap:var(--s-2);flex:1;min-width:0}
+.sk-row>.sk{flex:0 0 18%}
+.sk-card{display:grid;gap:var(--s-5)}
+.skel{background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite} /* service tiles: same shimmer as the bars */
+</style>
 </head>
 <body data-tab="new">
 <div id="busy"></div>
@@ -1035,6 +1049,13 @@ const S = {
 S.staff = S.user ? S.user.name : '';
 
 const num = n => Math.round(Number(n) || 0).toLocaleString(S.settings.Locale || 'id-ID');
+/* Skeleton loading: grey shimmering bars in the shape of what is coming, instead of a "Memuat…" line. */
+const SK = {
+  bar: (w, c) => `<i class="sk${c ? ' ' + c : ''}" style="width:${w}%"></i>`,
+  wrap: (inner, c) => `<div class="${c || 'sk-list'}" role="status" aria-busy="true"><span class="sk-vh">Memuat…</span>${inner}</div>`,
+  rows: n => SK.wrap(Array.from({ length: n || 5 }, (_, i) => `<div class="sk-row"><div class="sk-col">${SK.bar([46, 58, 38, 52, 42][i % 5])}${SK.bar([30, 24, 34, 28, 22][i % 5], 'sm')}</div>${SK.bar(18, 'sm')}</div>`).join('')),
+  card: () => SK.wrap(`<div class="sk-col">${SK.bar(40, 'sm')}${SK.bar(62, 'lg')}</div><div class="sk-col">${SK.bar(78)}${SK.bar(54)}${SK.bar(66)}</div>`, 'card sk-card')
+};
 const money = n => (S.settings.Currency || 'Rp') + ' ' + num(n);
 /* currency text boxes: shows "Rp 50.000" while typing; curVal() reads the number back */
 const curFmt = n => (n === '' || n === null || n === undefined) ? '' : money(n);
@@ -2063,7 +2084,7 @@ function openCustPicker(q0, onPick) {
   const ov = document.createElement('div'); ov.id = 'pickOv';
   ov.innerHTML = '<div class="pbox" role="dialog"><div class="between"><h3>Pilih pelanggan</h3><button class="x" id="pkX" type="button" aria-label="Tutup">&times;</button></div>' +
     '<input id="pkQ" type="search" placeholder="Cari nama atau no. HP" autocomplete="off" autocapitalize="off" value="' + esc(q0) + '">' +
-    '<div class="pklist" id="pkList"><div class="empty">Memuat\u2026</div></div></div>';
+    '<div class="pklist" id="pkList">' + SK.rows(4) + '</div></div>';
   document.body.appendChild(ov);
   initSearchBoxes(ov);
   const input = $('#pkQ', ov), list = $('#pkList', ov);
@@ -2404,7 +2425,7 @@ async function loadOrders(quiet) {
   if (!$('#orderList').children.length) {
     const c = offLoad('ordCache', null); // last list saved on this device: shown now, replaced when the fresh one arrives
     if (c && c.k === ordKey() && c.list && Date.now() - c.t < 43200000) paintOrders(c.list, c.d);
-    else $('#orderList').innerHTML = '<div class="skel"></div>'.repeat(4);
+    else $('#orderList').innerHTML = SK.rows(5);
   }
   try {
     const r = await call('ordersView', { status: S.filter, q: $('#q').value.trim(), date: $('#fDate').value });
@@ -3050,6 +3071,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 async function loadClosing() {
   const d = $('#clDate').value || ymd(new Date());
   $('#clDate').value = d;
+  if (!$('#clBody').children.length) $('#clBody').innerHTML = SK.card();
   try { S.cl = await rpc('getClosing', d); renderClosing(); } catch (e) { fail(e); }
 }
 /* One nav button, two jobs: "Mulai Kasir" (enter Kas Awal) until the shift is started, then "Tutup Kasir" until it is closed. */

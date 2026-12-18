@@ -1376,6 +1376,20 @@ body.ops-on #view{max-width:none;padding:0}
 #nav button[data-v]:active{transform:scale(.98)}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 </style>
+<style>
+/* Skeleton loading. The shimmer stops with reduced motion (global rule), leaving still grey bars. */
+.sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
+.sk.sm{height:9px}.sk.lg{height:24px;border-radius:var(--r-sm)}
+@keyframes skw{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sk-list{padding:var(--s-1) var(--s-4)}
+.sk-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:52px;border-bottom:1px solid var(--line)}
+.sk-row:last-child{border-bottom:0}
+.sk-lines{display:grid;gap:var(--s-3);padding-top:var(--s-3)}
+.sk-ov .kpis{margin-bottom:var(--s-4)}
+.sk-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s-3);min-height:118px}
+#view .kpis .kpi.sk-kpi:first-child .sk{background-color:color-mix(in oklch,var(--tile-ink) 16%,transparent);background-image:linear-gradient(90deg,transparent 0,color-mix(in oklch,var(--tile-ink) 14%,transparent) 50%,transparent 100%)}
+</style>
 </head>
 <body>
 <div id="busy"></div>
@@ -1517,6 +1531,14 @@ const svcName = id => id === 'ALL' ? 'All services' : ((A.services.find(s => s.i
 
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 2600); }
 function busy(d) { A.busy += d; $('#busy').classList.toggle('on', A.busy > 0); }
+/* Skeleton loading: grey shimmering bars in the shape of what is coming, instead of a "Loading…" line. */
+const SK = {
+  bar: (w, c) => `<i class="sk${c ? ' ' + c : ''}" style="width:${w}%"></i>`,
+  wrap: (inner, c) => `<div class="${c || 'sk-list'}" role="status" aria-busy="true"><span class="sk-vh">Loading…</span>${inner}</div>`,
+  rows: n => SK.wrap(Array.from({ length: n || 6 }, (_, i) => `<div class="sk-row">${SK.bar([42, 56, 34, 48, 38, 52][i % 6])}${SK.bar([16, 12, 20, 14, 18, 10][i % 6], 'sm')}</div>`).join('')),
+  lines: n => SK.wrap(Array.from({ length: n || 3 }, (_, i) => SK.bar([70, 45, 58][i % 3])).join(''), 'sk-lines'),
+  ov: n => SK.wrap(`<div class="kpis">${Array.from({ length: n || 5 }, () => `<div class="kpi sk-kpi">${SK.bar(38, 'sm')}${SK.bar(64, 'lg')}${SK.bar(46, 'sm')}</div>`).join('')}</div><div class="card flush">${SK.rows(5)}</div>`, 'sk-ov')
+};
 const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Something went wrong', true); };
 
 const methodsList = () => String((A.settings && A.settings.PayMethods) || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && m !== 'Hutang'); // Hutang moves no money
@@ -2084,7 +2106,7 @@ async function vOverview() {
   const R = A.range, my = ++ovSeq;
   const presets = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7d'], ['month', 'Month'], ['last', 'Last mo']];
   $('#view').innerHTML = head('Ringkasan', 'Omset, sales, and detail by day, service, payment, cashier, promo, and month.', '<button class="btn" id="rpCsv" type="button">Export CSV</button>') + `
-    <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody" class="empty">Loading…</div>`;
+    <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody">${SK.ov()}</div>`;
   $('#ovBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'custom') {
@@ -2120,12 +2142,12 @@ async function vOverview() {
       </div>
       <div class="ovgrid${short ? ' short' : ''}">
         <div class="card ov-chart"${short ? ' hidden' : ''}>${short || !d.daily.length ? '' : omsetChart(d.daily)}</div>
-        <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2><div class="empty">Loading…</div></div>
+        <div class="card ov-cl" id="ovClose"><h2>Tutup kasir terakhir</h2>${SK.lines()}</div>
       </div>
       <div id="ovPeak"></div>
       <div class="rp-sec"><h2>Rincian</h2>
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
-        <div id="rpBody" class="empty">Loading…</div></div>`;
+        <div id="rpBody" class="card flush">${SK.rows()}</div></div>`;
     countUp($('#ovBody'));
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
@@ -2304,7 +2326,7 @@ async function vReports() {
     <div class="toolbar" id="rpBar">${rangeBarHtml('rp', R.p, R.from, R.to, presets)}</div>
     <div id="rpKpi"></div>
     <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button data-v="${v[0]}" class="${R.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
-    <div id="rpBody" class="empty">Loading…</div>`;
+    <div id="rpBody" class="card flush">${SK.rows()}</div>`;
   $('#rpBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'custom') {
@@ -2830,7 +2852,7 @@ function vTx() {
         <select id="fType"><option value="">All types</option>${['Payment', 'Refund', 'Topup'].map(s => `<option${f.type === s ? ' selected' : ''}>${s}</option>`).join('')}</select>`}
       <input type="search" id="fQ" placeholder="Search order, customer, phone, item" value="${esc(f.q)}" style="min-width:230px">
     </div>
-    <div class="card flush" id="txCard"><div class="empty">Loading…</div></div>`;
+    <div class="card flush" id="txCard">${SK.rows(8)}</div>`;
   $('#txSeg').onclick = e => { const b = e.target.closest('button'); if (b) { T.mode = b.dataset.m; T.page = 0; vTx(); } };
   const apply = (ev) => {
     if (ev && ev.target && /^f(From|To)$/.test(ev.target.id || '')) T.p = 'custom';
@@ -2938,7 +2960,7 @@ function exportCsv() {
 /* ======================= CLOSINGS ======================= */
 A.clPage = 0;
 async function vClosings() {
-  $('#view').innerHTML = head('Tutup kasir', 'End-of-day cash reconciliation, expected vs. counted, and variance.') + '<div class="card flush" id="clCard"><div class="empty">Loading…</div></div>';
+  $('#view').innerHTML = head('Tutup kasir', 'End-of-day cash reconciliation, expected vs. counted, and variance.') + '<div class="card flush" id="clCard">' + SK.rows(8) + '</div>';
   try {
     const rows = await rpc('closings'); if (A.tab !== 'closings') return;
     const lim = alertsOn() ? (Number(A.settings.CashAlertAmt) || 0) : 0;
@@ -3042,7 +3064,7 @@ async function vCustomers() {
       <select id="cDays">${[30, 60, 90].map(n => `<option value="${n}"${C.days === n ? ' selected' : ''}>${n}+ days</option>`).join('')}</select>
       <span class="sp"></span><span class="muted small" id="qCount"></span>
     </div>
-    <div class="card flush" id="cCard"><div class="empty">Loading…</div></div>`;
+    <div class="card flush" id="cCard">${SK.rows(8)}</div>`;
   let qt = 0;
   $('#cQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); }, 250); };
   $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
@@ -3055,7 +3077,7 @@ async function vCustomers() {
     $('#cBarAll').hidden = C.mode !== 'all'; $('#cBarQuiet').hidden = C.mode !== 'quiet';
     if (C.mode === 'quiet') return loadQuiet();
     if (C.mode === 'insights') return loadInsights();
-    $('#cCard').innerHTML = '<div class="empty">Loading…</div>';
+    $('#cCard').innerHTML = SK.rows(8);
     try { C.list = await rpc('customerList'); } catch (e) { fail(e); $('#cCard').innerHTML = '<div class="empty">Could not load customers</div>'; return; }
     if (A.tab === 'customers' && !C.sel && C.mode === 'all') paintCustomers();
   };
@@ -3096,7 +3118,7 @@ async function memberSwitch(e) {
 }
 async function vCustomer(id) {
   const C = A.cust;
-  $('#view').innerHTML = '<div class="empty">Loading…</div>';
+  $('#view').innerHTML = SK.ov(3);
   let r;
   try { r = await rpc('customer', id); } catch (e) { fail(e); C.sel = null; return vCustomers(); }
   if (A.tab !== 'customers' || C.sel !== id) return;
@@ -3209,7 +3231,7 @@ const debtMsg = g => fillTpl((A.settings && A.settings.WaDebt) || WA_DEBT_DEF, {
 /* ---- Insights: top customers, new vs returning (computed server-side across all orders) ---- */
 async function loadInsights() {
   const C = A.cust;
-  $('#cCard').innerHTML = '<div class="empty">Loading…</div>';
+  $('#cCard').innerHTML = SK.rows(8);
   try {
     const data = await rpc('customerInsights');
     if (A.tab !== 'customers' || C.sel || C.mode !== 'insights') return;
@@ -3232,7 +3254,7 @@ function paintInsights(data) {
 /* ---- Quiet members ---- */
 async function loadQuiet() {
   const C = A.cust, my = ++qSeq;
-  $('#cCard').innerHTML = '<div class="empty">Loading…</div>';
+  $('#cCard').innerHTML = SK.rows(8);
   try {
     const r = await rpc('dormantMembers', C.days);
     if (my !== qSeq || A.tab !== 'customers' || C.sel || C.mode !== 'quiet') return;
@@ -3454,7 +3476,7 @@ const DEBT_LBL = ['0–7 days', '8–30 days', 'Over 30 days'];
 async function vDebts() {
   const D = A.debt;
   $('#view').innerHTML = head('Hutang', waOn() ? 'Unpaid customer balances grouped by age with WhatsApp reminders.' : 'Unpaid customer balances grouped by age. Settled at the POS.',
-    '<button class="btn" id="dCsv">Export CSV</button>') + '<div id="dBody" class="empty">Loading…</div>';
+    '<button class="btn" id="dCsv">Export CSV</button>') + '<div id="dBody">' + SK.ov(4) + '</div>';
   $('#dCsv').onclick = exportDebtCsv;
   try { D.data = await rpc('debtReport'); } catch (e) { fail(e); $('#dBody').textContent = 'Could not load data'; return; }
   if (A.tab !== 'debts') return;
@@ -3541,7 +3563,7 @@ async function vAudit() {
         <button class="dclr" id="auClr" type="button" aria-label="Clear dates"${T.from || T.to ? '' : ' hidden'}>&times;</button>
       </div>
       <span class="sp"></span><span class="muted small" id="auCount"></span>
-    </div><div class="card flush" id="auCard"><div class="empty">Loading…</div></div>`;
+    </div><div class="card flush" id="auCard">${SK.rows(8)}</div>`;
   const paint = () => {
     const q = T.q.toLowerCase();
     const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f) && (!q || (x.user + ' ' + x.orderNo + ' ' + x.detail).toLowerCase().indexOf(q) >= 0));
@@ -3588,7 +3610,7 @@ function vTopups() {
       ${rangeBarHtml('tu', T.p, f.from, f.to, presets)}
       <input type="search" id="tuSearch" placeholder="Search customer or phone" value="${esc(f.q)}" style="min-width:210px">
     </div>
-    <div class="card flush" id="tuCard"><div class="empty">Loading…</div></div>`;
+    <div class="card flush" id="tuCard">${SK.rows(8)}</div>`;
   const apply = ev => {
     if (ev && ev.target && /^tu(From|To)$/.test(ev.target.id || '')) T.p = 'custom';
     f.from = $('#tuFrom').value; f.to = $('#tuTo').value; f.q = $('#tuSearch').value.trim();
@@ -3688,7 +3710,7 @@ async function openCustPicker(onPick) {
   const ov = document.createElement('div'); ov.id = 'pickOv';
   ov.innerHTML = '<div class="pbox" role="dialog"><div class="between"><h3>Choose customer</h3><button class="x" id="pkX" type="button" aria-label="Close">&times;</button></div>' +
     '<input id="pkQ" type="search" placeholder="Search name or phone" autocomplete="off" autocapitalize="off">' +
-    '<div class="pklist" id="pkList"><div class="empty">Loading…</div></div></div>';
+    '<div class="pklist" id="pkList">' + SK.rows(5) + '</div></div>';
   document.body.appendChild(ov);
   initSearchBoxes(ov);
   const input = $('#pkQ', ov), list = $('#pkList', ov);
@@ -3719,7 +3741,7 @@ const roleBadge = r => r === 'admin' ? badge('Admin', 'Live') : (r === 'manager'
 const adminCount = () => A.users.filter(u => u.role === 'admin').length;
 async function vUsers() {
   $('#view').innerHTML = head('Pengguna', 'POS and Back Office staff accounts, roles, and login PINs.',
-    '<button class="btn primary" id="usAdd">Add user</button>') + '<div class="card flush" id="usCard"><div class="empty">Loading…</div></div>';
+    '<button class="btn primary" id="usAdd">Add user</button>') + '<div class="card flush" id="usCard">' + SK.rows(4) + '</div>';
   $('#usAdd').onclick = () => editUser(null);
   const paint = () => {
     $('#usCard').innerHTML = A.users.length ? `<div class="tbl"><table class="cx-u"><thead><tr><th>User</th><th>Username</th><th>Role</th><th></th></tr></thead><tbody>
