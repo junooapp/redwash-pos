@@ -269,6 +269,9 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .card h2,.card h3{margin:0 0 var(--s-3);font:700 16px/1.25 var(--font-display);letter-spacing:-0.02em;color:var(--ink);text-wrap:balance}
 .cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s-4)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-3)}
+.mdr-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr) minmax(0,1.3fr);gap:var(--s-2);align-items:center;margin-bottom:var(--s-2)}
+.mdr-row input{margin:0;min-width:0}
+.mdr-row.mdr-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:var(--s-1)}
 .pkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-4);align-items:start}
 .pk-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;margin-bottom:var(--s-2)}
 .pk-hd h2{margin:0}
@@ -2124,7 +2127,9 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
 
 /* ======================= OPERATIONAL (its own app and Google Sheet; data only through the login) ======================= */
 window.opsCall = q => rpcRaw('ops', q);
-window.opsCtx = () => ({ profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
+const MDR_DEF = { 'QRIS': { pct: 0.7, min: 100000 }, 'Debit Bank BCA': { pct: 0.15, min: 0 }, 'Debit Bank Lain': { pct: 1, min: 0 } };
+const mdrRules = () => { let r = {}; try { r = JSON.parse(A.settings.MdrRules || '{}') || {}; } catch (e) {} return Object.fromEntries(Object.keys(MDR_DEF).map(k => [k, r[k] || MDR_DEF[k]])); };
+window.opsCtx = () => ({ mdr: mdrRules(), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
   if (w && typeof w.goTo === 'function') { if (typeof w.renderAll === 'function') w.renderAll(); w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
@@ -4159,7 +4164,14 @@ function vSettings() {
         <div class="swrow" style="margin:0 0 8px"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
         <div class="hint">Jika mati, menu Operasional disembunyikan untuk semua orang. Data MDR, pengeluaran dan laporan tetap tersimpan di sheet Operasional.</div>
       </div>
-
+${A.role !== 'supervisor' && featOn('OpsOn') ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
+        <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
+        ${Object.entries(mdrRules()).map(([m, r], i) => `<div class="mdr-row"><b>${esc(m === 'Debit Bank BCA' ? 'Debit BCA' : m)}</b>
+          <input id="sMdrP${i}" data-m="${esc(m)}" inputmode="decimal" value="${esc(String(r.pct).replace('.', ','))}" aria-label="Potongan % ${esc(m)}">
+          <input id="sMdrN${i}" inputmode="numeric" value="${esc(num(r.min))}" aria-label="Batas nominal ${esc(m)}"></div>`).join('')}
+        <div class="hint">Nominal di atas batas dipotong sesuai persen. Sama atau di bawah batas: Rp 0. Isi 0 agar selalu dipotong. Dipakai untuk potongan otomatis di Operasional, MDR. Baris yang sudah tersimpan tidak berubah.</div>
+      </div>
+` : ''}
       <div class="card set-card b-wide"><h3>Pembagian Profit</h3>
         <div class="swrow" style="margin:0 0 8px"><div><b>Kartu Pembagian Profit di Laporan</b><small id="sPfTxt"></small></div><label class="sw"><input class="add-sw" id="sPfOn" type="checkbox"${featOn('ProfitOn') ? ' checked' : ''} aria-label="Pembagian Profit"><span></span></label></div>
         <div class="hint">Jika mati, kartu Pembagian Profit disembunyikan di Laporan Operasional. Persen yang tersimpan tetap utuh.</div>
@@ -4382,6 +4394,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
       ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn'], ['TagItemsOn', '#sTiOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false']))
     };
+    if ($('#sMdr')) p.MdrRules = JSON.stringify(Object.fromEntries([0, 1, 2].map(i => [$('#sMdrP' + i).dataset.m,
+      { pct: $('#sMdrP' + i).value.replace(',', '.').trim() || '0', min: $('#sMdrN' + i).value.replace(/\D/g, '') || '0' }])));
     const pin = $('#sPin').value.trim(), apin = $('#sApin').value.trim();
     if (pin) p.PIN = pin; if (apin) p.AdminPIN = apin; { const mp = $('#sMpin').value.trim(); if (mp) p.ManagerPIN = mp; }
     Object.assign(p, extra || {});
@@ -6143,8 +6157,10 @@ const absensi = {
 
 /* ---- 2. MDR (Bento) ---- */
 const MSHORT = {'Debit Bank Lain': 'Debit Lain', 'Debit Bank BCA': 'BCA', 'QRIS': 'QRIS'};
-const mdrCalc = (n, m) => Math.round(m === 'Debit Bank Lain' ? n * 0.01 : m === 'Debit Bank BCA' ? n * 0.0015 : (n > 100000 ? n * 0.007 : 0));
-const MDR_RULE = {'Debit Bank Lain': 'Potongan 1% dari nominal', 'Debit Bank BCA': 'Potongan 0,15% dari nominal', 'QRIS': 'Potongan 0,7% jika di atas Rp 100.000, selain itu 0%'};
+const MDR_DEF = {'QRIS': {pct: 0.7, min: 100000}, 'Debit Bank BCA': {pct: 0.15, min: 0}, 'Debit Bank Lain': {pct: 1, min: 0}};
+const mdrR = m => (OX().mdr || MDR_DEF)[m] || MDR_DEF[m] || {pct: 0, min: 0}; // rules from Pengaturan, Potongan MDR
+const mdrCalc = (n, m) => { const r = mdrR(m); return n > r.min ? Math.round(n * r.pct / 100) : 0; };
+const mdrRule = m => { const r = mdrR(m); return 'Potongan ' + String(r.pct).replace('.', ',') + '% dari nominal' + (r.min ? ' jika di atas ' + rp(r.min) + ', selain itu Rp 0' : ''); };
 const mdr = {
   day: rs => { const by = {}; rs.forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
     return Object.keys(MSHORT).filter(k => by[k]).map(k => `<span>${MSHORT[k]} ${rp(by[k])}</span>`).join('') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
@@ -6166,7 +6182,7 @@ const mdr = {
   refresh(c) {
     const {el} = c, m = segGet('m-metode') || 'QRIS';
     const f = $('m-flag'); f.textContent = c.manual ? 'Diubah manual' : 'Otomatis'; f.className = 'badge ' + (c.manual ? 'y' : 'n');
-    el('rule').textContent = MDR_RULE[m];
+    el('rule').textContent = mdrRule(m);
     const pot = getM(el('potongan'));
     renderChips(el('pc'), [
       {l: 'Rp 0', i: 'x', on: pot === 0 && c.manual, fn: () => { setM(el('potongan'), 0); c.manual = true; this.refresh(c); }},

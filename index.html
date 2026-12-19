@@ -695,12 +695,12 @@ a.srow,button.srow{cursor:pointer}
 .pcard.disc .nm{flex:1;min-width:0;margin:0}
 .pcard.disc .nm input{height:36px;padding:0 var(--s-3);margin:0}
 .pcard.disc .seg button{min-height:30px;min-width:38px;padding:0 var(--s-2)}
-#pm.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2);margin:0}
-#pm .chip.pm{
+#pm.chips,#tuM.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} /* 1fr rows: every button as tall as the tallest */
+#pm .chip.pm,#tuM .chip.pm{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);
   min-height:64px;padding:var(--s-2) var(--s-1);border-radius:14px;font-size:13px;font-weight:700;text-align:center;min-width:0;
 }
-#pm .chip.pm span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pm .chip.pm span,#tuM .chip.pm span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .scroll{display:flex;gap:var(--s-2);overflow-x:auto;white-space:nowrap;margin:0 calc(var(--s-3) * -1) var(--s-2);padding:var(--s-h) var(--s-3);scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}.scroll .chip{flex:0 0 auto}
 .chg{font:700 18px/1.3 var(--font-display);color:var(--ok);margin-top:var(--s-1)}
@@ -1900,8 +1900,7 @@ function openPaySheet(o) {
   // o: {title, due, customer (ask name/phone), onSubmit(method, amount, change, customer)}
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
   let due = o.due;                                   // can drop when a customer promotion applies
-  const lastM = lsGet('lastPay');
-  let method = ms.indexOf(lastM) >= 0 && lastM !== 'Hutang' ? lastM : (ms[0] || 'Cash'); // remember the last method used
+  let method = ms.indexOf('Cash') >= 0 ? 'Cash' : (ms[0] || 'Cash'); // always start on Cash
   if (o.getDue) { PCTX.method = method; due = o.getDue(); }
   const body = openSheet(`
     ${o.cart ? `<div class="between"><h3>${esc(o.title)}</h3><button class="x" id="pCancel" type="button" aria-label="Tutup">&times;</button></div>` : `<h3>${esc(o.title)}</h3>`}
@@ -2117,7 +2116,7 @@ function openPaySheet(o) {
     if (!debt && (o.customer ? received < due : received <= 0)) return fieldErr(amt, o.customer ? 'Jumlah kurang dari total' : 'Masukkan jumlah pembayaran');
     btn.disabled = true;
     const chg = method === 'Cash' ? Math.max(received - due, 0) : 0;
-    try { await o.onSubmit(method, debt ? 0 : Math.min(received, due), chg, cust); if (!debt) lsSet('lastPay', method); }
+    try { await o.onSubmit(method, debt ? 0 : Math.min(received, due), chg, cust); }
     catch (e) { fail(e); btn.disabled = false; }
   });
 }
@@ -2178,7 +2177,7 @@ function askConfirm(title, text, okLabel, danger) {
 function openTopup() {
   if (!navigator.onLine) return toast('Top-up butuh internet', true);
   const ms = payMethods().filter(m => m !== 'Hutang' && m !== 'Saldo');
-  let cust = null, method = ms[0] || 'Cash';
+  let cust = null, method = ms.indexOf('Cash') >= 0 ? 'Cash' : (ms[0] || 'Cash');
   const body = openSheet(`<div class="between"><h3>Top-up saldo</h3><button class="x" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
     <div class="pcard"><span class="lbl">Pelanggan</span>
       <button class="btn block" id="tuCust" type="button" style="margin:0">Pilih pelanggan</button>
