@@ -4271,8 +4271,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       <div><h2>Reset data uji</h2><p>Untuk masa uji coba: hapus semua aktivitas toko dan mulai lagi dari nol.</p></div>
     </div>
     <div class="card"><h3>Hapus data uji</h3>
-      <p class="hint">Dihapus: pesanan, pembayaran, tutup kasir, pelanggan (beserta poin dan saldo), riwayat poin dan saldo, promo, dan log aktivitas.</p>
-      <p class="hint">Tetap: pengguna, layanan dan harga, pengaturan, outlet, dan Operasional.</p>
+      <p class="hint">Pilih data yang dihapus: pesanan, tutup kasir, pelanggan, promo, atau log aktivitas.</p>
+      <p class="hint">Selalu tetap: pengguna, layanan dan harga, pengaturan, outlet, dan Operasional.</p>
       <button class="btn danger" id="rsBtn" type="button">Reset data uji</button>
     </div>` : ''}
     `;
@@ -4420,19 +4420,21 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   $('#sSave').onclick = () => save();
   if ($('#rsBtn')) $('#rsBtn').onclick = () => {
     const m = openModal(`<h3>Reset data uji?</h3>
-      <p>Semua pesanan, pembayaran, tutup kasir, pelanggan (beserta poin dan saldo), promo, dan log aktivitas dihapus permanen. Data ini tidak bisa dikembalikan.</p>
-      <p>Pengguna, layanan, pengaturan, outlet, dan Operasional tetap.</p>
+      <p>Pilih data yang akan dihapus permanen. Data ini tidak bisa dikembalikan.</p>
+      <div class="field" id="rsPick">${[['orders', 'Pesanan dan pembayaran'], ['closings', 'Tutup kasir'], ['customers', 'Pelanggan, poin, dan saldo'], ['promos', 'Promo'], ['log', 'Log aktivitas']]
+        .map(([v, l]) => `<label class="chk"><input type="checkbox" value="${v}">${l}</label>`).join('')}</div>
+      <p class="hint">Pengguna, layanan, pengaturan, outlet, dan Operasional selalu tetap. Pesanan lama tetap menyimpan nama dan No. HP pelanggan.</p>
       <label class="field"><span>Ketik RESET untuk melanjutkan</span><input id="rsWord" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <div class="acts"><button class="btn" id="rsNo" type="button">Batal</button><button class="btn danger" id="rsYes" type="button" disabled>Hapus semua</button></div>`);
-    const w = $('#rsWord', m), y = $('#rsYes', m);
-    w.oninput = () => { y.disabled = w.value.trim() !== 'RESET'; };
+      <div class="acts"><button class="btn" id="rsNo" type="button">Batal</button><button class="btn danger" id="rsYes" type="button" disabled>Hapus yang dipilih</button></div>`);
+    const w = $('#rsWord', m), y = $('#rsYes', m), picked = () => $$('#rsPick input:checked', m).map(x => x.value);
+    const ready = () => { y.disabled = w.value.trim() !== 'RESET' || !picked().length; };
+    w.oninput = ready; $('#rsPick', m).onchange = ready;
     $('#rsNo', m).onclick = closeModal;
     y.onclick = async () => {
       y.disabled = true;
-      try { await rpc('resetData', 'RESET'); closeModal(); toast('Data uji dihapus'); setTimeout(() => location.reload(), 900); } // reload: lists cached in this page are gone
+      try { await rpc('resetData', 'RESET', picked()); closeModal(); toast('Data uji dihapus'); setTimeout(() => location.reload(), 900); } // reload: lists cached in this page are gone
       catch (e) { y.disabled = false; fail(e); }
     };
-    w.focus();
   };
   if (isMgr()) {
     ['Akses', 'Batas kasir & peringatan', 'Poin loyalti', 'Saldo pelanggan (deposit)', 'Tier member', 'Diskon keranjang', 'Promo & kupon', 'Hutang (bayar nanti)', 'Operasional', 'Pembagian Profit', 'Harga per outlet', 'Promo per outlet', 'Isi item di tag tas'].forEach(title => {
