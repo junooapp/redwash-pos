@@ -569,7 +569,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .b-Sup{background:var(--acc-soft);color:var(--acc)}
 #uOls{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4)}
 #uOls[hidden]{display:none}
-#uOls .chk{min-height:40px;font-size:14.5px;cursor:pointer}
+#uOls .chk{min-height:40px;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.field .mrow input[type=checkbox]{width:18px;flex:none} /* .field input{width:100%} stretched these */
+.olpr{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:var(--s-2);margin-bottom:var(--s-1);font-size:14.5px}
 #uOls .chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--acc)}
 
 .sw{position:relative;display:inline-block;width:44px;height:26px;vertical-align:middle;flex:none}
@@ -751,7 +753,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .set-bento-sw>.card.b-wide{grid-column:span 3}
 .set-bento-cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4);align-items:stretch}
 .set-bento-cfg>.card,.set-grid>.card{margin-bottom:0;min-width:0;max-width:100%;display:flex;flex-direction:column}
-.set-bento-cfg>.card.b-full{grid-column:1/-1}
+.set-bento-sw>.card.b-full,.set-bento-cfg>.card.b-full{grid-column:1/-1}
 .set-card.is-off{border-style:dashed;border-color:var(--line-strong)}
 .set-card .hint{margin-top:auto;padding-top:var(--s-2)}
 .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);margin-bottom:var(--s-3)}
@@ -788,7 +790,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .toolbar{gap:var(--s-2);margin-bottom:var(--s-2)}
   .seg{margin-bottom:var(--s-2)}
   .cols,.pkgrid,.two,.set-grid,.set-bento-sw,.set-bento-cfg,.tr-grid{grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
-  .set-bento-sw>.card,.set-bento-sw>.card.b-wide,.set-bento-cfg>.card.b-full{grid-column:auto}
+  .set-bento-sw>.card,.set-bento-sw>.card.b-wide,.set-bento-sw>.card.b-full,.set-bento-cfg>.card.b-full{grid-column:auto}
   .card{padding:var(--s-3);margin-bottom:var(--s-3);border-radius:var(--r-md)}
   .card h2,.card h3{font-size:15px;margin-bottom:var(--s-2)}
   .chart{gap:var(--s-h);height:132px}
@@ -1070,6 +1072,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   .set-bento-sw{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s-3)}
   .set-bento-sw>.card{grid-column:span 2}
   .set-bento-sw>.card.b-wide{grid-column:span 3}
+  .set-bento-sw>.card.b-full{grid-column:1/-1}
   .set-bento-cfg>.card.b-full{grid-column:1/-1}
   .kpis{gap:0;margin-bottom:var(--s-3)}
   .kpi{padding:var(--s-3) var(--s-4)}
@@ -1629,6 +1632,9 @@ const alertsOn = () => defOn(A.settings && A.settings.AlertsOn);
 const promoOn = () => defOn(A.settings && A.settings.PromoOn);
 const hutangOn = () => defOn(A.settings && A.settings.HutangOn);
 const peakGraphsOn = () => defOn(A.settings && A.settings.PeakGraphsOn);
+const featOn = k => defOn(A.settings && A.settings[k]); // OpsOn, ProfitOn, OlPriceOn, OlPromoOn, TagItemsOn
+const olPriceUi = () => A.outlets.length > 1 && featOn('OlPriceOn');
+const olPromoUi = () => A.outlets.length > 1 && featOn('OlPromoOn');
 const compareOn = () => defOn(A.settings && A.settings.CompareOn);
 const cashierRepOn = () => defOn(A.settings && A.settings.CashierReportOn);
 const depOnA = () => /^(true|1|on|yes)$/i.test(String((A.settings && A.settings.DepositOn) || ''));
@@ -1643,6 +1649,7 @@ function syncNavFeatures() {
   hide('debts', !hutangOn());
   hide('topups', !depOnA());
   hide('promos', !promoOn());
+  hide('ops', !featOn('OpsOn'));
   syncNavGroups();
 }
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
@@ -1769,7 +1776,7 @@ async function boot() {
     A.role = d.role || 'admin'; A.legacyAuth = !!d.legacyAuth; A.hasDailyTrigger = !!d.hasDailyTrigger;
     A.outlets = d.outlets || []; A.myOutlets = d.myOutlets || []; A.outletLock = d.outletLock || ''; paintOlSel();
     $$('#nav button[data-v="audit"]').forEach(b => b.classList.toggle('mgr-off', isMgr()));
-    $$('#nav button[data-v="ops"]').forEach(b => b.classList.toggle('mgr-off', A.role === 'supervisor')); if (A.role === 'supervisor' && A.tab === 'ops') A.tab = 'overview';
+    $$('#nav button[data-v="ops"]').forEach(b => b.classList.toggle('mgr-off', A.role === 'supervisor')); if ((A.role === 'supervisor' || !featOn('OpsOn')) && A.tab === 'ops') A.tab = 'overview';
     { const wn = d.name || ({ manager: 'Manager', supervisor: 'Supervisor' })[A.role] || 'Admin'; $('#whoTxt').textContent = ' · ' + wn; $('#whoTop').textContent = wn; } A.settings = d.settings; A.services = d.services; A.promos = d.promos; A.posUrl = d.posUrl; A.sheetUrl = d.sheetUrl;
     $('#lock').hidden = true; { const m = /^([^:]+):/.exec(A.pin); if (m) { try { localStorage.setItem('bo_user', m[1]); } catch (e) {} } }
     $('#shop').textContent = A.settings.ShopName || '';
@@ -2086,7 +2093,7 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
 
 /* ======================= OPERATIONAL (its own app and Google Sheet; data only through the login) ======================= */
 window.opsCall = q => rpcRaw('ops', q);
-window.opsCtx = () => ({ role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
+window.opsCtx = () => ({ profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
   if (w && typeof w.goTo === 'function') { if (typeof w.renderAll === 'function') w.renderAll(); w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
@@ -2621,11 +2628,14 @@ function svcRow(s) {
   const ps = A.promos.filter(p => liveToday(p) && promoHas(p, s.id) && !p.code && !(p.customerIds && p.customerIds.length));
   const inc = s.category === 'Paket' ? incl(s) : '';
   return `<tr class="${s.active ? '' : 'off'}"><td><div class="pname">${esc(s.name)}</div>${s.category === 'Paket' ? `<div class="pincl">${inc ? 'Isi: ' + esc(inc) : 'Belum ada isi'}</div>` : ''}</td>
-    <td class="num">${money(s.price)}</td>
+    <td class="num">${money(s.price)}${olPriceTxt(s)}</td>
     <td>${ps.map(p => `<span class="badge b-Live" title="${esc(p.name)}">${esc(offerTxt(p))}</span>`).join(' ') || '<span class="muted">–</span>'}</td>
-    <td><label class="sw" title="${s.active ? 'Tampil di POS' : 'Disembunyikan di POS'}"><input type="checkbox" data-tg="${esc(s.id)}"${s.active ? ' checked' : ''}><span></span></label></td>
-    <td class="num"><button class="btn sm" data-ed="${esc(s.id)}">Ubah</button> <button class="btn sm danger" data-del="${esc(s.id)}">Hapus</button></td></tr>`;
+    <td><label class="sw" title="${s.active ? 'Tampil di POS' : 'Disembunyikan di POS'}"><input type="checkbox" data-tg="${esc(s.id)}"${s.active ? ' checked' : ''}${A.role === 'supervisor' ? ' disabled' : ''}><span></span></label></td>
+    <td class="num"><button class="btn sm" data-ed="${esc(s.id)}">Ubah</button>${A.role === 'supervisor' ? '' : ` <button class="btn sm danger" data-del="${esc(s.id)}">Hapus</button>`}</td></tr>`;
 }
+const olNm = c => (A.outlets.find(o => o.code === c) || {}).name || c;
+/* Outlet prices under the normal price, e.g. "Bintaro Rp 8.000". */
+const olPriceTxt = s => { const k = Object.keys(s.prices || {}).filter(c => A.outlets.some(o => o.code === c)); return olPriceUi() && k.length ? '<div class="muted small">' + k.map(c => esc(olNm(c)) + ' ' + money(s.prices[c])).join('<br>') + '</div>' : ''; };
 function svcList() {
   const q = A.sv.q.trim().toLowerCase();
   const list = A.services.filter(s => (!A.sv.cat || s.category === A.sv.cat) && (!q || s.name.toLowerCase().indexOf(q) >= 0));
@@ -2641,7 +2651,7 @@ function svcList() {
 function vServices() {
   const F = A.sv;
   $('#view').innerHTML = head('Layanan', 'Layanan laundry, harga, isi Paket, dan tampilan di POS.',
-    '<button class="btn primary" id="svcAdd">Tambah layanan</button>') + `
+    A.role === 'supervisor' ? '' : '<button class="btn primary" id="svcAdd">Tambah layanan</button>') + `
     <div class="toolbar">
       <div class="seg" id="svSeg" style="margin:0">${[['', 'Semua'], ['Paket', 'Paket'], ['Non-Paket', 'Non-Paket']].map(x => `<button data-c="${x[0]}" class="${F.cat === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
       <input type="search" id="svQ" placeholder="Cari layanan" value="${esc(F.q)}" style="min-width:220px">
@@ -2649,7 +2659,7 @@ function vServices() {
     </div><div id="svBody"></div>`;
   const paint = () => { $('#svBody').innerHTML = svcList(); };
   paint();
-  $('#svcAdd').onclick = () => editService(null);
+  if ($('#svcAdd')) $('#svcAdd').onclick = () => editService(null);
   $('#svSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.cat = b.dataset.c; $$('#svSeg button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
   $('#svQ').oninput = e => { F.q = e.target.value; paint(); };
   $('#view').onclick = async e => {
@@ -2685,7 +2695,9 @@ function editService(v) {
         <div class="pn">${esc(x.name)}<small>${money(x.price)}</small></div>
         <input class="iq" type="number" inputmode="decimal" step="1" min="1" data-iq="${esc(x.id)}" value="${sel[x.id] || 1}" aria-label="Jumlah"></div>`).join('') : '<div class="hint">Belum ada layanan Non-Paket. Tambahkan dulu.</div>'}
       <div class="hint" id="fSum"></div></div>
-    <label class="field"><span>Harga</span><input id="fPrice" type="number" inputmode="numeric" min="0" value="${v ? v.price : ''}" placeholder="0"></label>
+    <label class="field"><span>${olPriceUi() ? 'Harga normal' : 'Harga'}</span><input id="fPrice" type="number" inputmode="numeric" min="0" value="${v ? v.price : ''}" placeholder="0"></label>
+    ${olPriceUi() ? `<div class="field"><span>Harga per outlet</span>${olList().map(o => `<div class="olpr"><span>${esc(o.name)}</span><input type="number" inputmode="numeric" min="0" data-op="${esc(o.code)}" aria-label="Harga di ${esc(o.name)}" value="${v && v.prices && v.prices[o.code] !== undefined ? v.prices[o.code] : ''}" placeholder="Harga normal"></div>`).join('')}
+      <div class="hint">Kosongkan untuk memakai harga normal.</div></div>` : ''}
     <div class="swrow"><div><b>Tampil di POS</b><small>Jika mati, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
       <label class="sw"><input id="fActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="fCancel" type="button">Batal</button><button class="btn primary" id="fSave" type="button">Simpan</button></div>`);
@@ -2713,6 +2725,7 @@ function editService(v) {
   $('#fItemsWrap', m).addEventListener('change', upd);
   $('#fItemsWrap', m).addEventListener('input', upd);
   setCat(cat);
+  if (A.role === 'supervisor') $$('#fName, #fPrice, #fActive, #fCatSeg button, #fItemsWrap input', m).forEach(x => { x.disabled = true; }); // supervisor: own outlet price only
   $('#fCancel', m).onclick = closeModal;
   $('#fSave', m).onclick = async ev => {
     const items = cat === 'Paket' ? chosen() : [];
@@ -2721,7 +2734,7 @@ function editService(v) {
     const b = ev.currentTarget; b.disabled = true;
     try {
       A.services = await rpc('saveService', { id: v ? v.id : '', name: $('#fName', m).value, category: cat, items: items,
-        price: Number($('#fPrice', m).value) || 0, active: $('#fActive', m).checked });
+        price: Number($('#fPrice', m).value) || 0, active: $('#fActive', m).checked, prices: Object.fromEntries($$('[data-op]', m).map(i => [i.dataset.op, i.value.trim()])) });
       closeModal(); toast('Layanan disimpan'); vServices();
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -2747,12 +2760,13 @@ function vPromosLoad() {
 function vPromos() {
   const rowOf = p => {
     const st = promoState(p);
-    return `<tr><td><b>${esc(p.name)}</b></td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
+    const mine = promoMine(p);
+    return `<tr><td><b>${esc(p.name)}</b>${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
       <td class="small">${esc(whoTxt(p))}</td>
       <td>${p.minQty ? qtyTxt(p.minQty) : '–'}</td>
       <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}</td>
-      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Mati'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
-      <td class="num"><button class="btn sm" data-ed="${esc(p.id)}">Ubah</button> <button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button></td></tr>`;
+      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Mati'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
+      <td class="num">${mine ? `<button class="btn sm" data-ed="${esc(p.id)}">Ubah</button> <button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
   };
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
@@ -2786,6 +2800,8 @@ function vPromos() {
     } catch (err) { fail(err); vPromos(); }
   };
 }
+/* Manager/Supervisor may change a promo only when it runs at their outlets alone; "Semua outlet" needs every outlet. */
+const promoMine = p => A.role === 'admin' || ((p.outlets || []).length ? p.outlets.every(c => olList().some(o => o.code === c)) : olList().length === A.outlets.length);
 function genCode() {
   const LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ', DIG = '23456789', all = LET + DIG;
   let s = '';
@@ -2797,6 +2813,7 @@ function editPromo(v) {
   const sel = new Set(v ? promoSvcIds(v) : ['ALL']);          // services this promotion applies to
   const mopts = methodsList().concat(depOnA() ? ['Saldo'] : []), msel = new Set(v && v.methods ? v.methods : []);
   const cus = new Set(v ? (v.customerIds || []) : []);         // customers who can get it (empty = everyone)
+  const olAll = olList().length === A.outlets.length, osel = new Set(v ? (v.outlets || []) : (olList().length === 1 ? [olList()[0].code] : []));
   let who = v && v.code ? 'code' : (cus.size ? 'some' : (v && v.audience ? v.audience.toLowerCase() : 'all')), limit = v && v.singleUse ? 'single' : (v && v.oncePerCustomer ? 'once' : 'none'), dsel = new Set(v && v.days ? v.days : []);
   const chev = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const m = openModal(`
@@ -2854,6 +2871,10 @@ function editPromo(v) {
       <div class="seg full" id="pLimit" style="margin-bottom:0"><button type="button" data-l="none">Tanpa batas</button><button type="button" data-l="once">Sekali per pelanggan</button><button type="button" data-l="single" hidden>Sekali pakai</button></div>
       <div class="hint" id="pLimitHint"></div>
     </div>
+    ${olPromoUi() ? `<div class="field" style="margin-top:12px"><span>Berlaku di outlet</span>
+      <button type="button" class="msbtn" id="pOlBtn"><span id="pOlTxt"></span>${chev}</button>
+      <div class="mspanel" id="pOls" hidden>${olAll ? '<label class="mrow"><input type="checkbox" value="ALL"><b>Semua outlet</b></label>' : ''}${olList().map(o => `<label class="mrow"><input type="checkbox" value="${esc(o.code)}"><span>${esc(o.name)}</span></label>`).join('')}</div>
+      <div class="hint" id="pOlHint"></div></div>` : ''}
     <div class="swrow" style="margin-top:12px"><div><b>Gabung dengan diskon member</b><small>Aktif: diskon % tier member ikut berlaku di atas promo ini. Mati: diskon terbesar yang dipakai.</small></div><label class="sw"><input id="pStack" type="checkbox"${v && v.stackTier ? ' checked' : ''}><span></span></label></div>
     <div class="swrow" style="margin-top:12px"><div><b>Aktif</b><small>Jika mati, promo dijeda.</small></div><label class="sw"><input id="pActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="pCancel">Batal</button><button class="btn primary" id="pSave">Simpan</button></div>`);
@@ -2952,18 +2973,35 @@ function editPromo(v) {
   $('#pCustSel', m).onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { cus.delete(b.dataset.rm); paintCus(); } };
   paintWho();
 
+  if ($('#pOls', m)) { // outlets: multi-select like "Berlaku di hari"; none ticked = every outlet
+    const olPaint = () => {
+      $$('#pOls input', m).forEach(c => { c.checked = c.value === 'ALL' ? osel.size === 0 : osel.has(c.value); });
+      $('#pOlTxt', m).textContent = osel.size ? olList().filter(o => osel.has(o.code)).map(o => o.name).join(', ') : (olAll ? 'Semua outlet' : 'Pilih outlet');
+      $('#pOlHint', m).textContent = osel.size ? 'Hanya di outlet yang dicentang.' : (olAll ? 'Berlaku di semua outlet.' : 'Pilih minimal satu outlet.');
+    };
+    $('#pOls', m).onchange = e => {
+      const c = e.target; if (c.type !== 'checkbox') return;
+      if (c.value === 'ALL') osel.clear();
+      else { c.checked ? osel.add(c.value) : osel.delete(c.value); if (olAll && osel.size >= A.outlets.length) osel.clear(); }
+      olPaint();
+    };
+    $('#pOlBtn', m).onclick = () => { const pn = $('#pOls', m); pn.hidden = !pn.hidden; };
+    olPaint();
+  }
   $('#pCancel', m).onclick = closeModal;
   $('#pSave', m).onclick = async ev => {
     const type = $('#pType', m).value;
     if (type === 'free' && !$('#pFree', m).value) return toast('Pilih item gratis', true);
     if (who === 'some' && !cus.size) return toast('Pilih minimal satu pelanggan', true);
     if (who === 'code' && !$('#pCode', m).value.trim()) return toast('Isi kode kupon', true);
+    const outs = olPromoUi() ? Array.from(osel) : (v ? v.outlets || [] : []); // switch off: keep the saved outlets
+    if (olPromoUi() && !olAll && !outs.length) return toast('Pilih outlet promo ini', true);
     const b = ev.currentTarget; b.disabled = true;
     try {
       A.promos = await rpc('savePromo', { id: v ? v.id : '', name: $('#pName', m).value, serviceIds: Array.from(sel), type: type,
         value: Number($('#pVal', m).value) || 0, maxOff: type === 'free' ? 0 : (Number($('#pMax', m).value) || 0), methods: Array.from(msel), freeId: type === 'free' ? $('#pFree', m).value : '', minQty: Number($('#pMin', m).value) || 0,
         start: $('#pStart', m).value, end: $('#pEnd', m).value, customerIds: who === 'some' ? Array.from(cus) : [], audience: who === 'guest' ? 'Guest' : (who === 'member' ? 'Member' : ''), oncePerCustomer: limit === 'once', singleUse: limit === 'single' && who === 'code', days: Array.from(dsel), code: who === 'code' ? $('#pCode', m).value : '',
-        stackTier: $('#pStack', m).checked, active: $('#pActive', m).checked });
+        stackTier: $('#pStack', m).checked, active: $('#pActive', m).checked, outlets: outs });
       closeModal(); toast('Promo disimpan'); vPromos();
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -3805,12 +3843,14 @@ function paintTopups() {
 /* Top-up dialog: same layout as the POS (customer, method, amount with quick buttons). */
 function openTopup() {
   const ms = methodsList().filter(x => x !== 'Saldo');
-  let cust = null, method = ms[0] || 'Cash';
+  let cust = null, method = ms[0] || 'Cash', tuOl = curOutlet();
   const m = openModal(`
     <div class="mhd"><h3>Top-up saldo</h3><button class="xbtn" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
     <div class="pcard"><span class="lbl">Pelanggan</span>
       <button class="btn" id="tuPick" type="button" style="display:block;width:100%;margin:0">Pilih pelanggan</button>
       <div class="small muted" id="tuBal" style="margin-top:6px"></div></div>
+    ${multiOl() ? `<div class="pcard"><span class="lbl">Outlet yang menerima uang</span>
+      <div class="pm4" id="tuO">${olList().map(o => `<button type="button" class="chip${o.code === tuOl ? ' on' : ''}" data-o="${esc(o.code)}"><span>${esc(o.name)}</span></button>`).join('')}</div></div>` : ''}
     <div class="pcard"><span class="lbl">Metode pembayaran</span>
       <div class="pm4" id="tuM">${ms.map(x => `<button type="button" class="chip${x === method ? ' on' : ''}" data-m="${esc(x)}">${methodIcon(x)}<span>${esc(x)}</span></button>`).join('')}</div></div>
     <div class="pcard"><span class="lbl">Jumlah top-up</span>
@@ -3825,6 +3865,7 @@ function openTopup() {
     const b = e.target.closest('.chip'); if (!b) return;
     method = b.dataset.m; $$('#tuM .chip', m).forEach(c => c.classList.toggle('on', c === b));
   };
+  if ($('#tuO', m)) $('#tuO', m).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; tuOl = b.dataset.o; $$('#tuO .chip', m).forEach(c => c.classList.toggle('on', c === b)); };
   $('#tuPick', m).onclick = () => openCustPicker(c => {
     cust = c; $('#tuPick', m).textContent = c.name + (c.phone ? ' · ' + c.phone : '');
     $('#tuBal', m).textContent = 'Saldo sekarang: ' + money(c.deposit || 0);
@@ -3833,9 +3874,10 @@ function openTopup() {
     if (!cust) return toast('Pilih pelanggan', true);
     const v = Number(amt.value.replace(/\D/g, '')) || 0;
     if (!(v > 0)) return toast('Isi jumlah', true);
+    if (multiOl() && !tuOl) return toast('Pilih outlet yang menerima uang', true);
     const b = ev.currentTarget; b.disabled = true;
     try {
-      const r = await rpc('topup', { customerId: cust.id, amount: v, method: method });
+      const r = await rpc('topup', { customerId: cust.id, amount: v, method: method, outlet: tuOl });
       A.cust.list = null; closeModal(); toast('Top-up disimpan. Saldo: ' + money(r.balance)); vTopups();
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -4036,7 +4078,7 @@ function vSettings() {
     </div>
 
     ${isMgr() ? '' : `<div class="set-sec">
-      <div><h2>Outlet</h2><p>Cabang toko. Pelanggan, saldo, poin, layanan, harga, dan promo dipakai bersama semua outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</p></div>
+      <div><h2>Outlet</h2><p>Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</p></div>
     </div>
     <div class="card flush" id="olCard"></div>`}
 
@@ -4080,6 +4122,33 @@ function vSettings() {
       <div class="card set-card b-wide"><h3>Laporan kasir</h3>
         <div class="swrow" style="margin:0 0 8px"><div><b>Diskon, void &amp; selisih kas</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Laporan kasir"><span></span></label></div>
         <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika mati, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
+      </div>
+
+      <div class="card set-card b-wide"><h3>Operasional</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
+        <div class="hint">Jika mati, menu Operasional disembunyikan untuk semua orang. Data MDR, pengeluaran dan laporan tetap tersimpan di sheet Operasional.</div>
+      </div>
+
+      <div class="card set-card b-wide"><h3>Pembagian Profit</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Kartu Pembagian Profit di Laporan</b><small id="sPfTxt"></small></div><label class="sw"><input class="add-sw" id="sPfOn" type="checkbox"${featOn('ProfitOn') ? ' checked' : ''} aria-label="Pembagian Profit"><span></span></label></div>
+        <div class="hint">Jika mati, kartu Pembagian Profit disembunyikan di Laporan Operasional. Persen yang tersimpan tetap utuh.</div>
+      </div>
+
+${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Harga per outlet</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Harga berbeda tiap outlet</b><small id="sOhTxt"></small></div><label class="sw"><input class="add-sw" id="sOhOn" type="checkbox"${featOn('OlPriceOn') ? ' checked' : ''} aria-label="Harga per outlet"><span></span></label></div>
+        <div class="hint">Jika mati, semua outlet memakai harga normal dan kotak harga per outlet disembunyikan di Layanan. Harga outlet yang tersimpan kembali saat dinyalakan.</div>
+      </div>
+` : ''}
+
+${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per outlet</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Pilih outlet untuk tiap promo</b><small id="sOmTxt"></small></div><label class="sw"><input class="add-sw" id="sOmOn" type="checkbox"${featOn('OlPromoOn') ? ' checked' : ''} aria-label="Promo per outlet"><span></span></label></div>
+        <div class="hint">Jika mati, semua promo berlaku di semua outlet dan pilihan Berlaku di outlet disembunyikan. Pilihan outlet yang tersimpan tetap utuh.</div>
+      </div>
+` : ''}
+
+      <div class="card set-card b-full"><h3>Isi item di tag tas</h3>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
+        <div class="hint">Jika mati, tag tas dicetak tanpa daftar item, hanya LOAD, nama, nomor pesanan dan tanggal.</div>
       </div>
     </div>
 
@@ -4194,6 +4263,11 @@ function vSettings() {
   bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'Aktif. Shift ditutup otomatis pada jam di bawah.', 'Mati. Kasir menutup shift manual.');
   bindSw('#sCmOn', '#sCmTxt', null, 'Aktif. Ringkasan menampilkan perubahan vs periode sebelumnya.', 'Mati. Ringkasan hanya menampilkan periode ini.');
   bindSw('#sCrOn', '#sCrTxt', null, 'Aktif. Per kasir menampilkan diskon, void dan selisih kas.', 'Mati. Per kasir hanya menampilkan pesanan, penjualan dan omset.');
+  [['#sOpOn', 'Aktif. Menu Operasional tampil untuk pemilik dan manager.', 'Mati. Menu Operasional disembunyikan.'],
+   ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Mati. Kartu Pembagian Profit disembunyikan.'],
+   ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Mati. Semua outlet memakai harga normal.'],
+   ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.'],
+   ['#sTiOn', 'Aktif. Tag tas mencetak daftar item.', 'Mati. Tag tas tanpa daftar item.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
   bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Mati. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
@@ -4266,7 +4340,8 @@ function vSettings() {
       AutoOpenOn: $('#sAoOn').checked ? 'true' : 'false', AutoOpenTime: $('#sAoTime').value, AutoOpenCash: $('#sAoCash').value.replace(/\D/g, ''),
       AutoCloseOn: $('#sAcOn').checked ? 'true' : 'false', AutoCloseTime: $('#sAcTime').value,
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
-      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false'
+      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
+      ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn'], ['TagItemsOn', '#sTiOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false']))
     };
     const pin = $('#sPin').value.trim(), apin = $('#sApin').value.trim();
     if (pin) p.PIN = pin; if (apin) p.AdminPIN = apin; { const mp = $('#sMpin').value.trim(); if (mp) p.ManagerPIN = mp; }
@@ -4291,11 +4366,15 @@ function vSettings() {
   };
   $('#sSave').onclick = () => save();
   if (isMgr()) {
-    ['Akses', 'Batas kasir & peringatan', 'Poin loyalti', 'Saldo pelanggan (deposit)', 'Tier member', 'Diskon keranjang', 'Promo & kupon', 'Hutang (bayar nanti)'].forEach(title => {
+    ['Akses', 'Batas kasir & peringatan', 'Poin loyalti', 'Saldo pelanggan (deposit)', 'Tier member', 'Diskon keranjang', 'Promo & kupon', 'Hutang (bayar nanti)', 'Operasional', 'Pembagian Profit', 'Harga per outlet', 'Promo per outlet', 'Isi item di tag tas'].forEach(title => {
       const h = $$('.card h3').find(x => x.textContent.trim() === title);
       if (h) h.closest('.card').hidden = true;
     });
     paintAddCnt();
+  }
+  if (A.role === 'supervisor') { // view only
+    $('#sSave').outerHTML = '<span class="muted small">Hanya lihat</span>';
+    $$('#view input, #view select, #view textarea, #view button').forEach(x => { x.disabled = true; });
   }
   if ($('#rmPin')) $('#rmPin').onclick = () => askConfirm('Hapus PIN bersama lama?', 'Jika PIN Back Office belum diatur, siapa pun yang punya link Admin bisa membukanya.', 'Hapus', true).then(ok => { if (ok) save({ PIN: '' }); });
   if ($('#rmMpin')) $('#rmMpin').onclick = () => askConfirm('Hapus PIN Manager?', 'Manager tidak bisa lagi membuka Back Office.', 'Hapus', true).then(ok => { if (ok) save({ ManagerPIN: '' }); });
@@ -6569,6 +6648,7 @@ const report = {
     function renderPs(R) {
       const v = R.ps, sp = R.sp, w = (v.pihak[v.penerima] || {}).nama || '';
       $('ps-ed').hidden = OX().role !== 'admin';
+      $('ps-sp').hidden = OX().profitOn === false; // switch in Pengaturan
       $('ps-b').innerHTML = `<div class="rtabw"><table class="rtab"><tbody>
         <tr><td class="k">Gross profit</td><td class="n">${sg2(R.gross)}</td></tr>
         <tr><td class="k">Bonus ${esc(w)} ${pcTxt(v.bonus)}% dari Laundry ${rp(R.laundry)}</td><td class="n">${sg2(-sp.bonus)}</td></tr>

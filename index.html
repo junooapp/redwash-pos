@@ -1778,6 +1778,7 @@ const depositOn = () => /^(true|1|on|yes)$/i.test(String(S.settings.DepositOn ||
 const tierOffAmt = base => (PCTX.tier && PCTX.cat === 'Member') ? Math.max(0, Math.min(Math.round(base * (Number(PCTX.tier.pct) || 0) / 100), base)) : 0;
 const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.settings.MaxDiscPct == null ? '' : S.settings.MaxDiscPct).trim(); return v === '' ? null : Number(v); };
 const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
+const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* The owner types the admin PIN on this phone. Resolves with an approval token, or '' when cancelled. */
 function askAdminPin(text) {
@@ -2309,7 +2310,7 @@ function receiptHtml(o) {
   </div>`;
 }
 /* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
-const tagItems = o => (o.items || []).filter(i => Number(i.qty) > 0);
+const tagItems = o => defOn(S.settings.TagItemsOn) ? (o.items || []).filter(i => Number(i.qty) > 0) : []; // switch in Pengaturan
 function tagNameFs(t) {
   // Measured at the size it prints: system fonts get narrower as they grow, so one measurement at another size is off.
   const sp = document.createElement('span'), room = (paperMM() - 4) * 0.96;
@@ -3207,7 +3208,7 @@ function methodSplit(c) { // per method: order payments vs top-up
 function renderClosing() {
   const c = S.cl;
   if (c.date === ymd(new Date()) && !c.started) return renderStart(); // today, shift not open: Mulai Kasir
-  const roPast = c.date !== ymd(new Date()) && !isBoss();
+  const roPast = c.date !== ymd(new Date()) && !isMgrUp();
   shiftLabels(c);
   const today = c.date === ymd(new Date()), editOpen = !c.started && !roPast;
   if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), c.closedBy ? 'Oleh ' + esc(c.closedBy) : '');
