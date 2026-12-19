@@ -202,6 +202,9 @@ header b#shopName{
   font:700 15px/1.2 var(--font-display);letter-spacing:-0.02em;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+header .hname{display:flex;flex-direction:column;min-width:0}
+header small#outletName{font-size:11.5px;font-weight:600;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small#outletName[hidden]{display:none}
 .hright{display:flex;align-items:center;gap:var(--s-2);flex:0 0 auto}
 header small#todayTxt{color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
 .kpill{
@@ -940,7 +943,7 @@ a.srow,button.srow{cursor:pointer}
 <div id="busy"></div>
 
 <div id="app">
-  <header><span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><b id="shopName">Red Wash Laundromat</b><button class="netpill" id="netPill" type="button" hidden></button></span><span class="hright"><span class="kpill" id="kasirPill" hidden></span><small id="todayTxt"></small></span></header>
+  <header><span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hname"><b id="shopName">Red Wash Laundromat</b><small id="outletName" hidden></small></span><button class="netpill" id="netPill" type="button" hidden></button></span><span class="hright"><span class="kpill" id="kasirPill" hidden></span><small id="todayTxt"></small></span></header>
   <main>
 
     <!-- NEW ORDER -->
@@ -1474,7 +1477,7 @@ async function reloadCatalog() {
   S.settings = Object.assign(S.settings, d.settings);
   S.services = d.services || []; S.promos = d.promos || []; offCacheCat(d);
   S.cart.forEach(it => { if (it.custom) return; const sv = S.services.find(x => x.id === it.serviceId); if (sv) { it.price = sv.price; it.name = sv.name; } });
-  $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
+  showShop();
   lsSet('shopName', S.settings.ShopName || '');
   if (!typing() || document.body.dataset.tab !== 'new') { renderServices(); renderCart(); }
   updateTotal();
@@ -1521,7 +1524,7 @@ async function boot() {
   if (c0 && c0.services && c0.services.length && !S.services.length) { // paint the saved list at once; the fresh list replaces it below
     S.settings = Object.assign(S.settings, c0.settings || {}); S.services = c0.services; S.promos = c0.promos || [];
     S.sheetUrl = c0.sheetUrl || ''; S.adminUrl = c0.adminUrl || '';
-    $('#lock').hidden = true; $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
+    $('#lock').hidden = true; showShop();
     renderServices(); renderCart();
   }
   try {
@@ -1530,7 +1533,7 @@ async function boot() {
     S.services = d.services || []; S.sheetUrl = d.sheetUrl; S.promos = d.promos || []; S.adminUrl = d.adminUrl || '';
     offCacheCat(d);
     $('#lock').hidden = true;
-    $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
+    showShop();
     lsSet('shopName', S.settings.ShopName || '');
     renderServices(); renderCart();
     refreshShift();
@@ -1541,7 +1544,7 @@ async function boot() {
     if (c && c.services) { // no connection: use the service list saved on this device
       S.settings = Object.assign(S.settings, c.settings || {}); S.services = c.services; S.promos = c.promos || [];
       S.sheetUrl = c.sheetUrl || ''; S.adminUrl = c.adminUrl || ''; S.cachedCat = true;
-      $('#lock').hidden = true; $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
+      $('#lock').hidden = true; showShop();
       renderServices(); renderCart(); updateNet();
       toast('Offline: memakai daftar layanan tersimpan', true);
       return;
@@ -1774,7 +1777,7 @@ const loyaltyOn = () => defOn(S.settings.LoyaltyOn);
 const depositOn = () => /^(true|1|on|yes)$/i.test(String(S.settings.DepositOn || ''));
 const tierOffAmt = base => (PCTX.tier && PCTX.cat === 'Member') ? Math.max(0, Math.min(Math.round(base * (Number(PCTX.tier.pct) || 0) / 100), base)) : 0;
 const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.settings.MaxDiscPct == null ? '' : S.settings.MaxDiscPct).trim(); return v === '' ? null : Number(v); };
-const isBoss = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager'));
+const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* The owner types the admin PIN on this phone. Resolves with an approval token, or '' when cancelled. */
 function askAdminPin(text) {
@@ -2257,6 +2260,12 @@ function orderFromCode(c) {
 }
 
 /* Address on the receipt: a line break goes after the house number ("... No. 34,"); existing line breaks are kept. */
+function showShop() { // shop name, and under it the outlet this login works in
+  $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
+  const o = $('#outletName'); o.textContent = S.settings.OutletName ? 'Outlet ' + S.settings.OutletName : ''; o.hidden = !S.settings.OutletName;
+}
+/* Receipt lines under the shop name: the outlet (when there are outlets), then its address. */
+function headLines(s) { return (s.OutletName ? ['Outlet ' + s.OutletName] : []).concat(addrLines(s.Address)); }
 function addrLines(a) {
   return String(a || '').replace(/\b(No\.?\s*\d+[A-Za-z]?,)\s*/gi, '$1\n').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 }
@@ -2284,7 +2293,7 @@ function receiptHtml(o) {
   return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:${mm === 80 ? '44mm' : '36mm'}">
     ${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}
     <div class="c b">${esc(s.ShopName)}</div>
-    ${addrLines(s.Address).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
+    ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
     <hr>
     ${L('No', esc(o.orderNo))}${L('Date', esc(fmtDTS(o.createdAt)))}${L('Customer', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
     ${o.dueDate ? L('Ready by', esc(fmtD(o.dueDate))) : ''}
@@ -2299,12 +2308,29 @@ function receiptHtml(o) {
     <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c">${esc(o.orderNo)}</div></div>
   </div>`;
 }
-/* Load tags 2..n: big LOAD k/n and name, then order no and date; Belum Bayar only when unpaid. */
+/* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
+const tagItems = o => (o.items || []).filter(i => Number(i.qty) > 0);
+function tagNameFs(t) {
+  // Measured at the size it prints: system fonts get narrower as they grow, so one measurement at another size is off.
+  const sp = document.createElement('span'), room = (paperMM() - 4) * 0.96;
+  let fs = (paperMM() === 80 ? 3.8 : 3.2) * 2.6; // never larger than the LOAD line
+  sp.textContent = t; sp.style.cssText = 'position:absolute;left:-9999px;visibility:hidden;white-space:nowrap;font-weight:800;font-family:var(--font-sans)';
+  document.body.appendChild(sp);
+  for (let i = 0; i < 3; i++) {
+    sp.style.fontSize = fs + 'mm';
+    const mm = sp.getBoundingClientRect().width * 25.4 / 96;
+    if (mm <= room) break;
+    fs = fs * room / mm * 0.99;
+  }
+  sp.remove();
+  return fs.toFixed(2) + 'mm';
+}
 function tagsHtml(o, n) {
   let h = '';
   for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
-    <div class="load">LOAD ${k}/${n}</div><div class="load">${esc(o.customer)}</div><hr>
+    <div class="load">LOAD ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
+    ${tagItems(o).length ? '<hr>' + tagItems(o).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyTxt(i.qty))}</span></div>`).join('') : ''}
     ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
   return h;
 }
@@ -2348,7 +2374,7 @@ async function receiptCanvas(o) {
   const T = t => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y, left: true }); y += LH; });
   const HR = () => { ops.push({ k: 'h', y: y + LH / 2 }); y += LH; };
   if (logoOn() && s.Logo) { const im = await loadImg(s.Logo); if (im) { const h = Math.min(90, im.height * (W * .45 / im.width)), w = im.width * h / im.height; ops.push({ k: 'i', im, w, h, y }); y += h + 8; } }
-  C(s.ShopName); addrLines(s.Address).forEach(l => C(l)); if (s.Phone) C(s.Phone);
+  C(s.ShopName); headLines(s).forEach(l => C(l)); if (s.Phone) C(s.Phone);
   HR(); L('No', o.orderNo); L('Date', fmtDTS(o.createdAt)); L('Customer', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Ready by', fmtD(o.dueDate)); HR();
   o.items.forEach(i => {
     T(i.name); L(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total));
@@ -2441,7 +2467,7 @@ async function loadOrders(quiet) {
 }
 function paintOrders(list, d) {
   $('#btnDebtList').hidden = !hutangOn();
-  $('#btnTopup').hidden = !(depositOn() && !(S.user && S.user.role === 'manager'));
+  $('#btnTopup').hidden = !(depositOn() && !(S.user && (S.user.role === 'manager' || S.user.role === 'supervisor')));
   $('#stats').innerHTML =
     `<div class="stat"><small>Penjualan</small><b>${money(d.sales)}</b></div>` +
     `<div class="stat"><small>Diproses</small><b>${d.active}</b></div>` +
@@ -2462,7 +2488,7 @@ $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTime
 $('#q').addEventListener('keydown', e => { // Enter on a full order number (typed or scanned) opens that order
   if (e.key !== 'Enter') return;
   const v = orderFromCode(e.target.value);
-  if (/^\d{6}-\d{3,}$/.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v); }
+  if (/^([A-Z0-9]{2,4}-)?\d{6}-\d{3,}$/i.test(v) && !/^OFF-/i.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v.toUpperCase()); }
 });
 function syncDate() { // show the chosen date as text (or compact "Tanggal") and the clear button
   const v = $('#fDate').value;
@@ -3253,7 +3279,7 @@ function closingRows() {
   const kv = (a, b, bold) => R.push({ t: 'kv', a: a, b: String(b), bold: !!bold });
   const head = h => R.push({ t: 'h', text: h });
   R.push({ t: 'c', text: s.ShopName || '', bold: true });
-  addrLines(s.Address).forEach(l => R.push({ t: 'c', text: l }));
+  headLines(s).forEach(l => R.push({ t: 'c', text: l }));
   if (s.Phone) R.push({ t: 'c', text: s.Phone });
   R.push({ t: 'hr' }, { t: 'c', text: 'LAPORAN TUTUP KASIR', bold: true }, { t: 'c', text: fmtD(c.date) }, { t: 'hr' });
   kv('Kasir', by);
@@ -3373,7 +3399,7 @@ function receiptText(o) {
   const ln = (a, b) => { a = String(a); b = String(b); return a + ' '.repeat(Math.max(1, w - a.length - b.length)) + b; };
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), L = [ctr(s.ShopName || '')];
-  addrLines(s.Address).forEach(l => L.push(ctr(l)));
+  headLines(s).forEach(l => L.push(ctr(l)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
   L.push(hr, ln('No', o.orderNo), ln('Date', fmtDTS(o.createdAt)),
@@ -3465,8 +3491,11 @@ async function printOrder(o, loads) {
       const asc = t => te.encode(String(t).replace(/[^\x20-\x7E\n]/g, '?'));
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
-        parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n' + o.customer + '\n'),
+        parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n'),
+          [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDTS(o.createdAt))));
+        const its = tagItems(o);
+        if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyTxt(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
       }
@@ -3522,12 +3551,12 @@ function printerState() {
   $('#prIco').classList.toggle('ok', !!ok);
 }
 function renderMore() {
-  const s = S.settings, u = S.user || {}, admin = u.role === 'admin' || u.role === 'manager';
+  const s = S.settings, u = S.user || {}, admin = !!u.role && u.role !== 'cashier';
   const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const paper = s.PaperMM === '80' ? '80' : '58';
   $('#tab-more').innerHTML = `<h1 class="ltitle">Pengaturan</h1>
     <div class="set-card"><div class="set-acct">
-      <div class="m"><b>${esc(u.name || S.staff || '-')}</b><small>${u.role === 'manager' ? 'Manager' : (admin ? 'Admin' : 'Kasir')}${u.username ? ' · ' + esc(u.username) : ''}</small></div>
+      <div class="m"><b>${esc(u.name || S.staff || '-')}</b><small>${({ manager: 'Manager', supervisor: 'Supervisor' })[u.role] || (admin ? 'Admin' : 'Kasir')}${u.username ? ' · ' + esc(u.username) : ''}</small></div>
       <button class="btn" id="pinChg" type="button">Ganti PIN</button>
     </div></div>
     <div class="cl-sec">Printer</div>
