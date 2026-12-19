@@ -1769,6 +1769,7 @@ async function boot() {
     A.role = d.role || 'admin'; A.legacyAuth = !!d.legacyAuth; A.hasDailyTrigger = !!d.hasDailyTrigger;
     A.outlets = d.outlets || []; A.myOutlets = d.myOutlets || []; A.outletLock = d.outletLock || ''; paintOlSel();
     $$('#nav button[data-v="audit"]').forEach(b => b.classList.toggle('mgr-off', isMgr()));
+    $$('#nav button[data-v="ops"]').forEach(b => b.classList.toggle('mgr-off', A.role === 'supervisor')); if (A.role === 'supervisor' && A.tab === 'ops') A.tab = 'overview';
     { const wn = d.name || ({ manager: 'Manager', supervisor: 'Supervisor' })[A.role] || 'Admin'; $('#whoTxt').textContent = ' · ' + wn; $('#whoTop').textContent = wn; } A.settings = d.settings; A.services = d.services; A.promos = d.promos; A.posUrl = d.posUrl; A.sheetUrl = d.sheetUrl;
     $('#lock').hidden = true; { const m = /^([^:]+):/.exec(A.pin); if (m) { try { localStorage.setItem('bo_user', m[1]); } catch (e) {} } }
     $('#shop').textContent = A.settings.ShopName || '';
@@ -2085,9 +2086,10 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
 
 /* ======================= OPERATIONAL (its own app and Google Sheet; data only through the login) ======================= */
 window.opsCall = q => rpcRaw('ops', q);
+window.opsCtx = () => ({ role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
-  if (w && typeof w.goTo === 'function') { w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
+  if (w && typeof w.goTo === 'function') { if (typeof w.renderAll === 'function') w.renderAll(); w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
   try { localStorage.setItem('catatan-toko-v2-tab', k); } catch (e) {} // app opens on this page
   const t = $('#opsTpl').innerHTML, b = t.indexOf('<!--body-->');
   $('#view').innerHTML = '<iframe id="opsFrame" class="opsf" title="Operasional"></iframe>';
@@ -4845,6 +4847,19 @@ dialog .actions{padding:0;border:0}
 .rtab tr.r{cursor:pointer}
 .rtab tr.r:active td{background:var(--wash)}
 .rtab tr.sel td{background:var(--pine-w)}
+.rtab .olp{background:var(--wash);color:var(--mute)}
+.rtab tr.c td{border-bottom:0;padding-bottom:2px}
+.rtab tr.s td{border-bottom:0;padding:1px 4px 3px;color:var(--mute);font-size:var(--fs-xs);font-weight:600}
+.rtab tr.s .k{padding-left:14px}
+.rtab tr.s.e td{border-bottom:1px solid var(--line);padding-bottom:8px}
+#psd{width:min(92vw,420px)}
+.psd-b{display:grid;gap:10px;margin-bottom:14px}
+.psl{display:grid;gap:6px}
+.psr{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px;gap:6px;align-items:center}
+.psf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--fs-xs);font-weight:700}
+.psf .ok{color:var(--ok)}
+.psf .bad,.psd-e{color:var(--red)}
+.psd-e{margin:0;font-size:var(--fs-sm);font-weight:600}
 .rtab .tlp{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:var(--r-pill);background:var(--pine-w);color:var(--pine);font-size:var(--fs-2xs);font-weight:700;vertical-align:1px}
 
 /* report chart, Uang Kas inside Ringkasan & Tren Tahunan accordion */
@@ -5038,6 +5053,7 @@ html.kb body{padding-bottom:16px}
 <dialog id="dlg"><h3 id="dlg-t"></h3><p id="dlg-m"></p><div class="actions"><button class="btn" id="dlg-n" type="button">Batal</button><button class="btn pri" id="dlg-y" type="button">Ya</button></div></dialog>
 <dialog id="mdlg"><div class="mp-h"><button type="button" class="icon-btn" id="mdlg-p" aria-label="Tahun sebelumnya"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><select id="mdlg-y" aria-label="Tahun"></select><button type="button" class="icon-btn" id="mdlg-n" aria-label="Tahun berikutnya"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div><div class="mp-g" id="mdlg-g"></div><div class="actions"><button class="btn" id="mdlg-t" type="button">Bulan ini</button><button class="btn pri" id="mdlg-x" type="button">Tutup</button></div></dialog>
 <dialog id="rpv"><h3 id="rpv-t">Report</h3><div class="rpv-g"><figure class="rpv-f"><img id="rpv-i" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan keseluruhan"><figcaption>Laporan Keseluruhan</figcaption><div class="rpv-b"><a class="btn sm" id="rpv-d" role="button">Download Laporan 1</a><button class="btn sm wa" id="rpv-s" type="button">WhatsApp</button></div></figure><figure class="rpv-f"><img id="rpv-i2" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan TL"><figcaption>Laporan TL (Tongling)</figcaption><div class="rpv-b"><a class="btn sm" id="rpv-d2" role="button">Download Laporan 2</a><button class="btn sm wa" id="rpv-s2" type="button">WhatsApp</button></div></figure></div><p id="rpv-msg" role="status" hidden></p><div class="actions"><button class="btn" id="rpv-x" type="button">Tutup</button><button class="btn pri" id="rpv-da" type="button">Download Semua</button></div></dialog>
+<dialog id="psd" aria-labelledby="psd-t"><h3 id="psd-t">Ubah Pembagian Profit</h3><p>Angka baru berlaku mulai bulan yang dipilih. Bulan sebelumnya tetap memakai angka lama.</p><div class="psd-b" id="psd-b"></div><div class="actions"><button class="btn" id="psd-n" type="button">Batal</button><button class="btn pri" id="psd-y" type="button">Simpan</button></div></dialog>
 <dialog id="ydlg"><h3>Pilih tahun</h3><div class="mp-g" id="ydlg-g"></div><div class="actions"><button class="btn" id="ydlg-t" type="button">Tahun ini</button><button class="btn pri" id="ydlg-x" type="button">Tutup</button></div></dialog>
 <div id="toast" role="status"></div>
 <script>
@@ -5243,9 +5259,19 @@ document.addEventListener('input', e => {
 });
 
 /* ================= data ================= */
-const SHEETS = ['Absensi', 'MDR', 'Uwash', 'Sewa', 'Kas', 'Report'], SOFT = ['Kas', 'Report'];
-const NUM = ['no', 'menit', 'kasbon', 'nominal', 'potongan', 'admin', 'setoran', 'tl'];
-const S = {Absensi: [], MDR: [], Uwash: [], Sewa: [], Kas: [], Report: []};
+const SHEETS = ['Absensi', 'MDR', 'Uwash', 'Sewa', 'Kas', 'Report', 'Profit'], SOFT = ['Kas', 'Report', 'Profit'];
+const NUM = ['no', 'menit', 'kasbon', 'nominal', 'potongan', 'admin', 'setoran', 'tl', 'bonus', 'gaji', 'penerima', 'lain'];
+const S = {Absensi: [], MDR: [], Uwash: [], Sewa: [], Kas: [], Report: [], Profit: []};
+/* Outlets come from the back office. A row with no outlet belongs to the first outlet; with one outlet or none, no outlet shows anywhere. */
+const OX = () => { try { return (parent !== window && parent.opsCtx && parent.opsCtx()) || {}; } catch (e) { return {}; } };
+const olAll = () => OX().outlets || [];
+const olMulti = () => olAll().length > 1;
+const olFirst = () => (olAll()[0] || {}).code || '';
+const olOf = r => String(r.outlet || '').trim().toUpperCase() || olFirst();
+const olName = c => (olAll().find(o => o.code === c) || {}).name || c;
+const olMine = () => { const m = OX().mine || []; return m.length ? m : olAll().map(o => o.code); }; // a manager's ticked outlets
+const olView = () => { const c = OX().cur; return c ? [c] : olMine(); }; // what the top-bar picker shows
+const olPick = list => { const c = OX().cur; return list.includes(c) ? c : list[0] || ''; };
 const CK = 'catatan-toko-v2';
 const toNum = v => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -5484,9 +5510,9 @@ function makePage(d) {
   const active = () => root.classList.contains('on');
   const now0 = new Date(); let sy = now0.getFullYear(), sm = now0.getMonth() + 1;
   const el = n => $(p + '-' + n);
-  const rows = () => S[d.sheet];
+  const rows = () => d.filter ? S[d.sheet].filter(d.filter) : S[d.sheet];
   const monthRange = () => [sy + '-' + pad2(sm) + '-01', sy + '-' + pad2(sm) + '-' + pad2(new Date(sy, sm, 0).getDate())];
-  const nextNo = t => { const m = String(t || (el('tanggal') && el('tanggal').value) || today()).slice(0, 7); return Math.max(0, ...rows().filter(r => String(r.tanggal).slice(0, 7) === m).map(r => +r.no || 0)) + 1; };
+  const nextNo = t => { const m = String(t || (el('tanggal') && el('tanggal').value) || today()).slice(0, 7); return Math.max(0, ...S[d.sheet].filter(r => String(r.tanggal).slice(0, 7) === m).map(r => +r.no || 0)) + 1; };
   function updateNo() {
     const o = sel && rows().find(x => x.id === sel), t = el('tanggal').value || today();
     el('no').value = pad2(o && String(o.tanggal).slice(0, 7) === t.slice(0, 7) ? o.no : nextNo(t));
@@ -5989,8 +6015,10 @@ const mdr = {
   day: rs => { const by = {}; rs.forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
     return Object.keys(MSHORT).filter(k => by[k]).map(k => `<span>${MSHORT[k]} ${rp(by[k])}</span>`).join('') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
   id: 'mdr', p: 'm', sheet: 'MDR', title: 'MDR', icon: 'card', sumTitle: 'Summary MDR', focus: 'nominal', enterAdd: true, defDate: () => dayShift(-1),
+  filter: r => !olMulti() || olView().includes(olOf(r)),
   form: p => `
     ${dateFld(p)}
+    ${olMulti() ? fld('Outlet', segEl(p + '-outlet', olMine().map(c => ({v: c, l: olName(c), i: 'store'})))) : ''}
     ${fld('Nominal Transaksi', moneyEl(p + '-nominal'))}
     ${fld('Payment Method', segEl(p + '-metode', [{v: 'Debit Bank Lain', l: 'Debit Lain', i: 'bank'}, {v: 'Debit Bank BCA', l: 'Debit BCA', i: 'card'}, {v: 'QRIS', l: 'QRIS', i: 'qr'}]))}
     ${fld('Potongan MDR <span class="badge n" id="m-flag">Otomatis</span>', `${moneyEl(p + '-potongan')}<div class="hint" id="${p}-rule"></div><div class="chips" id="${p}-pc"></div>`)}`,
@@ -6011,17 +6039,17 @@ const mdr = {
       ...(c.manual ? [{l: 'Hitung otomatis', i: 'refresh', fn: () => { setM(el('potongan'), mdrCalc(getM(el('nominal')), segGet('m-metode'))); c.manual = false; this.refresh(c); }}] : [])
     ]);
   },
-  blank(c) { const {el} = c; el('nominal').value = ''; segSet('m-metode', 'QRIS'); setM(el('potongan'), 0); el('tanggal').value = today(); c.manual = false; this.refresh(c); },
-  fill(c, r) { const {el} = c; el('tanggal').value = r.tanggal; setM(el('nominal'), r.nominal); segSet('m-metode', r.metode); setM(el('potongan'), r.potongan); c.manual = r.potongan !== mdrCalc(r.nominal, r.metode); this.refresh(c); },
+  blank(c) { const {el} = c; if ($('m-outlet')) segSet('m-outlet', olPick(olMine())); el('nominal').value = ''; segSet('m-metode', 'QRIS'); setM(el('potongan'), 0); el('tanggal').value = today(); c.manual = false; this.refresh(c); },
+  fill(c, r) { const {el} = c; if ($('m-outlet')) segSet('m-outlet', olOf(r)); el('tanggal').value = r.tanggal; setM(el('nominal'), r.nominal); segSet('m-metode', r.metode); setM(el('potongan'), r.potongan); c.manual = r.potongan !== mdrCalc(r.nominal, r.metode); this.refresh(c); },
   read(c) {
     const {el} = c, n = getM(el('nominal'));
     if (!el('tanggal').value) { bad(el('tanggal'), 'Tanggal wajib diisi'); return null; }
     if (!n) { bad(el('nominal'), 'Nominal transaksi wajib diisi'); return null; }
-    return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan'))};
+    return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan')), outlet: $('m-outlet') ? segGet('m-outlet') || olPick(olMine()) : ''};
   },
   item: r => ({
     top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mo'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
-    sub: '',
+    sub: olMulti() && olView().length > 1 ? ic('store') + esc(olName(olOf(r))) : '',
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
   summary(rs, key) {
@@ -6044,7 +6072,9 @@ const mdr = {
       <div class="wkc" role="group" aria-label="Nominal per 10 hari">${bk.map((b, i) => `<div role="button" tabindex="0" class="${i === bk.length - 1 ? 'on' : ''}" aria-label="${b.a} sampai ${b.z}: ${rp(b.t)}"><em>${rp(b.t)}</em><div class="st">${ORDER.filter(k => b.v[k]).map(k => `<i style="height:${Math.max(4, Math.round(b.v[k] / mxB * 86))}px;background:${COL[k]}"></i>`).join('')}</div></div>`).join('')}</div>
       <div class="wkl">${bk.map(b => `<span>${b.a}–${b.z}</span>`).join('')}</div>
       <div class="lg2">${ms.map(k => `<span><i style="background:${COL[k]}"></i>${esc(k)}</span>`).join('')}</div></div>`;
-    return kpis + `<div class="mx" style="display:grid;gap:8px">${split}${weeks}</div>`;
+    const per = olMulti() && olView().length > 1 ? `<div class="vz"><div class="vz-h"><b>Per outlet</b><span>nominal dan potongan</span></div>
+      <div class="mcards">${olView().map(o => { const x = rs.filter(r => olOf(r) === o); return `<div class="mcard"><span class="mk">${esc(olName(o))}</span><b>${short(sum(x, 'nominal'))}</b><small>Pot. ${short(sum(x, 'potongan'))}</small></div>`; }).join('')}</div></div>` : '';
+    return kpis + `<div class="mx" style="display:grid;gap:8px">${per}${split}${weeks}</div>`;
   }
 };
 
@@ -6188,16 +6218,30 @@ const RP_TL_ALWAYS = ['Kas', 'Sewa Tempat TL', 'PDAM', 'Uwash', 'Internet', 'POS
 const isTL = r => +r.tl === 1 || RP_TL_ALWAYS.includes(r.kategori) || (r.jenis === 'Pengeluaran' && r.kategori === 'Deposit Daus');
 const rpSort = a => [...a].sort((x, y) => x.localeCompare(y, 'id'));
 const monthEnd = (y, m) => y + '-' + pad2(m) + '-' + pad2(new Date(y, m, 0).getDate());
+/* Profit split. Wendy (the chosen party) gets a bonus % of all Laundry income plus his salary, which is already a Gaji
+   expense, so it is only added to his line. What is left of gross profit is shared by the parties' %. A saved version
+   applies from its month on; earlier months keep the version they had. With nothing saved, today's numbers apply. */
+const PS_DEF = {mulai: '', bonus: 20, gaji: 4000000, pihak: [{nama: 'Wendy', persen: 33.33}, {nama: 'Pihak 2', persen: 33.33}, {nama: 'Pihak 3', persen: 33.33}], penerima: 0, lain: 1};
+const psOf = r => { let p = []; try { p = JSON.parse(r.pihak || '[]'); } catch (e) {} return {id: r.id, mulai: String(r.mulai || '').slice(0, 7), bonus: +r.bonus || 0, gaji: +r.gaji || 0, pihak: Array.isArray(p) && p.length ? p : PS_DEF.pihak, penerima: +r.penerima || 0, lain: +r.lain || 0}; };
+const psFor = (y, m) => { const k = y + '-' + pad2(m); return S.Profit.map(psOf).filter(v => /^\d{4}-\d{2}$/.test(v.mulai) && v.mulai <= k).sort((a, b) => b.mulai.localeCompare(a.mulai))[0] || PS_DEF; };
+const psSplit = (v, laundry, gross) => {
+  const pool = gross - laundry * v.bonus / 100, tot = v.pihak.reduce((t, p) => t + (+p.persen || 0), 0) || 1, bonus = Math.round(laundry * v.bonus / 100);
+  const sh = v.pihak.map(p => Math.round(pool * (+p.persen || 0) / tot)); // divided by the total, so three times 33,33% gives exact thirds
+  return {bonus, pool, sh, lain: sh[v.lain] || 0, wendy: bonus + v.gaji + (sh[v.penerima] || 0)};
+};
+const rpOls = rs => [...new Set(olAll().filter(o => o.active !== false).map(o => o.code).concat(rs.map(olOf)))];
+const isLaundry = r => r.jenis === 'Pemasukan' && r.kategori === 'Laundry';
 function rpCalc(y, m) {
   const pre = y + '-' + pad2(m), rs = S.Report.filter(r => String(r.tanggal).slice(0, 7) === pre);
   const by = (j, k) => j === 'Pemasukan' && RP_SEWA_AUTO.includes(k) ? rpSewaCat(y, m, k) : j === 'Pengeluaran' && k === 'Uwash' ? rpUwash(y, m) : sum(rs.filter(r => r.jenis === j && r.kategori === k), 'nominal');
-  const inc = RP_IN.map(k => [k, by('Pemasukan', k)]);
+  const laundry = by('Pemasukan', 'Laundry'), lr = rs.filter(isLaundry);
+  const inc = RP_IN.flatMap(k => k === 'Laundry' && olMulti() ? rpOls(lr).map(c => ['Laundry ' + olName(c), sum(lr.filter(r => olOf(r) === c), 'nominal')]) : [[k, by('Pemasukan', k)]]);
   const out = rpSort(RP_OUT).map(k => [k, by('Pengeluaran', k)]).filter(x => x[1] > 0);
-  const pend = inc.reduce((t, x) => t + x[1], 0), peng = out.reduce((t, x) => t + x[1], 0), laundry = inc[0][1];
-  const gross = pend - peng, lain = Math.round((gross - laundry * 0.2) / 3), wendy = Math.round(laundry * 0.2) + 4000000 + lain;
+  const pend = inc.reduce((t, x) => t + x[1], 0), peng = out.reduce((t, x) => t + x[1], 0);
+  const gross = pend - peng, ps = psFor(y, m), sp = psSplit(ps, laundry, gross), lain = sp.lain, wendy = sp.wendy;
   const end = monthEnd(y, m);
   const kas = S.Kas.filter(r => !r.tanggal || String(r.tanggal) <= end).reduce((t, r) => t + (r.jenis === 'Keluar' ? -1 : 1) * (+r.nominal || 0), 0);
-  return {inc, out, pend, peng, gross, lain, wendy, kas};
+  return {inc, out, pend, peng, gross, lain, wendy, kas, laundry, ps, sp, rs};
 }
 const rpDark = () => { try { const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g); if (c && c.length >= 3) return (.299 * c[0] + .587 * c[1] + .114 * c[2]) < 128; } catch (e) {} return matchMedia('(prefers-color-scheme:dark)').matches; };
 async function rpImage(y, m) {
@@ -6279,6 +6323,11 @@ const report = {
       </div>
     </section>
 
+    <section class="panel" id="ps-sp">
+      <div class="panel-h"><h2>Pembagian Profit</h2><button type="button" class="btn sm" id="ps-ed" hidden>Ubah</button></div>
+      <div class="panel-b" id="ps-b"></div>
+    </section>
+
     <div class="acc" id="rt-acc">
       <button type="button" class="acc-h" id="rt-fold" aria-expanded="false"><span>Tren Tahunan</span><span class="acc-m"><span class="rt-yr" id="rs-yr" role="button" tabindex="0" aria-label="Pilih tahun"></span></span>${ic('chevron', 'acc-ch')}</button>
       <div class="acc-w"><div class="acc-b"><div class="acc-in">
@@ -6298,6 +6347,7 @@ const report = {
       <div class="panel-b"><div class="rp-x">
         ${segEl('rr-jenis', [{v: 'Pemasukan', l: 'Pemasukan', i: 'down'}, {v: 'Pengeluaran', l: 'Pengeluaran', i: 'up'}])}
         <div class="rp-row"><div class="inp"><select id="rr-kat" aria-label="Kategori"></select></div>${moneyEl('rr-nom')}</div>
+        ${olMulti() ? `<div id="rr-olw" hidden>${segEl('rr-ol', olAll().filter(o => o.active !== false).map(o => ({v: o.code, l: o.name, i: 'store'})))}</div>` : ''}
         <div class="rp-row dtl">${datePillsHtml('rr-tgl', 'rr-dc')}<button type="button" class="tlb" id="rr-tl" aria-pressed="false" aria-label="Tandai TL">TL</button></div>
         <div class="rp-act"><button type="button" class="btn dan" id="rr-del" aria-label="Hapus" hidden>${ic('trash')}</button><button type="button" class="btn" id="rr-cancel" hidden>Batal</button><button type="button" class="btn pri" id="rr-add">${ic('plus')}<span>Tambah</span></button></div>
       </div></div>
@@ -6309,8 +6359,16 @@ const report = {
         <div class="rtabw"><table class="rtab"><tbody id="rr-tb"></tbody></table></div>
         <div class="hint">Ketuk baris untuk mengubah atau menghapus.</div>
       </div>
+    </section>
+
+    <section class="panel" id="ro-sp" hidden>
+      <div class="panel-h"><h2>Per outlet</h2><span class="count" id="ro-m"></span></div>
+      <div class="panel-b"><div class="rtabw"><table class="rtab"><tbody id="ro-tb"></tbody></table></div></div>
     </section></div>`;
     $('rk-tgl').value = $('rr-tgl').value = today(); segSet('rr-jenis', 'Pengeluaran');
+    const olDef = () => olPick(olAll().filter(o => o.active !== false).map(o => o.code));
+    const olOn = () => !!$('rr-olw') && (jenis() === 'Pengeluaran' || kv('rr-kat') === 'Laundry'); // Laundry income and every expense carry an outlet
+    if ($('rr-olw')) segSet('rr-ol', olDef());
     const syncRepDate = bindDatePills($('rr-tgl'), $('rr-dc'));
     $('rr-tgl').addEventListener('input', syncRepDate);
     syncRepDate();
@@ -6350,13 +6408,14 @@ const report = {
       $('rr-kat').innerHTML = '<option value="">Kategori</option>' + rpSort(base).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
       $('rr-kat').value = keep && base.includes(keep) ? keep : ''; lock();
     }
-    function lock() { const L = lockTL(kv('rr-kat')); $('rr-tl').disabled = L; $('rr-tl').setAttribute('aria-pressed', L || tlOn); }
+    function lock() { if ($('rr-olw')) $('rr-olw').hidden = !olOn(); const L = lockTL(kv('rr-kat')); $('rr-tl').disabled = L; $('rr-tl').setAttribute('aria-pressed', L || tlOn); }
     $('rr-tl').onclick = () => { tlOn = !tlOn; lock(); };
     $('rr-kat').addEventListener('change', lock);
     $('rr-jenis').addEventListener('segchange', () => cats(''));
     function setEdit(r) {
       edit = r ? r.id : null;
       $('rr-add').querySelector('span').textContent = r ? 'Simpan' : 'Tambah'; $('rr-cancel').hidden = $('rr-del').hidden = !r; $('rr-ft').textContent = r ? 'Ubah data' : 'Catat';
+      if ($('rr-olw')) segSet('rr-ol', r ? olOf(r) : olDef());
       if (r) { $('rr-tgl').value = r.tanggal; syncRepDate(); segSet('rr-jenis', r.jenis); tlOn = isTL(r); cats(r.kategori); setM($('rr-nom'), r.nominal); $('rr-sp').scrollIntoView({block: 'start', behavior: 'smooth'}); }
       else { $('rr-nom').value = ''; tlOn = false; cats(''); }
       if (active()) renderRep();
@@ -6372,7 +6431,7 @@ const report = {
         const tot = sum(j === 'Pengeluaran' ? l.filter(r => r.kategori !== 'Deposit Daus') : l, 'nominal');
         return l.length ? `<tr class="g ${c}"><td colspan="2">${j}</td><td class="n">${num(tot)}</td></tr>` + l.map(r => r.v
           ? `<tr class="v"><td class="d">${r.src}</td><td class="k">${esc(r.kategori)}${RP_TL_ALWAYS.includes(r.kategori) ? '<span class="tlp">TL</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`
-          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isTL(r) ? '<span class="tlp">TL</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
+          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMulti() && (r.jenis === 'Pengeluaran' || r.kategori === 'Laundry') ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
       };
       $('rr-tb').innerHTML = grp('Pemasukan', 'in') + grp('Pengeluaran', 'out') || `<tr><td colspan="3"><div class="empty" style="padding:12px">${ic('inbox')}<div>Belum ada data bulan ini.</div></div></td></tr>`;
       $('rr-cnt').textContent = (rs.filter(r => !rpIsAuto(r)).length + vr.length) + ' data';
@@ -6389,6 +6448,7 @@ const report = {
         <div class="btile card"><small>${ic('down')}Pendapatan</small><strong>${rp(R.pend)}</strong>${dl(R.pend, PV.pend, true)}</div>
         <div class="btile card"><small>${ic('up')}Pengeluaran</small><strong>${rp(R.peng)}</strong>${dl(R.peng, PV.peng, false)}</div>`;
       $('rr-exp').onclick = doExport;
+      renderPs(R); renderOl(R);
       renderKas();
       renderChart();
     }
@@ -6397,7 +6457,7 @@ const report = {
       if (!t) return bad($('rr-tgl'), 'Tanggal wajib diisi');
       if (!k) return bad($('rr-kat'), 'Pilih kategori');
       if (n <= 0) return bad($('rr-nom'), 'Nominal wajib diisi');
-      const old = edit && S.Report.find(r => r.id === edit), row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || lockTL(k) ? 1 : 0});
+      const old = edit && S.Report.find(r => r.id === edit), row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || lockTL(k) ? 1 : 0, outlet: olOn() ? segGet('rr-ol') || olFirst() : ''});
       ry = +t.slice(0, 4); rm = +t.slice(5, 7); inspM = rm; picked = true;
       if (old) soft('Report', 'update', row, 'Tersimpan', () => soft('Report', 'update', old, 'Dibatalkan'));
       else soft('Report', 'add', row, k + ' ' + rp(n), () => soft('Report', 'delete', row, 'Dibatalkan'));
@@ -6503,6 +6563,68 @@ const report = {
       ch.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse' && e.buttons) pick(e); });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ch.addEventListener(t, () => { down = false; }));
     }
+
+    const pcTxt = n => String(Math.round((+n || 0) * 100) / 100).replace('.', ',');
+    const pct = t => { const n = parseFloat(String(t).replace(',', '.')); return isFinite(n) ? n : NaN; };
+    function renderPs(R) {
+      const v = R.ps, sp = R.sp, w = (v.pihak[v.penerima] || {}).nama || '';
+      $('ps-ed').hidden = OX().role !== 'admin';
+      $('ps-b').innerHTML = `<div class="rtabw"><table class="rtab"><tbody>
+        <tr><td class="k">Gross profit</td><td class="n">${sg2(R.gross)}</td></tr>
+        <tr><td class="k">Bonus ${esc(w)} ${pcTxt(v.bonus)}% dari Laundry ${rp(R.laundry)}</td><td class="n">${sg2(-sp.bonus)}</td></tr>
+        <tr class="g"><td>Dibagi ${v.pihak.length} pihak</td><td class="n">${sg2(Math.round(sp.pool))}</td></tr>
+        ${v.pihak.map((p, i) => `<tr><td class="k">${esc(p.nama)}<span class="tlp">${pcTxt(p.persen)}%</span></td><td class="n">${sg2(sp.sh[i])}</td></tr>`).join('')}
+        <tr class="g in"><td>Pembagian ${esc(w)}</td><td class="n">${sg2(sp.wendy)}</td></tr>
+      </tbody></table></div>
+      <div class="hint">Bonus ${rp(sp.bonus)}, gaji ${rp(v.gaji)} dan bagian ${rp(sp.sh[v.penerima] || 0)}. ${v.mulai ? 'Berlaku sejak ' + MONTHS[+v.mulai.slice(5, 7) - 1] + ' ' + v.mulai.slice(0, 4) : 'Angka awal, belum pernah diubah'}.</div>`;
+    }
+    function renderOl(R) {
+      $('ro-sp').hidden = !olMulti(); if (!olMulti()) return;
+      $('ro-m').textContent = MONTHS[rm - 1].slice(0, 3) + ' ' + ry;
+      const subs = rows => { const by = {}; rows.forEach(r => { const c = olOf(r); by[c] = (by[c] || 0) + (+r.nominal || 0); }); const cs = rpOls(rows).filter(c => by[c]);
+        return cs.map((c, i) => `<tr class="s${i === cs.length - 1 ? ' e' : ''}"><td class="k">${esc(olName(c))}</td><td class="n">${num(by[c])}</td></tr>`).join(''); };
+      const cat = (k, v, rows) => { const sb = rows ? subs(rows) : ''; return `<tr class="${sb ? 'c' : ''}"><td class="k">${esc(k)}${rows ? '' : '<span class="tlp olp">Semua outlet</span>'}</td><td class="n">${num(v)}</td></tr>` + sb; };
+      $('ro-tb').innerHTML = `<tr class="g in"><td>Pemasukan</td><td class="n"></td></tr>` + cat('Laundry', R.laundry, R.rs.filter(isLaundry))
+        + `<tr class="g out"><td>Pengeluaran</td><td class="n">${num(R.peng)}</td></tr>`
+        + (R.out.length ? R.out.map(([k, v]) => cat(k, v, k === 'Uwash' ? null : R.rs.filter(r => r.jenis === 'Pengeluaran' && r.kategori === k))).join('') : `<tr><td class="k" colspan="2">Belum ada pengeluaran.</td></tr>`);
+    }
+    function psEdit() {
+      const v = psFor(ry, rm), d = $('psd'), P = v.pihak.map(p => ({nama: String(p.nama || ''), persen: +p.persen || 0}));
+      $('psd-b').innerHTML = `${fld('Berlaku mulai', '<div class="inp"><input id="ps-mulai" type="month"></div>')}
+        <div class="rp-row">${fld('Bonus dari Laundry (%)', '<div class="inp"><input id="ps-bonus" inputmode="decimal"></div>')}${fld('Gaji', moneyEl('ps-gaji'))}</div>
+        <div class="fld"><label>Pihak dan bagian profit (%)</label><div class="psl" id="ps-l"></div><div class="psf"><button type="button" class="btn sm" id="ps-add">${ic('plus')}Tambah pihak</button><span id="ps-tot"></span></div></div>
+        <div class="rp-row">${fld('Penerima bonus dan gaji', '<div class="inp"><select id="ps-pen"></select></div>')}${fld('Pembagian Lain', '<div class="inp"><select id="ps-lain"></select></div>')}</div>
+        <p class="psd-e" id="psd-e" role="alert" hidden></p>`;
+      $('ps-mulai').value = ry + '-' + pad2(rm); $('ps-bonus').value = pcTxt(v.bonus); setM($('ps-gaji'), v.gaji);
+      const tot = () => P.reduce((t, p) => t + (+p.persen || 0), 0);
+      const opts = () => ['ps-pen', 'ps-lain'].forEach(id => { const sel = $(id), k = +sel.value || 0; sel.innerHTML = P.map((p, i) => `<option value="${i}">${esc(p.nama.trim() || 'Pihak ' + (i + 1))}</option>`).join(''); sel.value = String(k < P.length ? k : 0); });
+      const showTot = () => { const t = tot(), ok = Math.abs(t - 100) <= 0.1; $('ps-tot').textContent = 'Total ' + (ok ? '100' : pcTxt(t)) + '%'; $('ps-tot').className = ok ? 'ok' : 'bad'; }; // 3 x 33,33% counts as 100%
+      const drawP = () => { $('ps-l').innerHTML = P.map((p, i) => `<div class="psr"><div class="inp"><input data-i="${i}" data-k="nama" value="${esc(p.nama)}" placeholder="Nama" aria-label="Nama pihak ${i + 1}"></div><div class="inp"><input data-i="${i}" data-k="persen" inputmode="decimal" value="${pcTxt(p.persen)}" aria-label="Bagian pihak ${i + 1} dalam persen"></div><button type="button" class="icon-btn" data-rm="${i}" aria-label="Hapus pihak ${i + 1}"${P.length < 2 ? ' disabled' : ''}>${ic('trash')}</button></div>`).join(''); opts(); showTot(); };
+      drawP(); $('ps-pen').value = String(v.penerima < P.length ? v.penerima : 0); $('ps-lain').value = String(v.lain < P.length ? v.lain : 0);
+      $('ps-l').oninput = e => { const t = e.target, i = +t.dataset.i; if (!P[i]) return; if (t.dataset.k === 'nama') { P[i].nama = t.value; opts(); } else { P[i].persen = pct(t.value) || 0; showTot(); } };
+      $('ps-l').onclick = e => {
+        const b = e.target.closest('[data-rm]'); if (!b || P.length < 2) return;
+        const i = +b.dataset.rm, fix = x => String(x > i ? x - 1 : x === i ? 0 : x), pen = +$('ps-pen').value, la = +$('ps-lain').value;
+        P.splice(i, 1); drawP(); $('ps-pen').value = fix(pen); $('ps-lain').value = fix(la);
+      };
+      $('ps-add').onclick = () => { const pen = $('ps-pen').value, la = $('ps-lain').value; P.push({nama: '', persen: 0}); drawP(); $('ps-pen').value = pen; $('ps-lain').value = la; $('ps-l').querySelector(`[data-i="${P.length - 1}"]`).focus(); };
+      const no = (el, m) => { $('psd-e').textContent = m; $('psd-e').hidden = false; bad(el, m); };
+      $('psd-n').onclick = () => d.close();
+      $('psd-y').onclick = () => {
+        const mulai = $('ps-mulai').value, bonus = pct($('ps-bonus').value), k = P.findIndex(p => !p.nama.trim());
+        if (!/^\d{4}-\d{2}$/.test(mulai)) return no($('ps-mulai'), 'Pilih bulan mulai berlaku.');
+        if (!(bonus >= 0 && bonus <= 100)) return no($('ps-bonus'), 'Bonus harus 0 sampai 100%.');
+        if (k >= 0) return no($('ps-l').querySelector(`[data-i="${k}"][data-k="nama"]`), 'Nama pihak wajib diisi.');
+        if (Math.abs(tot() - 100) > 0.1) return no($('ps-l').querySelector('[data-k="persen"]'), 'Total bagian harus 100%, sekarang ' + pcTxt(tot()) + '%.');
+        const old = S.Profit.find(r => String(r.mulai).slice(0, 7) === mulai);
+        const row = normRow({id: old ? old.id : uid(), mulai, bonus, gaji: getM($('ps-gaji')), pihak: JSON.stringify(P.map(p => ({nama: p.nama.trim(), persen: p.persen}))), penerima: +$('ps-pen').value || 0, lain: +$('ps-lain').value || 0});
+        d.close();
+        if (old) soft('Profit', 'update', row, 'Pembagian Profit disimpan', () => soft('Profit', 'update', old, 'Dibatalkan'));
+        else soft('Profit', 'add', row, 'Pembagian Profit disimpan', () => soft('Profit', 'delete', row, 'Dibatalkan'));
+      };
+      d.showModal();
+    }
+    $('ps-ed').onclick = psEdit;
 
     let urls = [], blobs = [], fnames = [];
     const dlg = $('rpv');
