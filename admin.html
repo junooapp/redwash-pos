@@ -1669,10 +1669,33 @@ const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Terjadi k
 
 const methodsList = () => String((A.settings && A.settings.PayMethods) || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && m !== 'Hutang'); // Hutang moves no money
 /* Read-only calls are remembered for 45 s so going back to a page is instant. Any write clears everything. Click the open menu item to force a fresh load. */
-const RC = { map: new Map(), ttl: 45000, clear() { this.map.clear(); A.cust.list = null; A.customers = null; } };
-const READS = { dashboard: 1, report: 1, customerList: 1, customer: 1, customers: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
+const RC = { map: new Map(), ttl: 45000, busy: new Set(), clear() { this.map.clear(); A.cust.list = null; A.customers = null; rcStore(); } };
+/* Instant screens: answers are kept on this device (wiped at sign-out). An older answer is shown at once while a fresh one loads;
+   if the fresh one differs, the page redraws in place (not while someone is typing or a dialog is open). */
+function rcStore() {
+  clearTimeout(rcStore.t);
+  rcStore.t = setTimeout(() => {
+    try {
+      const e = [...RC.map.entries()].filter(x => x[1].j.length < 200000).sort((a, b) => b[1].t - a[1].t).slice(0, 40);
+      localStorage.setItem('bo_rc', JSON.stringify({ u: localStorage.getItem('bo_user') || '', e: e }));
+    } catch (x) { try { localStorage.removeItem('bo_rc'); } catch (y) {} }
+  }, 400);
+}
+(function rcLoad() {
+  try {
+    const c = JSON.parse(localStorage.getItem('bo_rc') || 'null');
+    if (c && c.u === (localStorage.getItem('bo_user') || '')) c.e.forEach(x => { if (Date.now() - x[1].t < 86400000) RC.map.set(x[0], { t: 0, j: x[1].j }); }); // t 0: shown, then refreshed
+  } catch (e) {}
+})();
+function rcRedraw() {
+  const ae = document.activeElement;
+  if (!$('#overlay').hidden || (ae && $('#view').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+  show(A.tab, true);
+}
+const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, dashboard: 1, report: 1, customerList: 1, customer: 1, customers: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
 function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
+  if (method === 'bootstrap' || method === 'getOrder') return rpcRaw.apply(null, [method].concat(args)); // reads that are never kept: no need to wipe the kept answers
   if (!READS[method]) {
     RC.clear();
     const p = rpcRaw.apply(null, [method].concat(args));
@@ -1681,7 +1704,14 @@ function rpc(method) {
   }
   const key = curOutlet() + '|' + method + '|' + JSON.stringify(args), hit = RC.map.get(key);
   if (hit && Date.now() - hit.t < RC.ttl) return Promise.resolve(JSON.parse(hit.j));
-  return rpcRaw.apply(null, [method].concat(args)).then(function (d) { RC.map.set(key, { t: Date.now(), j: JSON.stringify(d) }); return d; });
+  const fresh = () => rpcRaw.apply(null, [method].concat(args)).then(function (d) { RC.map.set(key, { t: Date.now(), j: JSON.stringify(d) }); rcStore(); return d; });
+  if (!hit) return fresh();
+  if (!RC.busy.has(key)) { // older answer: show it now, refresh behind it
+    RC.busy.add(key);
+    const tab = A.tab;
+    fresh().then(d => { if (JSON.stringify(d) !== hit.j && A.tab === tab) rcRedraw(); }, () => {}).finally(() => RC.busy.delete(key));
+  }
+  return Promise.resolve(JSON.parse(hit.j));
 }
 function rpcRaw(method) {
   const args = Array.prototype.slice.call(arguments, 1);
@@ -1742,7 +1772,8 @@ $('#pinOk').addEventListener('click', async () => {
   const btn = $('#pinOk'); btn.disabled = true; $('#pinErr').textContent = '';
   try {
     const r = await rpcRaw('adminLogin', u, p);
-    A.pin = r.token; ssSet('apin')(A.pin); $('#pinInput').value = '';
+    A.pin = r.token; ssSet('apin')(A.pin); $('#pinInput').value = ''; A.bootPre = r.boot || null;
+    if (u.toLowerCase() !== (localStorage.getItem('bo_user') || '').toLowerCase()) { RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} } // another person: never show the last one's pages
     try { localStorage.setItem('bo_user', u); } catch (e) {}
     boot();
   } catch (e) { fail(e); }
@@ -1760,7 +1791,7 @@ $('#pwToggle').addEventListener('click', () => {
 });
 $('#loBtn').addEventListener('click', async () => {
   if (!await askConfirm('Keluar?', '', 'Keluar')) return;
-  A.pin = ''; ssSet('apin')(''); RC.clear(); closeModal(); document.body.classList.remove('sb-open');
+  A.pin = ''; ssSet('apin')(''); RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} closeModal(); document.body.classList.remove('sb-open');
   A.tab = 'overview'; A.customers = null; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
   $('#view').innerHTML = ''; $('#alertWrap').hidden = true;
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
@@ -1772,7 +1803,7 @@ $('#pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pin
 /* ---------- boot / nav ---------- */
 async function boot() {
   try {
-    const d = await rpc('bootstrap');
+    const d = A.bootPre || await rpc('bootstrap'); A.bootPre = null;
     A.role = d.role || 'admin'; A.legacyAuth = !!d.legacyAuth; A.hasDailyTrigger = !!d.hasDailyTrigger;
     A.outlets = d.outlets || []; A.myOutlets = d.myOutlets || []; A.outletLock = d.outletLock || ''; paintOlSel();
     $$('#nav button[data-v="audit"]').forEach(b => b.classList.toggle('mgr-off', isMgr()));
@@ -1785,7 +1816,7 @@ async function boot() {
     show(A.tab);
   } catch (e) { fail(e); }
 }
-function show(v) {
+function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no page-open animation
   if (v === 'reports') { v = 'overview'; A.goRep = true; } // Laporan merged into Ringkasan
   A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
@@ -1793,7 +1824,7 @@ function show(v) {
   $('#view').onclick = null; $('#view').onchange = null;
   if (SUBSET[v]) SUB_OPEN.add(v);
   document.body.classList.toggle('ops-on', v === 'ops');
-  window.scrollTo(0, 0); fn(); syncSub(); checkAlerts();
+  if (!quiet) window.scrollTo(0, 0); fn(); syncSub(); if (quiet) return; checkAlerts();
   { const vw = $('#view'); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
 }
 /* Money figures count up from zero when they first appear (skipped with reduced motion; stops if the figure is redrawn). */
