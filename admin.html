@@ -3917,6 +3917,8 @@ function editUser(v) {
       <div class="hint" id="uOlHint"></div></div>`; })() : ''}
     <label class="field"><span>${v ? 'PIN baru' : 'PIN'}</span><input id="uPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="${v ? 'Kosongkan untuk tetap memakai PIN sekarang' : '4–8 digit'}">
       <div class="hint">${v ? 'Isi hanya jika ingin mengganti PIN.' : 'PIN disimpan terenkripsi dan tidak bisa dilihat lagi.'}</div></label>
+    ${v ? `<div class="field"><span>Sesi login</span><div><button class="btn sm" id="uOut" type="button">Keluarkan dari semua perangkat</button></div>
+      <div class="hint">Mengakhiri login ${esc(v.name)} di semua HP dan komputer, di POS dan Back Office. PIN tidak berubah, jadi ia bisa masuk lagi.</div></div>` : ''}
     <div class="acts"><button class="btn" id="uCancel" type="button">Batal</button><button class="btn primary" id="uSave" type="button">${v ? 'Simpan' : 'Tambah pengguna'}</button></div>`);
   const setRole = r => {
     role = r;
@@ -3932,6 +3934,11 @@ function editUser(v) {
   setRole(role);
   $('#uRoleSeg', m).onclick = e => { const b = e.target.closest('button'); if (b) setRole(b.dataset.r); };
   $('#uCancel', m).onclick = closeModal;
+  if ($('#uOut', m)) $('#uOut', m).onclick = async ev => {
+    if (!await askConfirm('Keluarkan ' + v.name + '?', 'Semua login ' + v.name + ' di POS dan Back Office langsung berakhir. Pesanan yang sedang dibuat di HP-nya perlu login ulang sebelum disimpan.', 'Keluarkan', true)) return;
+    const b = ev.target; b.disabled = true;
+    try { await rpc('logoutUser', v.username); toast(v.name + ' dikeluarkan dari semua perangkat'); } catch (e) { fail(e); } finally { b.disabled = false; }
+  };
   setTimeout(() => $(v ? '#uName' : '#uUser', m).focus(), 50);
   $('#uSave', m).onclick = async ev => {
     const username = $('#uUser', m).value.trim(), pin = $('#uPin', m).value.trim();
