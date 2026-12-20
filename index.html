@@ -2547,7 +2547,7 @@ $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTime
 $('#q').addEventListener('keydown', e => { // Enter on a full order number (typed or scanned) opens that order
   if (e.key !== 'Enter') return;
   const v = orderFromCode(e.target.value);
-  if (/^([A-Z0-9]{2,4}-)?\d{6}-\d{3,}$/i.test(v) && !/^OFF-/i.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v.toUpperCase()); }
+  if (/^([A-Z0-9]{2,4}-)?\d{6}-(\d{3,}|[A-Z0-9]{4})$/i.test(v) && !/^OFF-/i.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v.toUpperCase()); }
 });
 function syncDate() { // show the chosen date as text (or compact "Tanggal") and the clear button
   const v = $('#fDate').value;
