@@ -656,9 +656,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .pcard{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-3)}
 .pcard>.lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:var(--s-2)}
 .pcard input{width:100%;background:var(--card);color:var(--ink);margin-bottom:var(--s-2)}
-.pm4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2)}
+.pm4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--s-2)} /* 1fr rows: every button as tall as the tallest */
 .pm4 .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);min-height:54px;padding:var(--s-1);border-radius:var(--r-sm);font-size:11.5px;font-weight:700;line-height:1.15;text-align:center;min-width:0;background:var(--card);color:var(--ink)}
-.pm4 .chip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm4 .chip span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* long labels wrap to 2 lines */
 .pm4 .chip svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pm4 .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .tuq{display:flex;flex-wrap:wrap;gap:var(--s-2)}
