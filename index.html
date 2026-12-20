@@ -730,6 +730,7 @@ a.srow,button.srow{cursor:pointer}
 #overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
 /* Secondary overlays: Customer Picker & Confirm */
+html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a picker or confirm box stays still */
 #pickOv,#cfOv{
   position:fixed;inset:0;z-index:75;height:100vh;height:100dvh;
   background:var(--scrim);

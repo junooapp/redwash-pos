@@ -669,6 +669,8 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   display:flex;align-items:center;justify-content:center;padding:var(--s-4);
 }
 #pickOv{z-index:70}#cfOv{z-index:85}
+html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a dialog stays still */
+.modal,#pickOv .pklist,#cfOv .cbox{overscroll-behavior:contain}
 #overlay[hidden]{display:none}
 #overlay{animation:fadeIn var(--dur-short) var(--ease)} /* forms are centred dialogs on every screen */
 .modal,#pickOv .pbox{
