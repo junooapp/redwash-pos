@@ -634,6 +634,11 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .msbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mspanel{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-2);margin-top:var(--s-2);max-height:240px;overflow:auto}
 .mspanel[hidden]{display:none}
+/* customer lists in Ubah layanan and promo forms: even 8px steps inside, a field's gap after */
+#pCustBox,#fCustBox{margin:var(--s-2) 0 var(--s-3)}
+#pCustBox .chips,#fCustBox .chips{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-2);margin-bottom:var(--s-2)}
+#pCustQ,#fCustQ{width:100%;margin:0 0 var(--s-2)}
+#pCustList,#fCustList{margin-top:0;padding:var(--s-3)}
 .mspanel input[type=search]{width:100%;background:var(--card);color:var(--ink);margin-bottom:var(--s-2)}
 .mrow{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2);border-radius:var(--r-sm);cursor:pointer}
 .mrow[hidden],.mgrp[hidden]{display:none}
@@ -2748,8 +2753,8 @@ function editService(v) {
       <div class="hint" id="fWhoHint"></div></div>
     <div id="fCustBox" hidden>
       <div class="chips" id="fCustSel"></div>
-      <input type="search" id="fCustQ" placeholder="Cari nama atau nomor HP pelanggan">
-      <div class="mspanel" id="fCustList" style="margin-top:6px"></div>
+      <input type="search" id="fCustQ" data-sbox="1" placeholder="Cari nama atau nomor HP pelanggan">
+      <div class="mspanel" id="fCustList"></div>
     </div>
     <div class="swrow"><div><b>Tampil di POS</b><small>Jika mati, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
       <label class="sw"><input id="fActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
@@ -2942,8 +2947,8 @@ function editPromo(v) {
     </div>
     <div id="pCustBox" hidden>
       <div class="chips" id="pCustSel"></div>
-      <input type="search" id="pCustQ" placeholder="Cari nama atau nomor HP pelanggan">
-      <div class="mspanel" id="pCustList" style="margin-top:6px"></div>
+      <input type="search" id="pCustQ" data-sbox="1" placeholder="Cari nama atau nomor HP pelanggan">
+      <div class="mspanel" id="pCustList"></div>
       <div class="hint">Pelanggan disimpan di POS. Kasir harus memilih pelanggan dari daftar agar promo ini berlaku.</div>
     </div>
     <div id="pCodeBox" hidden><label class="field"><span>Kode kupon</span><input id="pCode" value="${esc(v ? v.code : '')}" maxlength="20" placeholder="mis. HEMAT20" autocapitalize="characters" autocomplete="off"></label>
