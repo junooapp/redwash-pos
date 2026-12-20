@@ -1674,7 +1674,13 @@ const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Terjadi k
 
 const methodsList = () => String((A.settings && A.settings.PayMethods) || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && m !== 'Hutang'); // Hutang moves no money
 /* Read-only calls are remembered for 45 s so going back to a page is instant. Any write clears everything. Click the open menu item to force a fresh load. */
-const RC = { map: new Map(), ttl: 45000, busy: new Set(), clear() { this.map.clear(); A.cust.list = null; A.customers = null; rcStore(); } };
+// keepCus: a save that cannot change customers keeps the kept customer list (the promo form's picker)
+const RC = { map: new Map(), ttl: 45000, busy: new Set(), clear(keepCus) {
+  if (keepCus) [...this.map.keys()].forEach(k => { if (k.split('|')[1] !== 'customers') this.map.delete(k); });
+  else { this.map.clear(); A.customers = null; }
+  A.cust.list = null; rcStore(); } };
+const KEEP_CUS = { savePromo: 1, deletePromo: 1, saveService: 1, deleteService: 1, saveSettings: 1, saveUser: 1, deleteUser: 1, logoutUser: 1,
+  saveOutlet: 1, setOutletActive: 1, deleteOutlet: 1 }; // known not to touch customers; any other save wipes everything
 /* Instant screens: answers are kept on this device (wiped at sign-out). An older answer is shown at once while a fresh one loads;
    if the fresh one differs, the page redraws in place (not while someone is typing or a dialog is open). */
 function rcStore() {
@@ -1702,9 +1708,10 @@ function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (method === 'bootstrap' || method === 'getOrder') return rpcRaw.apply(null, [method].concat(args)); // reads that are never kept: no need to wipe the kept answers
   if (!READS[method]) {
-    RC.clear();
+    const keep = !!KEEP_CUS[method];
+    RC.clear(keep);
     const p = rpcRaw.apply(null, [method].concat(args));
-    p.then(function () { RC.clear(); }, function () { RC.clear(); });
+    p.then(function () { RC.clear(keep); }, function () { RC.clear(keep); });
     return p;
   }
   const key = curOutlet() + '|' + method + '|' + JSON.stringify(args), hit = RC.map.get(key);
@@ -2984,10 +2991,8 @@ function editPromo(v) {
     paintMet();
   };
   paintMet();
-  const loadCus = async () => {
-    if (A.customers) return;
-    try { A.customers = await rpc('customers'); } catch (e) { A.customers = []; fail(e); }
-  };
+  let cusP = null; // once per form: the kept list answers at once, a stale one is refreshed behind it
+  const loadCus = () => cusP || (cusP = rpc('customers').then(d => { A.customers = d; }, e => { A.customers = A.customers || []; fail(e); }));
   const paintCus = () => {
     const all = A.customers || [], byId = {}; all.forEach(c => { byId[c.id] = c; });
     $('#pCustSel', m).innerHTML = cus.size ? Array.from(cus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(byId[id] ? byId[id].name : 'Pelanggan')} &times;</button>`).join('')
@@ -3010,6 +3015,7 @@ function editPromo(v) {
   $('#pCustList', m).onchange = e => { const c = e.target; if (c.type !== 'checkbox') return; c.checked ? cus.add(c.value) : cus.delete(c.value); paintCus(); };
   $('#pCustSel', m).onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { cus.delete(b.dataset.rm); paintCus(); } };
   paintWho();
+  loadCus().then(() => { if (who === 'some' && m.isConnected) paintCus(); }); // start now, not when Pelanggan tertentu is tapped
 
   if ($('#pOls', m)) { // outlets: multi-select like "Berlaku di hari"; none ticked = every outlet
     const olPaint = () => {
