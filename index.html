@@ -464,6 +464,12 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .sbox.open .sbox-clr{display:grid}
 .sbox-clr:hover{background:var(--fill);color:var(--ink)}
 .pbox .sbox,#sheet .sbox{margin-top:var(--s-2);margin-bottom:var(--s-2)}
+/* Baru: the service search is always open, full width */
+.sbox.svc-q{display:flex;width:100%;height:42px;flex:none;margin-bottom:var(--s-3);border-color:var(--line)}
+.sbox.svc-q:focus-within{border-color:var(--acc)}
+.sbox.svc-q .sbox-btn{color:var(--muted);cursor:default}
+.sbox.svc-q .sbox-clr[hidden]{display:none}
+.sbox.svc-q input::-webkit-search-cancel-button{display:none}
 .pbox .sbox.open,#sheet .sbox.open{width:100%;flex:1 1 100%}
 
 /* Compact Orders Controls Bar */
@@ -949,6 +955,7 @@ a.srow,button.srow{cursor:pointer}
 
     <!-- NEW ORDER -->
     <section class="tab active" id="tab-new">
+      <div class="sbox open svc-q"><span class="sbox-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><input id="svcQ" data-sbox="1" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cari layanan" aria-label="Cari layanan"><button type="button" class="sbox-clr" id="svcQx" aria-label="Hapus pencarian" hidden>&times;</button></div>
       <div id="svcGroups" aria-busy="true"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
     </section>
 
@@ -1725,7 +1732,9 @@ function promoPills(svc) { // first promo (name + offer) plus a "+N" pill when t
 
 /* ======================= NEW ORDER ======================= */
 function byName(a, b) { return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base', numeric: true }); }
+const svcNorm = t => String(t || '').toLowerCase().replace(/\s+/g, ''); // capitals and spaces do not matter
 function renderServices() {
+  const q = svcNorm($('#svcQ') && $('#svcQ').value), hit = s => !q || svcNorm(s.name).includes(q);
   const act = S.services.filter(s => s.active);
   // Card shows name + price (+ unit). Tap adds 1; tap again at 1 removes it; above 1 use the stepper.
   const TICK = '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>';
@@ -1743,13 +1752,18 @@ function renderServices() {
         <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="More">+</button></div></div>`;
   const addCard = '<button type="button" class="svc add" id="svcAdd"><b>Custom</b><small>+ Nama &amp; harga</small></button>';
   const html = ['Paket', 'Non-Paket'].map(k => {
-    const list = act.filter(s => s.category === k).sort(byName); // A-Z inside each group
-    const extra = k === 'Paket' ? S.cart.filter(c => c.custom).map(customCard).join('') + addCard : '';
+    const list = act.filter(s => s.category === k && hit(s)).sort(byName); // A-Z inside each group; the search hides the rest (the cart keeps them)
+    const extra = k === 'Paket' ? S.cart.filter(c => c.custom && hit(c)).map(customCard).join('') + addCard : '';
     return (list.length || extra) ? `<span class="lbl">${k}<span>${list.length} layanan</span></span><div class="grid">${list.map(card).join('')}${extra}</div>` : '';
   }).join('');
+  const none = q && act.length && !act.some(hit) ? `<div class="card"><div class="empty">Tidak ada layanan untuk '${esc($('#svcQ').value.trim())}'</div></div>` : '';
   $('#svcGroups').removeAttribute('aria-busy');
-  $('#svcGroups').innerHTML = html || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back office.</div></div>';
+  $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back office.</div></div>';
 }
+$('#svcQ').addEventListener('input', () => { $('#svcQx').hidden = !$('#svcQ').value; renderServices(); });
+$('#svcQ').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur(); });
+$('#svcQx').addEventListener('mousedown', e => e.preventDefault());
+$('#svcQx').addEventListener('click', () => { $('#svcQ').value = ''; $('#svcQx').hidden = true; renderServices(); });
 $('#svcGroups').addEventListener('click', e => {
   const st = e.target.closest('[data-tinc],[data-tdec]');
   if (st) {
@@ -1866,6 +1880,7 @@ function openCart() { if (S.cart.length) startPay(); }
 
 function clearForm() {
   S.cart = []; S.customerId = ''; resetDisc();
+  $('#svcQ').value = ''; $('#svcQx').hidden = true; // the next order starts with the full list
   renderServices(); renderCart();
 }
 
