@@ -665,13 +665,6 @@ a.srow,button.srow{cursor:pointer}
   padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease);
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
-.grab{display:none}
-@media (max-width:640px){
-  #overlay{align-items:flex-end;padding:0}
-  #sheet{max-width:none;max-height:90dvh;border-radius:var(--r-xl) var(--r-xl) 0 0;border-width:1px 0 0;
-    padding:var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));animation:up 260ms var(--ease)}
-  .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:0 auto var(--s-3)}
-}
 #sheet h3{margin:0 0 var(--s-1);font:800 19px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 .big{font:800 32px/1.1 var(--font-display);letter-spacing:-0.03em;margin:var(--s-1) 0 var(--s-3);color:var(--acc)}
 .pcard{background:none;color:var(--ink);border:0;border-radius:0;padding:0;margin:var(--s-3) 0}
@@ -734,7 +727,7 @@ a.srow,button.srow{cursor:pointer}
 .item-row{margin-top:var(--s-2)}
 .sub{margin-left:auto;font-weight:700;font-size:14.5px}
 #sheetBody .cart-sub{margin:0 0 var(--s-2)}
-#overlay.dlg .btnrow{position:sticky;bottom:calc((var(--s-4) + env(safe-area-inset-bottom)) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
+#overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
 /* Secondary overlays: Customer Picker & Confirm */
 #pickOv,#cfOv{
@@ -882,7 +875,6 @@ a.srow,button.srow{cursor:pointer}
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
-@keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes shimmer{to{background-position:-200% 0}}
 @keyframes scanPulse{0%,100%{opacity:1}50%{opacity:0.5}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
@@ -1019,7 +1011,7 @@ a.srow,button.srow{cursor:pointer}
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Pengaturan</button>
 </nav>
 
-<div id="overlay" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="overlay" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"><div id="sheetBody"></div></div></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="lock" hidden><form class="box" id="loginForm" novalidate>
   <div class="brand">
@@ -1752,7 +1744,7 @@ function renderServices() {
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(ci.serviceId)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="More">+</button></div></div>`;
   const addCard = '<button type="button" class="svc add" id="svcAdd"><b>Custom</b><small>+ Nama &amp; harga</small></button>';
-  const html = ['Paket', 'Non-Paket', 'Khusus pelanggan'].map(k => {
+  const html = ['Paket', 'Khusus pelanggan', 'Non-Paket'].map(k => {
     const inK = s => k === 'Khusus pelanggan' ? s.forWho === 'some' : s.forWho !== 'some' && s.category === k;
     const list = act.filter(s => inK(s) && hit(s)).sort(byName); // A-Z inside each group; the search hides the rest (the cart keeps them)
     const extra = k === 'Paket' ? S.cart.filter(c => c.custom && hit(c)).map(customCard).join('') + addCard : '';

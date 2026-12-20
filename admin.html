@@ -670,13 +670,13 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 }
 #pickOv{z-index:70}#cfOv{z-index:85}
 #overlay[hidden]{display:none}
-#overlay{justify-content:flex-end;align-items:stretch;padding:0;animation:fadeIn var(--dur-short) var(--ease)}
+#overlay{animation:fadeIn var(--dur-short) var(--ease)} /* forms are centred dialogs on every screen */
 .modal,#pickOv .pbox{
   background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
   padding:var(--s-6);animation:popIn var(--dur-short) var(--ease);
 }
-.modal{max-width:500px;max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;animation:slideIn 240ms var(--ease)}
+.modal{max-width:500px}
 .modal .acts{position:sticky;bottom:calc(var(--s-6) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-6) * -1) calc(var(--s-6) * -1);padding:var(--s-3) var(--s-6) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
 #pickOv .pbox{display:flex;flex-direction:column;padding:var(--s-4);max-height:82dvh}
 #pickOv .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
@@ -774,8 +774,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   #nav #sbToggle{display:none}
   #top .crumb{display:none}
   .kbtn{min-width:0;width:36px;padding:0;justify-content:center}.kbtn span,.kbtn kbd{display:none}
-  #overlay{align-items:flex-end}
-  .modal{height:auto;max-height:92dvh;max-width:none;border-radius:var(--r-xl) var(--r-xl) 0 0;border-width:1px 0 0;padding:var(--s-5) var(--s-4);animation:slideUp 260ms var(--ease)}
+  .modal{padding:var(--s-5) var(--s-4)}
   .modal .acts{bottom:calc(var(--s-4) * -1);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
   #toast{left:50%}
   .wrap{padding:var(--s-2) var(--s-3) calc(var(--s-10) + env(safe-area-inset-bottom))}
@@ -1156,8 +1155,6 @@ table.cx-o td.trunc{max-width:170px}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes popIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
 @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
-@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
