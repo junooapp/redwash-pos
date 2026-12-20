@@ -610,6 +610,8 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .pick .iq{width:76px;margin:0;text-align:center;padding:var(--s-2) var(--s-1);background:var(--card);color:var(--ink)}
 .pick .iq:disabled{opacity:0.5;background:var(--fill);color:var(--subtle);cursor:not-allowed}
 .chk{display:flex;gap:var(--s-2);align-items:center;padding:var(--s-1) 0;font-size:13.5px}
+.field .chk{min-height:44px;padding:0;font-size:14.5px;cursor:pointer} /* checkbox lists inside a form: a whole row is the tap target */
+.field .chk input[type=checkbox]{width:20px;height:20px;flex:none} /* .field input{width:100%} stretched these */
 .sums{display:flex;gap:var(--s-2) var(--s-5);flex-wrap:wrap;padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px}
 .sums b{font-weight:700}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);flex-wrap:wrap;padding:var(--s-3) var(--s-4);border-top:1px solid var(--line);color:var(--muted);font-size:13px}
