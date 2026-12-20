@@ -2672,7 +2672,8 @@ A.sv = { q: '', cat: '' };
 function svcRow(s) {
   const ps = A.promos.filter(p => liveToday(p) && promoHas(p, s.id) && !p.code && !(p.customerIds && p.customerIds.length));
   const inc = s.category === 'Paket' ? incl(s) : '';
-  return `<tr class="${s.active ? '' : 'off'}"><td><div class="pname">${esc(s.name)}</div>${s.category === 'Paket' ? `<div class="pincl">${inc ? 'Isi: ' + esc(inc) : 'Belum ada isi'}</div>` : ''}</td>
+  const forTxt = s.forWho === 'member' ? 'Khusus Member' : s.forWho === 'some' ? 'Khusus: ' + ((s.custList || []).map(c => c.name).join(', ') || 'pelanggan terhapus') : '';
+  return `<tr class="${s.active ? '' : 'off'}"><td><div class="pname">${esc(s.name)}</div>${s.category === 'Paket' ? `<div class="pincl">${inc ? 'Isi: ' + esc(inc) : 'Belum ada isi'}</div>` : ''}${forTxt ? `<div class="pincl">${esc(forTxt)}</div>` : ''}</td>
     <td class="num">${money(s.price)}${olPriceTxt(s)}</td>
     <td>${ps.map(p => `<span class="badge b-Live" title="${esc(p.name)}">${esc(offerTxt(p))}</span>`).join(' ') || '<span class="muted">–</span>'}</td>
     <td><label class="sw" title="${s.active ? 'Tampil di POS' : 'Disembunyikan di POS'}"><input type="checkbox" data-tg="${esc(s.id)}"${s.active ? ' checked' : ''}${A.role === 'supervisor' ? ' disabled' : ''}><span></span></label></td>
@@ -2743,9 +2744,44 @@ function editService(v) {
     <label class="field"><span>${olPriceUi() ? 'Harga normal' : 'Harga'}</span><input id="fPrice" type="number" inputmode="numeric" min="0" value="${v ? v.price : ''}" placeholder="0"></label>
     ${olPriceUi() ? `<div class="field"><span>Harga per outlet</span>${olList().map(o => `<div class="olpr"><span>${esc(o.name)}</span><input type="number" inputmode="numeric" min="0" data-op="${esc(o.code)}" aria-label="Harga di ${esc(o.name)}" value="${v && v.prices && v.prices[o.code] !== undefined ? v.prices[o.code] : ''}" placeholder="Harga normal"></div>`).join('')}
       <div class="hint">Kosongkan untuk memakai harga normal.</div></div>` : ''}
+    <div class="field"><span>Berlaku untuk customer</span>
+      <div class="seg full" id="fWho" style="margin-bottom:0"><button type="button" data-w="">Semua</button><button type="button" data-w="member">Member</button><button type="button" data-w="some">Pelanggan tertentu</button></div>
+      <div class="hint" id="fWhoHint"></div></div>
+    <div id="fCustBox" hidden>
+      <div class="chips" id="fCustSel"></div>
+      <input type="search" id="fCustQ" placeholder="Cari nama atau nomor HP pelanggan">
+      <div class="mspanel" id="fCustList" style="margin-top:6px"></div>
+    </div>
     <div class="swrow"><div><b>Tampil di POS</b><small>Jika mati, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
       <label class="sw"><input id="fActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="fCancel" type="button">Batal</button><button class="btn primary" id="fSave" type="button">Simpan</button></div>`);
+  // Berlaku untuk customer: same picker as the promo form
+  let fWho = (v && v.forWho) || '';
+  const fCus = new Set((v && v.custIds) || []), fNames = {};
+  ((v && v.custList) || []).forEach(c => { fNames[c.id] = c.name; });
+  let fCusP = null;
+  const fLoad = () => fCusP || (fCusP = rpc('customers').then(d => { A.customers = d; }, e => { A.customers = A.customers || []; fail(e); }));
+  const fPaint = () => {
+    const all = A.customers || [];
+    all.forEach(c => { fNames[c.id] = c.name; });
+    $('#fCustSel', m).innerHTML = fCus.size ? Array.from(fCus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(fNames[id] || 'Pelanggan')} &times;</button>`).join('')
+      : '<span class="muted small">Belum ada pelanggan dipilih.</span>';
+    const q = $('#fCustQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
+    const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && String(c.phone).indexOf(d) >= 0)).slice(0, 40);
+    $('#fCustList', m).innerHTML = rows.length ? rows.map(c => `<label class="mrow"><input type="checkbox" value="${esc(c.id)}"${fCus.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(c.category === 'Member' ? 'Member · ' : '')}${esc(c.phone || '')}</small></label>`).join('')
+      : `<div class="muted small" style="padding:8px">${A.customers ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
+  };
+  const fPaintWho = () => {
+    $$('#fWho button', m).forEach(b => b.classList.toggle('on', b.dataset.w === fWho));
+    $('#fCustBox', m).hidden = fWho !== 'some';
+    $('#fWhoHint', m).textContent = { '': 'Semua pelanggan bisa memesan layanan ini.', member: 'Hanya pelanggan Member. Kasir harus memilih pelanggan Member saat bayar.', some: 'Hanya pelanggan yang dipilih. Di POS layanan ini muncul di grup Khusus pelanggan.' }[fWho];
+    if (fWho === 'some') { fPaint(); fLoad().then(() => { if (m.isConnected) fPaint(); }); }
+  };
+  $('#fWho', m).onclick = e => { const b = e.target.closest('button'); if (b) { fWho = b.dataset.w; fPaintWho(); } };
+  $('#fCustQ', m).oninput = fPaint;
+  $('#fCustList', m).onchange = e => { const c = e.target; if (c.type !== 'checkbox') return; c.checked ? fCus.add(c.value) : fCus.delete(c.value); fPaint(); };
+  $('#fCustSel', m).onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { fCus.delete(b.dataset.rm); fPaint(); } };
+  fPaintWho();
   const qtyOf = id => Math.max(parseFloat(($('[data-iq="' + id + '"]', m) || {}).value) || 0, 0);
   const chosen = () => $$('[data-it]', m).filter(c => c.checked).map(c => ({ id: c.dataset.it, qty: qtyOf(c.dataset.it) }));
   let touched = !!(v && v.price > 0);
@@ -2770,16 +2806,18 @@ function editService(v) {
   $('#fItemsWrap', m).addEventListener('change', upd);
   $('#fItemsWrap', m).addEventListener('input', upd);
   setCat(cat);
-  if (A.role === 'supervisor') $$('#fName, #fPrice, #fActive, #fCatSeg button, #fItemsWrap input', m).forEach(x => { x.disabled = true; }); // supervisor: own outlet price only
+  if (A.role === 'supervisor') $$('#fName, #fPrice, #fActive, #fCatSeg button, #fItemsWrap input, #fWho button, #fCustBox input', m).forEach(x => { x.disabled = true; }); // supervisor: own outlet price only
   $('#fCancel', m).onclick = closeModal;
   $('#fSave', m).onclick = async ev => {
     const items = cat === 'Paket' ? chosen() : [];
     if (cat === 'Paket' && !items.length) return toast('Pilih minimal satu layanan Non-Paket', true);
     if (items.some(it => !(it.qty > 0))) return toast('Isi jumlah untuk tiap item yang dipilih', true);
+    if (fWho === 'some' && !fCus.size) return toast('Pilih minimal satu pelanggan', true);
     const b = ev.currentTarget; b.disabled = true;
     try {
       A.services = await rpc('saveService', { id: v ? v.id : '', name: $('#fName', m).value, category: cat, items: items,
-        price: Number($('#fPrice', m).value) || 0, active: $('#fActive', m).checked, prices: Object.fromEntries($$('[data-op]', m).map(i => [i.dataset.op, i.value.trim()])) });
+        price: Number($('#fPrice', m).value) || 0, active: $('#fActive', m).checked, prices: Object.fromEntries($$('[data-op]', m).map(i => [i.dataset.op, i.value.trim()])),
+        ...(A.role === 'supervisor' ? {} : { forWho: fWho, custIds: fWho === 'some' ? Array.from(fCus) : [] }) });
       closeModal(); toast('Layanan disimpan'); vServices();
     } catch (e) { fail(e); b.disabled = false; }
   };

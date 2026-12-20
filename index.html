@@ -350,6 +350,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 .svc small{color:var(--muted);font-size:12.5px;font-weight:500;display:block}
 .svc .pr{font:600 14.5px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
+.svc .for{color:var(--acc);font-size:12px;margin-top:2px;overflow-wrap:anywhere} /* customer-only service: who it is for */
 .svc .pr i{font-style:normal;font-weight:500;color:var(--muted)}
 .svc .tick{position:absolute;top:var(--s-3);right:var(--s-3);width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center}
 .svc .tick svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -1740,7 +1741,7 @@ function renderServices() {
   const TICK = '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>';
   const card = s => {
     const ci = S.cart.find(c => c.serviceId === s.id);
-    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${esc(s.name)}</b><small class="pr">${money(s.price)}</small>${promoPills(s)}` +
+    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${esc(s.name)}</b><small class="pr">${money(s.price)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoPills(s)}` +
       (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Less">\u2212</button>
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(s.id)}" aria-label="More">+</button></div>` : '') + `</div>`;
@@ -1751,8 +1752,9 @@ function renderServices() {
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(ci.serviceId)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="More">+</button></div></div>`;
   const addCard = '<button type="button" class="svc add" id="svcAdd"><b>Custom</b><small>+ Nama &amp; harga</small></button>';
-  const html = ['Paket', 'Non-Paket'].map(k => {
-    const list = act.filter(s => s.category === k && hit(s)).sort(byName); // A-Z inside each group; the search hides the rest (the cart keeps them)
+  const html = ['Paket', 'Non-Paket', 'Khusus pelanggan'].map(k => {
+    const inK = s => k === 'Khusus pelanggan' ? s.forWho === 'some' : s.forWho !== 'some' && s.category === k;
+    const list = act.filter(s => inK(s) && hit(s)).sort(byName); // A-Z inside each group; the search hides the rest (the cart keeps them)
     const extra = k === 'Paket' ? S.cart.filter(c => c.custom && hit(c)).map(customCard).join('') + addCard : '';
     return (list.length || extra) ? `<span class="lbl">${k}<span>${list.length} layanan</span></span><div class="grid">${list.map(card).join('')}${extra}</div>` : '';
   }).join('');
@@ -1782,14 +1784,27 @@ $('#svcGroups').addEventListener('click', e => {
     S.cart.splice(ix, 1); renderServices(); renderCart(); return;
   }
   const s = S.services.find(x => x.id === b.dataset.id); if (!s) return;
-  S.cart.push({ serviceId: s.id, name: s.name, unit: s.unit, price: s.price, qty: 1 });
-  renderServices(); renderCart();
-  { const nb = $$('.svc').find(x => x.dataset.id === s.id); if (nb) nb.classList.add('just'); } // bounce the tile just added
-  if (s.category === 'Non-Paket') { // per-kg item: type the weight right away
-    const q = $$('[data-tq]').find(i => i.dataset.tq === s.id);
-    if (q) { try { q.focus(); q.select(); } catch (x) {} }
+  const add = () => {
+    S.cart.push({ serviceId: s.id, name: s.name, unit: s.unit, price: s.price, qty: 1 });
+    renderServices(); renderCart();
+    { const nb = $$('.svc').find(x => x.dataset.id === s.id); if (nb) nb.classList.add('just'); } // bounce the tile just added
+    if (s.category === 'Non-Paket') { // per-kg item: type the weight right away
+      const q = $$('[data-tq]').find(i => i.dataset.tq === s.id);
+      if (q) { try { q.focus(); q.select(); } catch (x) {} }
+    }
+  };
+  if (s.forWho !== 'some') return add();
+  const list = s.custList || [];
+  if (S.forCust && forCustInCart()) { // the order already belongs to a customer
+    if (!s.custIds.includes(S.forCust.id)) return toast('Pesanan ini untuk ' + S.forCust.name + '. ' + s.name + ' khusus untuk pelanggan lain.', true);
+    return add();
   }
+  if (!list.length) return toast('Pelanggan untuk ' + s.name + ' tidak ditemukan. Periksa di Back office.', true);
+  if (list.length === 1) { S.forCust = list[0]; toast('Pelanggan: ' + list[0].name); return add(); }
+  openCustPicker('', c => { S.forCust = c; add(); }, list);
 });
+/* A customer-only service in the cart: its customer is filled in at payment. */
+const forCustInCart = () => S.cart.some(i => { const v = S.services.find(x => x.id === i.serviceId); return v && v.forWho === 'some'; });
 $('#svcGroups').addEventListener('keydown', e => { // Enter in a quantity box goes straight to payment
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.tq !== undefined) { e.preventDefault(); e.target.blur(); openCart(); }
 });
@@ -1879,7 +1894,7 @@ function updateTotal() {
 function openCart() { if (S.cart.length) startPay(); }
 
 function clearForm() {
-  S.cart = []; S.customerId = ''; resetDisc();
+  S.cart = []; S.customerId = ''; S.forCust = null; resetDisc();
   $('#svcQ').value = ''; $('#svcQx').hidden = true; // the next order starts with the full list
   renderServices(); renderCart();
 }
@@ -2110,12 +2125,17 @@ function openPaySheet(o) {
       clearTimeout(dTm); const d = e.target.value.replace(/\D/g, '');
       dTm = setTimeout(() => checkDebt(d.length >= 8 ? { phone: e.target.value } : null), 450);
     });
-    $('#pFind', body).addEventListener('click', () => openCustPicker($('#pName', body).value.trim(), c => {
+    const pick = c => {
       $('#pName', body).value = c.name; $('#pPhone', body).value = c.phone;
       S.customerId = c.id;
       applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null);
       checkDebt({ customerId: c.id, phone: c.phone });
-    }));
+    };
+    $('#pFind', body).addEventListener('click', () => openCustPicker($('#pName', body).value.trim(), pick));
+    if (o.preset) { // customer-only service: its customer is already known
+      const c0 = o.preset; pick(c0);
+      if (navigator.onLine) rpcQ('searchCustomers', c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && body.isConnected && S.customerId === c0.id) pick(f); }, () => {});
+    }
   }
   ['#pName', '#pPhone', '#payAmt'].forEach(id => { const el = $(id, body); if (el) el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#payOk', body).click(); } }); });
   if (o.customer) setTimeout(() => { const n = $('#pName', body); if (n && body.contains(n)) n.focus(); }, 80); // type the name right away
@@ -2139,7 +2159,7 @@ function openPaySheet(o) {
 }
 
 /* Customer picker: a dialog on top of the payment dialog. Searchable list with name, phone, Guest/Member and points. */
-function openCustPicker(q0, onPick) {
+function openCustPicker(q0, onPick, fixed) {
   const old = $('#pickOv'); if (old) old.remove();
   const ov = document.createElement('div'); ov.id = 'pickOv';
   ov.innerHTML = '<div class="pbox" role="dialog"><div class="between"><h3>Pilih pelanggan</h3><button class="x" id="pkX" type="button" aria-label="Tutup">&times;</button></div>' +
@@ -2158,6 +2178,7 @@ function openCustPicker(q0, onPick) {
   };
   const load = async q => {
     const my = ++seq;
+    if (fixed) { const l = q.toLowerCase(), d = q.replace(/\D/g, ''); rows = fixed.filter(c => !l || c.name.toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d))); return paint(); }
     try {
       const r = await rpcQ('searchCustomers', q.length >= 2 ? q : '');
       if (my !== seq) return;
@@ -2254,10 +2275,15 @@ function startPay() {
   if (!S.cart.length) return;
   resetPctx(); S.customerId = ''; const t0 = totals();
   openPaySheet({
-    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true,
+    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, preset: forCustInCart() ? S.forCust : null,
     onCancel: () => { resetPctx(); closeSheet(); },
     onSubmit: async (method, amount, change, cust) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
+      S.cart.forEach(i => { // customer-only services (the server checks again)
+        const v = S.services.find(x => x.id === i.serviceId); if (!v) return;
+        if (v.forWho === 'member' && PCTX.cat !== 'Member') throw new Error(v.name + ' khusus untuk Member. Pilih pelanggan Member dengan tombol cari.');
+        if (v.forWho === 'some' && !(cust && cust.id && v.custIds.includes(cust.id))) throw new Error(v.name + ' khusus untuk ' + (v.custList || []).map(c => c.name).join(', ') + '. Pilih pelanggannya dengan tombol cari.');
+      });
       const loads = 1 + Math.max(0, Math.min(19, parseInt(($('#ldN') || {}).value, 10) || 0)); // counter holds tags
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
