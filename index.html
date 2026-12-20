@@ -1935,16 +1935,18 @@ function openPaySheet(o) {
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
     </div>
-    ${o.cart ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah label</span><small id="ldHint"></small></div>
+    ${o.cart && tagMode() !== 'none' ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah label</span><small id="ldHint"></small></div>
       <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi label">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads() - 1}" maxlength="2" aria-label="Jumlah label"><button type="button" id="ldInc" aria-label="Tambah label">+</button></div></div>` : ''}
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
-  if (o.cart) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
-    const ln = $('#ldN', body); ldSet = v => { v = Math.max(0, Math.min(19, parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup 2 struk'; }; // counter shows tags = loads - 1
+  if (o.cart && $('#ldN', body)) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
+    const ln = $('#ldN', body), ldMax = () => maxTagsFor(S.cart.filter(c => Number(c.qty) > 0).length);
+    const atMax = () => { $('#ldHint', body).textContent = 'Maksimal ' + ldMax() + ' label (' + (tagMode() === 'one' ? '1 item 1 tag tas' : 'Daftar item di tag tas') + ')'; };
+    ldSet = v => { v = Math.max(0, Math.min(ldMax(), parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup 2 struk'; }; // counter shows tags = loads - 1
     $('#ldDec', body).onclick = () => { ldMan = true; ldSet(+ln.value - 1); };
-    $('#ldInc', body).onclick = () => { ldMan = true; ldSet(+ln.value + 1); };
+    $('#ldInc', body).onclick = () => { ldMan = true; if (+ln.value >= ldMax()) return atMax(); ldSet(+ln.value + 1); };
     ln.addEventListener('change', () => { ldMan = true; ldSet(ln.value); });
     ldSet(ln.value);
   }
@@ -2005,7 +2007,7 @@ function openPaySheet(o) {
   function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : 'Bayar ' + money(due); }
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
-    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); if (!ldMan) ldSet(autoLoads() - 1); };
+    const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); ldSet(ldMan && $('#ldN', body) ? $('#ldN', body).value : autoLoads() - 1); }; // an item removed lowers the limit
     const subs = () => cartCalc().forEach((c, k) => {
       const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
       const pn = $('[data-pn="' + k + '"]', items); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
@@ -2345,7 +2347,12 @@ function receiptHtml(o) {
   </div>`;
 }
 /* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
-const tagItems = o => defOn(S.settings.TagItemsOn) ? (o.items || []).filter(i => Number(i.qty) > 0) : []; // switch in Pengaturan
+/* Pengaturan, Isi item di tag tas: 'all' = every tag lists all items, 'one' = one item per tag (the last tag takes the rest),
+   'none' = no tags at all. Loads (the receipt is load 1) never outnumber the items. */
+const tagMode = () => /^(true|1|on|yes)$/i.test(String(S.settings.TagOneItemOn)) ? 'one' : defOn(S.settings.TagItemsOn) ? 'all' : 'none';
+const tagLines = o => (o.items || []).filter(i => Number(i.qty) > 0);
+const maxTagsFor = lines => tagMode() === 'none' ? 0 : Math.max(0, Math.min(19, lines - 1));
+const tagItems = (o, k, n) => { const it = tagLines(o), m = tagMode(); return m === 'all' ? it : m === 'none' ? [] : k < n ? it.slice(k - 1, k) : it.slice(k - 1); };
 function tagNameFs(t) {
   // Measured at the size it prints: system fonts get narrower as they grow, so one measurement at another size is off.
   const sp = document.createElement('span'), room = (paperMM() - 4) * 0.96;
@@ -2366,7 +2373,7 @@ function tagsHtml(o, n) {
   for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
     <div class="load">LOAD ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
-    ${tagItems(o).length ? '<hr>' + tagItems(o).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyTxt(i.qty))}</span></div>`).join('') : ''}
+    ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyTxt(i.qty))}</span></div>`).join('') : ''}
     ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
   return h;
 }
@@ -3500,7 +3507,7 @@ function logoBytes() {
   });
 }
 async function printOrder(o, loads) {
-  const n = Math.max(1, Math.min(20, loads || 1));
+  const n = Math.max(1, Math.min(20, loads || 1, maxTagsFor(tagLines(o).length) + 1)); // reprints follow today's tag setting
   if (PR.dev && await ensurePrinter()) {
     try {
       const te = new TextEncoder();
@@ -3531,7 +3538,7 @@ async function printOrder(o, loads) {
         parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n'),
           [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDTS(o.createdAt))));
-        const its = tagItems(o);
+        const its = tagItems(o, k, n);
         if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyTxt(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);

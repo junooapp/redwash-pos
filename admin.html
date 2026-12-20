@@ -1636,6 +1636,7 @@ const promoOn = () => defOn(A.settings && A.settings.PromoOn);
 const hutangOn = () => defOn(A.settings && A.settings.HutangOn);
 const peakGraphsOn = () => defOn(A.settings && A.settings.PeakGraphsOn);
 const featOn = k => defOn(A.settings && A.settings[k]); // OpsOn, ProfitOn, OlPriceOn, OlPromoOn, TagItemsOn
+const tagOneOn = () => /^(true|1|on|yes)$/i.test(String(A.settings && A.settings.TagOneItemOn)); // off unless switched on
 const olPriceUi = () => A.outlets.length > 1 && featOn('OlPriceOn');
 const olPromoUi = () => A.outlets.length > 1 && featOn('OlPromoOn');
 const compareOn = () => defOn(A.settings && A.settings.CompareOn);
@@ -4190,8 +4191,9 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
 ` : ''}
 
       <div class="card set-card b-full"><h3>Isi item di tag tas</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
-        <div class="hint">Jika mati, tag tas dicetak tanpa daftar item, hanya LOAD, nama, nomor pesanan dan tanggal.</div>
+        <div class="swrow" style="margin:0 0 8px"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') && !tagOneOn() ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
+        <div class="swrow" style="margin:0 0 8px"><div><b>1 item 1 tag tas</b><small id="sToTxt"></small></div><label class="sw"><input class="add-sw" id="sToOn" type="checkbox"${tagOneOn() ? ' checked' : ''} aria-label="1 item 1 tag tas"><span></span></label></div>
+        <div class="hint">Hanya satu yang bisa aktif. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama). Jika keduanya mati, tag tas tidak dicetak, hanya struk.</div>
       </div>
     </div>
 
@@ -4318,7 +4320,14 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
    ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Mati. Kartu Pembagian Profit disembunyikan.'],
    ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Mati. Semua outlet memakai harga normal.'],
    ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.'],
-   ['#sTiOn', 'Aktif. Tag tas mencetak daftar item.', 'Mati. Tag tas tanpa daftar item.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
+   ['#sTiOn', 'Aktif. Setiap tag tas mencetak semua item.', 'Mati.'],
+   ['#sToOn', 'Aktif. Satu item per tag tas, mulai item kedua. Tag terakhir memuat sisa item.', 'Mati.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
+  { // Isi item di tag tas: only one of the two switches at a time; the card looks off only when both are
+    const a = $('#sTiOn'), b = $('#sToOn');
+    const dim = () => { const c = a.closest('.set-card'); if (c) c.classList.toggle('is-off', !a.checked && !b.checked); };
+    [[a, b], [b, a]].forEach(([x, y]) => x.addEventListener('change', () => { if (x.checked && y.checked) { y.checked = false; y.dispatchEvent(new Event('change')); } dim(); }));
+    dim();
+  }
   bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Mati. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
@@ -4392,7 +4401,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       AutoCloseOn: $('#sAcOn').checked ? 'true' : 'false', AutoCloseTime: $('#sAcTime').value,
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
       CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
-      ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn'], ['TagItemsOn', '#sTiOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false']))
+      ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn'], ['TagItemsOn', '#sTiOn'], ['TagOneItemOn', '#sToOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false']))
     };
     if ($('#sMdr')) p.MdrRules = JSON.stringify(Object.fromEntries([0, 1, 2].map(i => [$('#sMdrP' + i).dataset.m,
       { pct: $('#sMdrP' + i).value.replace(',', '.').trim() || '0', min: $('#sMdrN' + i).value.replace(/\D/g, '') || '0' }])));
