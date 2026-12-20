@@ -1384,6 +1384,7 @@ body.ops-on #view{max-width:none;padding:0}
 .ol-row b{display:block;font-size:14.5px}
 .ol-row small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}
 .ol-row .badge{flex:0 0 auto}
+.ol-acts{display:flex;align-items:center;gap:var(--s-2);flex:0 0 auto}
 .ol-foot{padding:var(--s-3) var(--s-4);border-top:1px solid var(--line)}
 .ol-split{margin:var(--s-4) 0}
 .ol-split h2{margin-bottom:var(--s-2)}
@@ -4040,12 +4041,28 @@ function paintOlCard() {
   const box = $('#olCard'); if (!box) return;
   const L = A.outlets;
   box.innerHTML = (L.length ? L.map((o, i) => `<div class="ol-row"><div><b>${esc(o.name)}</b><small>Kode ${esc(o.code)}${i === 0 ? ', outlet pertama (data lama masuk ke sini)' : ''}</small>${o.address ? `<small>${esc(o.address)}</small>` : ''}</div>
-      ${o.active ? '' : '<span class="badge b-Off">Nonaktif</span>'}<button class="btn sm" type="button" data-olx="${esc(o.code)}">Ubah</button></div>`).join('')
+      ${o.active ? '' : '<span class="badge b-Off">Nonaktif</span>'}<div class="ol-acts">
+      ${i === 0 ? '' : `<label class="sw" title="Outlet aktif"><input type="checkbox" data-olon="${esc(o.code)}"${o.active ? ' checked' : ''} aria-label="Outlet ${esc(o.name)} aktif"><span></span></label>`}
+      <button class="btn sm" type="button" data-olx="${esc(o.code)}">Ubah</button>
+      ${i === 0 ? '' : `<button class="btn sm danger" type="button" data-oldel="${esc(o.code)}">Hapus</button>`}</div></div>`).join('')
     : '<div class="empty">Belum ada outlet, semua data tercatat sebagai satu toko.<br>Tambahkan dulu outlet untuk toko yang sudah berjalan: semua pesanan, kasir, dan tutup kasir lama otomatis masuk ke outlet ini.</div>')
     + `<div class="ol-foot"><button class="btn primary" id="olAdd" type="button">${L.length ? 'Tambah outlet' : 'Tambah outlet pertama'}</button></div>`;
-  box.onclick = e => {
+  box.onclick = async e => {
     const b = e.target.closest('[data-olx]'); if (b) return editOutlet(A.outlets.find(o => o.code === b.dataset.olx));
-    if (e.target.closest('#olAdd')) editOutlet(null);
+    if (e.target.closest('#olAdd')) return editOutlet(null);
+    const d = e.target.closest('[data-oldel]');
+    if (d) {
+      const o = A.outlets.find(x => x.code === d.dataset.oldel);
+      if (!await askConfirm('Hapus outlet ' + o.name + '?', 'Hanya outlet yang belum pernah dipakai (tanpa pesanan, pembayaran, tutup kasir, pengguna, atau baris Operasional) yang bisa dihapus. Outlet yang sudah dipakai: nonaktifkan saja.', 'Hapus', true)) return;
+      d.disabled = true;
+      try { A.outlets = await rpc('deleteOutlet', o.code); toast('Outlet dihapus'); paintOlSel(); paintOlCard(); } catch (err) { d.disabled = false; fail(err); }
+    }
+  };
+  box.onchange = async e => {
+    const sw = e.target.closest('[data-olon]'); if (!sw) return;
+    sw.disabled = true;
+    try { A.outlets = await rpc('setOutletActive', sw.dataset.olon, sw.checked); toast(sw.checked ? 'Outlet diaktifkan' : 'Outlet dinonaktifkan. Kasirnya tidak bisa masuk POS.'); paintOlSel(); paintOlCard(); }
+    catch (err) { sw.checked = !sw.checked; sw.disabled = false; fail(err); }
   };
 }
 function editOutlet(o) {
@@ -4056,8 +4073,8 @@ function editOutlet(o) {
     <h3>${o ? 'Ubah outlet' : (first ? 'Outlet pertama' : 'Tambah outlet')}</h3>
     ${first ? '<p class="hint" style="margin-top:0">Ini toko yang sudah berjalan. Semua pesanan, kasir, dan tutup kasir yang ada sekarang masuk ke outlet ini.</p>' : ''}
     <label class="field"><span>Nama outlet</span><input id="oName" value="${esc(d.name || '')}" placeholder="mis. Kemang" maxlength="40"></label>
-    <label class="field"><span>Kode</span><input id="oCode" value="${esc(d.code || '')}" placeholder="mis. KMG" maxlength="4" autocapitalize="characters" autocomplete="off"${o ? ' disabled' : ''}>
-      <div class="hint">${o ? 'Kode tidak bisa diubah.' : '2–4 huruf atau angka. Dipakai di depan nomor pesanan, mis. KMG-261219-001. Tidak bisa diubah nanti.'}</div></label>
+    <label class="field"><span>Kode</span><input id="oCode" value="${esc(d.code || '')}" placeholder="mis. KMG" maxlength="4" autocapitalize="characters" autocomplete="off">
+      <div class="hint">${o ? 'Mengganti kode memindahkan semua data outlet ke kode baru. Nomor pesanan lama tetap memakai kode lama.' : '2–4 huruf atau angka. Dipakai di depan nomor pesanan, mis. KMG-261219-001.'}</div></label>
     <label class="field"><span>Alamat (di struk)</span><input id="oAddr" value="${esc(d.address || '')}"></label>
     <label class="field"><span>No. HP (di struk)</span><input id="oPhone" value="${esc(d.phone || '')}" inputmode="tel"></label>
     <label class="field"><span>Catatan bawah struk</span><textarea id="oFoot" rows="3">${esc(d.footer || '')}</textarea>
@@ -4072,11 +4089,34 @@ function editOutlet(o) {
     const code = $('#oCode', m).value.trim().toUpperCase(), name = $('#oName', m).value.trim();
     if (!name) return toast('Isi nama outlet', true);
     if (!/^[A-Z0-9]{2,4}$/.test(code)) return toast('Kode outlet: 2–4 huruf atau angka', true);
-    const b = ev.currentTarget; b.disabled = true;
+    const b = ev.currentTarget;
+    let warn = '';
+    if (o && code !== o.code) {
+      if (!await askConfirm('Ganti kode ' + o.code + ' menjadi ' + code + '?', 'Pesanan, pembayaran, tutup kasir, pengguna, harga outlet, promo, dan baris Operasional pindah ke kode ' + code + '. Pesanan baru memakai ' + code + '-…; nomor pesanan lama tetap ' + o.code + '-… dan struk lama tetap bisa discan.', 'Ganti kode', true)) return;
+      b.disabled = true;
+      try {
+        const r = await rpc('renameOutlet', o.code, code);
+        A.outlets = r.outlets; paintOlSel(); paintOlCard(); warn = r.warning || '';
+      } catch (e) { fail(e); b.disabled = false; return; }
+    }
+    b.disabled = true;
     try {
       A.outlets = await rpc('saveOutlet', { isNew: !o, code: code, name: name, address: $('#oAddr', m).value, phone: $('#oPhone', m).value, footer: $('#oFoot', m).value, active: $('#oAct', m) ? $('#oAct', m).checked : true });
       closeModal(); toast(o ? 'Outlet disimpan' : 'Outlet ditambahkan'); paintOlSel(); paintOlCard();
+      if (warn) opsMoveNote(o.code, code, warn); // after the edit dialog is closed: both use the same modal
     } catch (e) { fail(e); b.disabled = false; }
+  };
+}
+
+/* A code change that could not reach the Operasional Google Sheet: offer to move those rows again. */
+function opsMoveNote(from, to, msg) {
+  const m = openModal(`<h3>Kode outlet sudah diganti</h3><p>${esc(msg)}</p>
+    <div class="acts"><button class="btn" id="omLater" type="button">Nanti</button><button class="btn primary" id="omGo" type="button">Pindahkan baris Operasional</button></div>`);
+  $('#omLater', m).onclick = closeModal;
+  $('#omGo', m).onclick = async ev => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { const r = await rpc('moveOpsOutlet', from, to); closeModal(); toast(r.left ? r.left + ' baris belum pindah' : (r.moved || 0) + ' baris Operasional dipindah', !!r.left); }
+    catch (e) { b.disabled = false; fail(e); }
   };
 }
 
