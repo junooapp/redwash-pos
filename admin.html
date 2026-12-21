@@ -690,7 +690,21 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .mrow small{color:var(--muted);font-size:12px}
 #pCustSel{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-2)}
 #pCustQ{width:100%}
-.dgrp{margin-bottom:var(--s-4)}.dgrp h4{margin:0 0 var(--s-2);font-size:13px;color:var(--muted);font-weight:700}
+/* Kemungkinan duplikat: one card per group, the kept customer marked Utama */
+.dup-intro{margin:calc(-1 * var(--s-1)) 0 var(--s-3);color:var(--muted);font-size:13px;line-height:1.45}
+#dupList .dup-intro{margin:0 0 var(--s-3)}
+.dup{border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);margin-bottom:var(--s-3);overflow:hidden}
+.dup-hd{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-3);background:var(--fill);border-bottom:1px solid var(--line)}
+.dup-hd b{font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-row{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--line);min-height:52px}
+.dup-row.main{background:var(--acc-blush,var(--acc-soft))}
+.dup-row input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--acc)}
+.dup-row .lead{width:20px;flex:none}
+.dup-row .pn{flex:1;min-width:0}.dup-row .pn b{font-weight:600;font-size:14px}
+.dup-row .pn small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dup-mk{border:0;background:none;color:var(--acc);font:600 12.5px/1 var(--font-sans);padding:var(--s-2) 0;min-height:32px;cursor:pointer;white-space:nowrap;flex:none}
+.dup-mk:hover{text-decoration:underline}
+.dup-ft{display:flex;justify-content:flex-end;padding:var(--s-2) var(--s-3)}
 .mhd{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);margin-bottom:var(--s-3)}
 .mhd h3{margin:0}
 .xbtn{border:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:20px;line-height:1;width:34px;height:34px;border-radius:var(--r-sm);cursor:pointer;display:grid;place-items:center}
@@ -3883,35 +3897,56 @@ async function mergeInto(c) {
 async function openDupes() {
   let groups;
   try { groups = await rpc('customerDupes'); } catch (e) { return fail(e); }
-  const m = openModal(`<div id="dupWrap">
-    <h3>Kemungkinan duplikat</h3>
-    ${groups.length ? `<div class="hint" style="margin:-6px 0 12px">Pilih pelanggan yang dipertahankan. Pesanan pelanggan yang dicentang pindah ke sana, lalu pelanggan tersebut dihapus. Tidak bisa dibatalkan.</div>` +
-      groups.map((g, i) => `<div class="dgrp"${g.check ? ' data-check="1"' : ''}><h4>${esc(g.reason)}</h4>${g.check ? '<div class="hint" style="margin:-4px 0 6px">No. HP berbeda, bisa jadi orang yang berbeda. Centang hanya yang benar-benar sama.</div>' : ''}
-        ${g.members.map((x, j) => `<div class="pick"><input type="radio" name="k${i}" value="${esc(x.id)}"${j === 0 ? ' checked' : ''} aria-label="Pertahankan">
-          <div class="pn">${esc(x.name)}<small>${esc(x.phone || 'Tanpa HP')} · ${x.orders} pesanan · ${money(x.spent)}${x.lastVisit ? ' · terakhir ' + esc(fmtD(x.lastVisit)) : ''}</small></div>
-          <label class="chk" style="padding:0"><input type="checkbox" data-mg="${esc(x.id)}"${j === 0 ? ' disabled' : (g.check ? '' : ' checked')}><span class="small muted">gabung</span></label></div>`).join('')}
-        <div style="text-align:right;margin-top:6px"><button class="btn sm primary" data-do="${i}" type="button">Gabungkan grup</button></div></div>`).join('')
-      : '<div class="empty">Tidak ada duplikat.</div>'}
-    <div class="acts"><button class="btn" id="dClose" type="button">Tutup</button></div></div>`);
-  const w = $('#dupWrap', m);
-  pageBlocks($$('.dgrp', w), 10);
-  $('#dClose', w).onclick = closeModal;
-  w.onchange = e => { // the radio marks who is kept: that row cannot be merged into itself
-    if (e.target.type !== 'radio') return;
-    $$('.pick', e.target.closest('.dgrp')).forEach(row => {
-      const cb = $('[data-mg]', row), keep = $('input[type=radio]', row).checked;
-      if (keep) { cb.checked = false; cb.disabled = true; } else if (cb.disabled) { cb.disabled = false; cb.checked = !e.target.closest('.dgrp').dataset.check; }
-    });
+  // Penting: same phone, or same name with no phone that disagrees. Perlu dicek: same name, different phones (often different people).
+  const ids = { sure: [], unsure: [] };
+  groups.forEach((g, i) => ids[g.check ? 'unsure' : 'sure'].push(i));
+  let tab = ids.sure.length || !ids.unsure.length ? 'sure' : 'unsure';
+  const st = groups.map(g => ({ keep: 0, on: new Set(g.check ? [] : g.members.slice(1).map(x => String(x.id))) }));
+  const kind = g => g.reason.indexOf('HP sama') === 0 ? ['HP sama', 'b-Live'] : (g.check ? ['HP beda', 'b-Partial'] : ['Nama sama', 'b-Received']);
+  const meta = x => esc(x.phone || 'Tanpa HP') + ' · ' + x.orders + ' pesanan · ' + money(x.spent) + (x.lastVisit ? ' · terakhir ' + esc(fmtD(x.lastVisit)) : '');
+  const card = i => {
+    const g = groups[i], s = st[i], k = g.members[s.keep], n = s.on.size, [label, cls] = kind(g);
+    return `<div class="dup" data-i="${i}"><div class="dup-hd"><b>${esc(String(k.name).replace(/\s+\d{4}$/, ''))}</b><span class="badge ${cls}">${label}</span></div>` +
+      g.members.map((x, j) => j === s.keep
+        ? `<div class="dup-row main"><span class="lead" aria-hidden="true"></span><div class="pn"><b>${esc(x.name)}</b><small>${meta(x)}</small></div><span class="badge b-Sup">Utama</span></div>`
+        : `<div class="dup-row"><input type="checkbox" data-id="${esc(x.id)}"${s.on.has(String(x.id)) ? ' checked' : ''} aria-label="Gabungkan ${esc(x.name)}"><div class="pn"><b>${esc(x.name)}</b><small>${meta(x)}</small></div><button class="dup-mk" type="button" data-keep="${j}">Jadikan utama</button></div>`).join('') +
+      `<div class="dup-ft"><button class="btn sm primary" type="button" data-do="${i}"${n ? '' : ' disabled'}>${n ? 'Gabungkan ' + n + ' ke ' + esc(k.name) : 'Centang yang mau digabung'}</button></div></div>`;
   };
-  w.onclick = async e => {
+  const m = openModal(`<div id="dupWrap"><h3>Kemungkinan duplikat</h3>
+    ${groups.length ? `<p class="dup-intro">Di tiap grup, yang dicentang digabung ke data <b>Utama</b>: pesanannya pindah, lalu datanya dihapus. Tidak bisa dibatalkan.</p>
+      <div class="seg full" id="dupTab"><button type="button" data-t="sure">Penting (${ids.sure.length})</button><button type="button" data-t="unsure">Perlu dicek (${ids.unsure.length})</button></div>
+      <div id="dupList"></div>` : '<div class="empty">Tidak ada duplikat.</div>'}
+    <div class="acts"><button class="btn" id="dClose" type="button">Tutup</button></div></div>`);
+  const w = $('#dupWrap', m), list = $('#dupList', w);
+  $('#dClose', w).onclick = closeModal;
+  if (!list) return;
+  const paint = () => {
+    $$('#dupTab button', w).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    list.innerHTML = (tab === 'unsure' && ids.unsure.length ? '<p class="dup-intro">Nama sama tapi No. HP berbeda: sering kali orang yang berbeda. Centang hanya yang benar-benar sama.</p>' : '') +
+      (ids[tab].length ? ids[tab].map(card).join('') : '<div class="empty">Tidak ada grup di sini.</div>');
+    pageBlocks($$('.dup', list), 10);
+  };
+  const redraw = i => { $(`.dup[data-i="${i}"]`, list).outerHTML = card(i); };
+  $('#dupTab', w).onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== tab) { tab = b.dataset.t; paint(); } };
+  list.onchange = e => {
+    const cb = e.target.closest('[data-id]'); if (!cb) return;
+    const i = +cb.closest('.dup').dataset.i;
+    st[i].on[cb.checked ? 'add' : 'delete'](cb.dataset.id); redraw(i);
+  };
+  list.onclick = async e => {
+    const mk = e.target.closest('[data-keep]');
+    if (mk) { // the old main row goes back to the list: ticked in Penting, unticked in Perlu dicek
+      const i = +mk.closest('.dup').dataset.i, g = groups[i], s = st[i], was = String(g.members[s.keep].id);
+      s.keep = +mk.dataset.keep; s.on.delete(String(g.members[s.keep].id)); if (!g.check) s.on.add(was);
+      return redraw(i);
+    }
     const bt = e.target.closest('[data-do]'); if (!bt) return;
-    const grp = bt.closest('.dgrp'), keepId = $('input[type=radio]:checked', grp).value;
-    const ids = $$('[data-mg]', grp).filter(x => x.checked && !x.disabled).map(x => x.dataset.mg);
-    if (!ids.length) return toast('Centang minimal satu pelanggan untuk digabung', true);
-    if (!await askConfirm('Gabungkan pelanggan?', 'Gabungkan ' + ids.length + ' pelanggan ke yang dipilih. Tidak bisa dibatalkan.', 'Gabungkan', true)) return;
+    const i = +bt.dataset.do, g = groups[i], s = st[i], k = g.members[s.keep];
+    if (!s.on.size) return;
+    if (!await askConfirm('Gabungkan pelanggan?', 'Gabungkan ' + s.on.size + ' pelanggan ke "' + k.name + '". Tidak bisa dibatalkan.', 'Gabungkan', true)) return;
     bt.disabled = true;
     try {
-      const r = await rpc('mergeCustomers', { keepId: keepId, mergeIds: ids });
+      const r = await rpc('mergeCustomers', { keepId: k.id, mergeIds: [...s.on] });
       toast(r.merged + ' digabung, ' + r.orders + ' pesanan dipindah');
       A.cust.list = null;
       closeModal();
@@ -3919,6 +3954,7 @@ async function openDupes() {
       openDupes();
     } catch (err) { fail(err); bt.disabled = false; }
   };
+  paint();
 }
 
 /* ======================= HUTANG ======================= */
