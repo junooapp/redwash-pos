@@ -1071,6 +1071,20 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 }
 
 /* Dedicated Tablet Tier (641px-1024px) */
+/* Pengaturan cards, one spacing rule: 12px between items, help text 8px under what it explains, nothing after the last item */
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .swrow{margin:0 0 var(--s-3)}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .field{margin:0 0 var(--s-3)}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .hint{margin:calc(var(--s-2) - var(--s-3)) 0 var(--s-3);padding:0} /* -4px: 8px under the 12px item gap */
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) h3{margin-bottom:var(--s-3)} /* phones too: the title sits one item gap above the first item */
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) h3+.hint{margin-top:0}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>.btn,
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>div>.btn,
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.tr-grid,.mdr-row:has(+ .hint)){margin-bottom:var(--s-3)}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) textarea{vertical-align:top;display:block}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.two,.tr-grid) .field{margin-bottom:0}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .two{margin-bottom:var(--s-3)}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>:last-child,
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>div>:last-child{margin-bottom:0}
 /* Pengaturan on tablet and desktop: cards fill two columns top to bottom at their own height, so a short card leaves no hole beside a tall one */
 @media (min-width:641px){
   .set-grid,.set-bento-sw,.set-bento-cfg{display:block;columns:2;column-gap:var(--s-4);margin-bottom:var(--s-4)}
@@ -4199,23 +4213,31 @@ function vSettings() {
         <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 7. Hutang diatur dengan sakelar Hutang (bayar nanti) di bawah.</div>
       </div>
       <div class="card"><h3>Akses</h3>
-        <div class="hint" style="margin-top:0">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
-        <button class="btn sm" id="goUsers" type="button" style="margin-top:12px">Buka Pengguna</button>
+        <div class="hint">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
+        <button class="btn sm" id="goUsers" type="button">Buka Pengguna</button>
       </div>
 ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
         <div class="hint">Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</div>
         <div id="olCard"></div>
       </div>
 `}      <div class="card set-card"><h3>Logo struk</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Logo struk</b><small id="sLgTxt"></small></div><label class="sw"><input class="add-sw" id="sLgOn" type="checkbox"${logoOn() ? ' checked' : ''} aria-label="Logo struk"><span></span></label></div>
+        <div class="swrow"><div><b>Logo struk</b><small id="sLgTxt"></small></div><label class="sw"><input class="add-sw" id="sLgOn" type="checkbox"${logoOn() ? ' checked' : ''} aria-label="Logo struk"><span></span></label></div>
         <div id="sLgBox">
-          <div style="margin-bottom:8px">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="muted small">Belum ada logo</div>'}</div>
+          <div style="margin-bottom:var(--s-3)">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="muted small">Belum ada logo</div>'}</div>
           <button class="btn block" id="lgPick" type="button">${s.Logo ? 'Ganti gambar' : 'Pilih gambar'}</button>
           <input id="lgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
           ${s.Logo ? '<button class="btn danger block" id="lgDel" type="button">Hapus logo</button>' : ''}
           <div class="hint">Dicetak di atas nama toko pada struk. Logo hitam-putih sederhana di latar putih paling bagus hasilnya. Gambar langsung tersimpan; ubah sakelar lalu tekan Simpan pengaturan untuk menampilkan atau menyembunyikannya.</div>
         </div>
       </div>
+${A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')) ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
+        <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
+        ${Object.entries(mdrRules()).map(([m, r], i) => `<div class="mdr-row"><b>${esc(m === 'Debit Bank BCA' ? 'Debit BCA' : m)}</b>
+          <input id="sMdrP${i}" data-m="${esc(m)}" inputmode="decimal" value="${esc(String(r.pct).replace('.', ','))}" aria-label="Potongan % ${esc(m)}">
+          <input id="sMdrN${i}" inputmode="numeric" value="${esc(num(r.min))}" aria-label="Batas nominal ${esc(m)}"></div>`).join('')}
+        <div class="hint">Nominal di atas batas dipotong sesuai persen. Sama atau di bawah batas: Rp 0. Isi 0 agar selalu dipotong. Dipakai untuk potongan otomatis di Operasional, MDR. Baris yang sudah tersimpan tidak berubah.</div>
+      </div>
+` : ''}
     </div>
 
     <div class="set-sec">
@@ -4226,72 +4248,64 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
     <div class="set-sub">Sakelar cepat</div>
     <div class="set-bento-sw">
       <div class="card set-card"><h3>Diskon keranjang</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Diskon manual di keranjang</b><small id="sDiTxt"></small></div><label class="sw"><input class="add-sw" id="sDiOn" type="checkbox"${defOn(s.DiscountOn) ? ' checked' : ''} aria-label="Diskon keranjang"><span></span></label></div>
+        <div class="swrow"><div><b>Diskon manual di keranjang</b><small id="sDiTxt"></small></div><label class="sw"><input class="add-sw" id="sDiOn" type="checkbox"${defOn(s.DiscountOn) ? ' checked' : ''} aria-label="Diskon keranjang"><span></span></label></div>
         <div class="hint">Jika mati, kotak Diskon disembunyikan di keranjang POS dan diskon manual tidak bisa dipakai. Promo dan poin loyalti tidak terpengaruh.</div>
       </div>
 
       <div class="card set-card"><h3>Promo &amp; kupon</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Promo &amp; kode kupon</b><small id="sPrTxt"></small></div><label class="sw"><input class="add-sw" id="sPrOn" type="checkbox"${promoOn() ? ' checked' : ''} aria-label="Promo dan kupon"><span></span></label></div>
+        <div class="swrow"><div><b>Promo &amp; kode kupon</b><small id="sPrTxt"></small></div><label class="sw"><input class="add-sw" id="sPrOn" type="checkbox"${promoOn() ? ' checked' : ''} aria-label="Promo dan kupon"><span></span></label></div>
         <div class="hint">Jika mati, promo otomatis berhenti dan kotak kupon disembunyikan saat bayar di POS. Menu Promo tetap ada untuk menyiapkan promo; promo tersimpan tetap utuh.</div>
       </div>
 
       <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Pesanan bayar nanti</b><small id="sHuTxt"></small></div><label class="sw"><input class="add-sw" id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang bayar nanti"><span></span></label></div>
+        <div class="swrow"><div><b>Pesanan bayar nanti</b><small id="sHuTxt"></small></div><label class="sw"><input class="add-sw" id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang bayar nanti"><span></span></label></div>
         <div class="hint">Jika mati, Hutang dihapus dari metode bayar POS dan disembunyikan dari menu samping &amp; header POS. Pesanan yang belum lunas tetap bisa ditagih dari detail pesanannya.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Saldo pelanggan (deposit)</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Saldo &amp; top-up</b><small id="sDpTxt"></small></div><label class="sw"><input class="add-sw" id="sDpOn" type="checkbox"${depOnA() ? ' checked' : ''} aria-label="Saldo"><span></span></label></div>
+        <div class="swrow"><div><b>Saldo &amp; top-up</b><small id="sDpTxt"></small></div><label class="sw"><input class="add-sw" id="sDpOn" type="checkbox"${depOnA() ? ' checked' : ''} aria-label="Saldo"><span></span></label></div>
         <div class="hint">Jika aktif, pegawai bisa top-up saldo pelanggan tersimpan dan pelanggan bisa bayar dengan saldonya. Top-up dihitung sebagai uang masuk saat tutup kasir; bayar dengan saldo dicatat terpisah agar kas tidak terhitung dua kali.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Grafik hari &amp; jam sibuk di Ringkasan</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Tanggal tersibuk, jam tersibuk &amp; heatmap</b><small id="sPkTxt"></small></div><label class="sw"><input class="add-sw" id="sPkOn" type="checkbox"${peakGraphsOn() ? ' checked' : ''} aria-label="Grafik sibuk di Ringkasan"><span></span></label></div>
+        <div class="swrow"><div><b>Tanggal tersibuk, jam tersibuk &amp; heatmap</b><small id="sPkTxt"></small></div><label class="sw"><input class="add-sw" id="sPkOn" type="checkbox"${peakGraphsOn() ? ' checked' : ''} aria-label="Grafik sibuk di Ringkasan"><span></span></label></div>
         <div class="hint">Jika mati, Ringkasan menyembunyikan grafik tanggal tersibuk, jam tersibuk, dan heatmap jam sibuk agar lebih cepat dan sederhana.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Perbandingan Ringkasan</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Bandingkan dengan periode sebelumnya</b><small id="sCmTxt"></small></div><label class="sw"><input class="add-sw" id="sCmOn" type="checkbox"${compareOn() ? ' checked' : ''} aria-label="Perbandingan Ringkasan"><span></span></label></div>
+        <div class="swrow"><div><b>Bandingkan dengan periode sebelumnya</b><small id="sCmTxt"></small></div><label class="sw"><input class="add-sw" id="sCmOn" type="checkbox"${compareOn() ? ' checked' : ''} aria-label="Perbandingan Ringkasan"><span></span></label></div>
         <div class="hint">Menampilkan perubahan hijau atau merah di bawah Omset, Penjualan, Promo &amp; Diskon dan Hutang: hari ini vs hari yang sama minggu lalu, 7 hari vs 7 hari sebelumnya, bulan ini vs hari yang sama bulan lalu.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Laporan kasir</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Diskon, void &amp; selisih kas</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Laporan kasir"><span></span></label></div>
+        <div class="swrow"><div><b>Diskon, void &amp; selisih kas</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Laporan kasir"><span></span></label></div>
         <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika mati, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Operasional</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
+        <div class="swrow"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
         <div class="hint">Jika mati, menu Operasional disembunyikan untuk manager. Admin tetap bisa membuka dan mengisinya. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
       </div>
-${A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')) ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
-        <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
-        ${Object.entries(mdrRules()).map(([m, r], i) => `<div class="mdr-row"><b>${esc(m === 'Debit Bank BCA' ? 'Debit BCA' : m)}</b>
-          <input id="sMdrP${i}" data-m="${esc(m)}" inputmode="decimal" value="${esc(String(r.pct).replace('.', ','))}" aria-label="Potongan % ${esc(m)}">
-          <input id="sMdrN${i}" inputmode="numeric" value="${esc(num(r.min))}" aria-label="Batas nominal ${esc(m)}"></div>`).join('')}
-        <div class="hint">Nominal di atas batas dipotong sesuai persen. Sama atau di bawah batas: Rp 0. Isi 0 agar selalu dipotong. Dipakai untuk potongan otomatis di Operasional, MDR. Baris yang sudah tersimpan tidak berubah.</div>
-      </div>
-` : ''}
       <div class="card set-card b-wide"><h3>Pembagian Profit</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Kartu Pembagian Profit di Laporan</b><small id="sPfTxt"></small></div><label class="sw"><input class="add-sw" id="sPfOn" type="checkbox"${featOn('ProfitOn') ? ' checked' : ''} aria-label="Pembagian Profit"><span></span></label></div>
+        <div class="swrow"><div><b>Kartu Pembagian Profit di Laporan</b><small id="sPfTxt"></small></div><label class="sw"><input class="add-sw" id="sPfOn" type="checkbox"${featOn('ProfitOn') ? ' checked' : ''} aria-label="Pembagian Profit"><span></span></label></div>
         <div class="hint">Jika mati, kartu Pembagian Profit disembunyikan di Laporan Operasional. Persen yang tersimpan tetap utuh.</div>
       </div>
 
 ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Harga per outlet</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Harga berbeda tiap outlet</b><small id="sOhTxt"></small></div><label class="sw"><input class="add-sw" id="sOhOn" type="checkbox"${featOn('OlPriceOn') ? ' checked' : ''} aria-label="Harga per outlet"><span></span></label></div>
+        <div class="swrow"><div><b>Harga berbeda tiap outlet</b><small id="sOhTxt"></small></div><label class="sw"><input class="add-sw" id="sOhOn" type="checkbox"${featOn('OlPriceOn') ? ' checked' : ''} aria-label="Harga per outlet"><span></span></label></div>
         <div class="hint">Jika mati, semua outlet memakai harga normal dan kotak harga per outlet disembunyikan di Layanan. Harga outlet yang tersimpan kembali saat dinyalakan.</div>
       </div>
 ` : ''}
 
 ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per outlet</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Pilih outlet untuk tiap promo</b><small id="sOmTxt"></small></div><label class="sw"><input class="add-sw" id="sOmOn" type="checkbox"${featOn('OlPromoOn') ? ' checked' : ''} aria-label="Promo per outlet"><span></span></label></div>
+        <div class="swrow"><div><b>Pilih outlet untuk tiap promo</b><small id="sOmTxt"></small></div><label class="sw"><input class="add-sw" id="sOmOn" type="checkbox"${featOn('OlPromoOn') ? ' checked' : ''} aria-label="Promo per outlet"><span></span></label></div>
         <div class="hint">Jika mati, semua promo berlaku di semua outlet dan pilihan Berlaku di outlet disembunyikan. Pilihan outlet yang tersimpan tetap utuh.</div>
       </div>
 ` : ''}
 
       <div class="card set-card b-full"><h3>Isi item di tag tas</h3>
-        <div class="swrow" style="margin:0 0 8px"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') && !tagOneOn() ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
-        <div class="swrow" style="margin:0 0 8px"><div><b>1 item 1 tag tas</b><small id="sToTxt"></small></div><label class="sw"><input class="add-sw" id="sToOn" type="checkbox"${tagOneOn() ? ' checked' : ''} aria-label="1 item 1 tag tas"><span></span></label></div>
+        <div class="swrow"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') && !tagOneOn() ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
+        <div class="swrow"><div><b>1 item 1 tag tas</b><small id="sToTxt"></small></div><label class="sw"><input class="add-sw" id="sToOn" type="checkbox"${tagOneOn() ? ' checked' : ''} aria-label="1 item 1 tag tas"><span></span></label></div>
         <div class="hint">Hanya satu yang bisa aktif. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama). Jika keduanya mati, tag tas tidak dicetak, hanya struk.</div>
       </div>
     </div>
@@ -4299,7 +4313,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     <div class="set-sub">Modul yang bisa diatur</div>
     <div class="set-bento-cfg">
       <div class="card set-card"><h3>Auto Buka Kasir</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Buka shift otomatis</b><small id="sAoTxt"></small></div><label class="sw"><input class="add-sw" id="sAoOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoOpenOn || '')) ? ' checked' : ''} aria-label="Auto Buka Kasir"><span></span></label></div>
+        <div class="swrow"><div><b>Buka shift otomatis</b><small id="sAoTxt"></small></div><label class="sw"><input class="add-sw" id="sAoOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoOpenOn || '')) ? ' checked' : ''} aria-label="Auto Buka Kasir"><span></span></label></div>
         <div id="sAoBox"><div class="two">
           <label class="field"><span>Buka jam</span><input id="sAoTime" type="time" value="${esc(s.AutoOpenTime || '08:00')}"></label>
           <label class="field"><span>Modal awal (${esc(s.Currency || 'Rp')})</span><input id="sAoCash" value="${esc(s.AutoOpenCash || '0')}" inputmode="numeric"></label>
@@ -4308,52 +4322,52 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       </div>
 
       <div class="card set-card"><h3>Auto Tutup Kasir</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Tutup shift otomatis</b><small id="sAcTxt"></small></div><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Auto Tutup Kasir"><span></span></label></div>
+        <div class="swrow"><div><b>Tutup shift otomatis</b><small id="sAcTxt"></small></div><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Auto Tutup Kasir"><span></span></label></div>
         <div id="sAcBox"><label class="field"><span>Tutup jam</span><input id="sAcTime" type="time" value="${esc(s.AutoCloseTime || '21:00')}"></label>
         <div class="hint">Setelah jam ini, server menutup shift yang masih buka, dengan kas dihitung sama dengan kas seharusnya. Dicek tiap 30 menit dari 19:00 sampai 23:30, jadi jam sebelum 19:00 ditutup pukul 19:00. Shift yang sudah ditutup kasir tidak diubah. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
       </div>
 
       <div class="card set-card"><h3>Batas kasir &amp; peringatan</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Batas &amp; banner peringatan</b><small id="sAlTxt"></small></div><label class="sw"><input class="add-sw" id="sAlOn" type="checkbox"${alertsOn() ? ' checked' : ''} aria-label="Batas kasir dan peringatan"><span></span></label></div>
+        <div class="swrow"><div><b>Batas &amp; banner peringatan</b><small id="sAlTxt"></small></div><label class="sw"><input class="add-sw" id="sAlOn" type="checkbox"${alertsOn() ? ' checked' : ''} aria-label="Batas kasir dan peringatan"><span></span></label></div>
         <div id="sAlBox">
           <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
           <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan selisih kas (${esc(s.Currency || 'Rp')})</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Peringatan selisih kas (${esc(s.Currency || 'Rp')})</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
           <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = mati.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
           <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = mati.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan diskon (diskon per hari)</span><input id="sDiscA" value="${esc(s.DiscAlertN || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Peringatan diskon (diskon per hari)</span><input id="sDiscA" value="${esc(s.DiscAlertN || '0')}" inputmode="numeric"></label>
           <div class="hint">Menampilkan banner merah di Back Office jika diskon harian melebihi jumlah ini. 0 = mati.</div>
         </div>
       </div>
 
       <div class="card set-card"><h3>Poin loyalti</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Poin loyalti</b><small id="sLOnTxt"></small></div><label class="sw"><input class="add-sw" id="sLOn" type="checkbox"${loyaltyOn() ? ' checked' : ''} aria-label="Poin loyalti"><span></span></label></div>
+        <div class="swrow"><div><b>Poin loyalti</b><small id="sLOnTxt"></small></div><label class="sw"><input class="add-sw" id="sLOn" type="checkbox"${loyaltyOn() ? ' checked' : ''} aria-label="Poin loyalti"><span></span></label></div>
         <div id="sLBox"><div class="two">
           <label class="field"><span>Belanja per 1 poin (${esc(s.Currency || 'Rp')})</span><input id="sLE" value="${esc(s.LoyaltyEarn || '0')}" inputmode="numeric"></label>
           <label class="field"><span>Nilai 1 poin (${esc(s.Currency || 'Rp')})</span><input id="sLV" value="${esc(s.LoyaltyValue || '0')}" inputmode="numeric"></label>
         </div>
         <div class="hint">Member dapat poin saat pesanan lunas (mis. 10000 = 1 poin per ${esc(s.Currency || 'Rp')} 10.000) dan bisa menukar poin sebagai diskon di POS. Isi 0 untuk menghentikan poin.</div>
-        <label class="field" style="margin-top:12px"><span>Poin kedaluwarsa setelah (bulan)</span><input id="sLX" value="${esc(s.PointsExpireMonths == null ? '12' : s.PointsExpireMonths)}" inputmode="numeric"></label>
+        <label class="field"><span>Poin kedaluwarsa setelah (bulan)</span><input id="sLX" value="${esc(s.PointsExpireMonths == null ? '12' : s.PointsExpireMonths)}" inputmode="numeric"></label>
         <div class="hint">Tiap kumpulan poin kedaluwarsa setelah sekian bulan (yang terlama dipakai dulu). 12 = satu tahun, 0 = tidak pernah.</div></div>
       </div>
 
       <div class="card set-card"><h3>Pesan WhatsApp</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Tombol &amp; template WhatsApp</b><small id="sWaTxt"></small></div><label class="sw"><input class="add-sw" id="sWaOn" type="checkbox"${waOn() ? ' checked' : ''} aria-label="Pesan WhatsApp"><span></span></label></div>
+        <div class="swrow"><div><b>Tombol &amp; template WhatsApp</b><small id="sWaTxt"></small></div><label class="sw"><input class="add-sw" id="sWaOn" type="checkbox"${waOn() ? ' checked' : ''} aria-label="Pesan WhatsApp"><span></span></label></div>
         <div id="sWaBox">
           <label class="field"><span>Pengingat bayar (Hutang)</span><textarea id="sWaD" rows="3" placeholder="${esc(WA_DEBT_DEF)}">${esc(s.WaDebt)}</textarea></label>
           <div class="hint">Pakai: {name} {shop} {amount} {count} {orders}</div>
-          <label class="field" style="margin-top:12px"><span>Struk</span><textarea id="sWaR" rows="5" placeholder="${esc(WA_RCPT_DEF)}">${esc(s.WaReceipt)}</textarea></label>
+          <label class="field"><span>Struk</span><textarea id="sWaR" rows="5" placeholder="${esc(WA_RCPT_DEF)}">${esc(s.WaReceipt)}</textarea></label>
           <div class="hint">Pakai: {name} {shop} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
-          <label class="field" style="margin-top:12px"><span>Siap diambil</span><textarea id="sWaP" rows="3" placeholder="${esc(WA_READY_DEF)}">${esc(s.WaReady)}</textarea></label>
+          <label class="field"><span>Siap diambil</span><textarea id="sWaP" rows="3" placeholder="${esc(WA_READY_DEF)}">${esc(s.WaReady)}</textarea></label>
           <div class="hint">Pakai: {name} {shop} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar.</div>
         </div>
       </div>
 
       <div class="card set-card b-full"><h3>Tier member</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Diskon tier otomatis</b><small id="sTrTxt"></small></div><label class="sw"><input class="add-sw" id="sTrOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.TierOn || '')) ? ' checked' : ''} aria-label="Tier"><span></span></label></div>
+        <div class="swrow"><div><b>Diskon tier otomatis</b><small id="sTrTxt"></small></div><label class="sw"><input class="add-sw" id="sTrOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.TierOn || '')) ? ' checked' : ''} aria-label="Tier"><span></span></label></div>
         <div id="sTrBox"><div id="sTrList" class="tr-grid"></div>
-        <button class="btn sm" id="sTrAdd" type="button" style="margin-bottom:10px">Tambah tier</button>
+        <button class="btn sm" id="sTrAdd" type="button">Tambah tier</button>
         <div class="hint">Khusus Member (maksimal 10 tier). Berdasarkan belanja satu tahun kalender (1 Jan–31 Des, pesanan non-void). Tier yang didapat aktif sampai 31 Des tahun berikutnya. Bonus poin ulang tahun butuh Poin loyalti aktif dan diberikan otomatis tiap malam.</div></div>
       </div>
     </div>
