@@ -1123,7 +1123,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 @media (min-width:641px){
   .set-grid,.set-bento-sw,.set-bento-cfg{display:block;columns:2;column-gap:var(--s-4);margin-bottom:var(--s-4)}
   .set-grid>.card,.set-bento-sw>.card,.set-bento-cfg>.card{break-inside:avoid;margin:0 0 var(--s-4);width:100%}
-  .set-bento-cfg>.card.b-full{column-span:all}
+  .set-bento-cfg>.card.b-full{column-span:all;margin-top:var(--s-4)} /* the card above loses its bottom margin where the columns end */
 }
 .ol-box>h3{padding:var(--s-4) var(--s-4) 0}
 .ol-box>.hint{margin:0;padding:0 var(--s-4) var(--s-2)}
