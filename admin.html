@@ -3886,10 +3886,10 @@ async function openDupes() {
   const m = openModal(`<div id="dupWrap">
     <h3>Kemungkinan duplikat</h3>
     ${groups.length ? `<div class="hint" style="margin:-6px 0 12px">Pilih pelanggan yang dipertahankan. Pesanan pelanggan yang dicentang pindah ke sana, lalu pelanggan tersebut dihapus. Tidak bisa dibatalkan.</div>` +
-      groups.map((g, i) => `<div class="dgrp"><h4>${esc(g.reason)}</h4>
+      groups.map((g, i) => `<div class="dgrp"${g.check ? ' data-check="1"' : ''}><h4>${esc(g.reason)}</h4>${g.check ? '<div class="hint" style="margin:-4px 0 6px">No. HP berbeda, bisa jadi orang yang berbeda. Centang hanya yang benar-benar sama.</div>' : ''}
         ${g.members.map((x, j) => `<div class="pick"><input type="radio" name="k${i}" value="${esc(x.id)}"${j === 0 ? ' checked' : ''} aria-label="Pertahankan">
           <div class="pn">${esc(x.name)}<small>${esc(x.phone || 'Tanpa HP')} · ${x.orders} pesanan · ${money(x.spent)}${x.lastVisit ? ' · terakhir ' + esc(fmtD(x.lastVisit)) : ''}</small></div>
-          <label class="chk" style="padding:0"><input type="checkbox" data-mg="${esc(x.id)}"${j === 0 ? ' disabled' : ' checked'}><span class="small muted">gabung</span></label></div>`).join('')}
+          <label class="chk" style="padding:0"><input type="checkbox" data-mg="${esc(x.id)}"${j === 0 ? ' disabled' : (g.check ? '' : ' checked')}><span class="small muted">gabung</span></label></div>`).join('')}
         <div style="text-align:right;margin-top:6px"><button class="btn sm primary" data-do="${i}" type="button">Gabungkan grup</button></div></div>`).join('')
       : '<div class="empty">Tidak ada duplikat.</div>'}
     <div class="acts"><button class="btn" id="dClose" type="button">Tutup</button></div></div>`);
@@ -3900,7 +3900,7 @@ async function openDupes() {
     if (e.target.type !== 'radio') return;
     $$('.pick', e.target.closest('.dgrp')).forEach(row => {
       const cb = $('[data-mg]', row), keep = $('input[type=radio]', row).checked;
-      if (keep) { cb.checked = false; cb.disabled = true; } else if (cb.disabled) { cb.disabled = false; cb.checked = true; }
+      if (keep) { cb.checked = false; cb.disabled = true; } else if (cb.disabled) { cb.disabled = false; cb.checked = !e.target.closest('.dgrp').dataset.check; }
     });
   };
   w.onclick = async e => {
