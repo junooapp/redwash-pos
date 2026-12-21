@@ -1795,7 +1795,7 @@ function rcRedraw() {
   if (!$('#overlay').hidden || (ae && $('#view').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
   show(A.tab, true);
 }
-const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, dashboard: 1, report: 1, customerList: 1, customer: 1, customers: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
+const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
 function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (method === 'bootstrap' || method === 'getOrder') return rpcRaw.apply(null, [method].concat(args)); // reads that are never kept: no need to wipe the kept answers
@@ -1835,7 +1835,7 @@ function rpcRaw(method) {
     // Hosted elsewhere: POST to the web app as text/plain, so the browser sends no CORS preflight.
     fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', method: method, args: args, token: A.pin, outlet: curOutlet() }) })
       .then(r => { if (!r.ok) throw new Error('Server error (HTTP ' + r.status + ')'); return r.text(); })
-      .then(t => { let j; try { j = JSON.parse(t); } catch (x) { throw new Error('Web app tidak bisa dihubungi. Deploy ulang dengan "Who has access: Anyone".'); } ok(j); })
+      .then(t => { let j; try { j = JSON.parse(t); } catch (x) { throw new Error('Server tidak bisa dihubungi. Coba lagi sebentar lagi.'); } ok(j); })
       .catch(bad);
   });
 }

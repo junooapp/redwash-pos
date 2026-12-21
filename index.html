@@ -1132,12 +1132,12 @@ function rpcCore(quiet, method, args) {
     const gas = window.google && google.script && google.script.run; // served by Apps Script itself
     if (!gas && !API_URL) { busy(-1); return rej(new Error('API_URL belum diisi di config.js (URL web app Apps Script). Muat ulang halaman.')); }
     let done = false;
-    const tm = setTimeout(() => { if (done) return; done = true; busy(-1); const er = new Error('Server tidak merespons (timeout). Pastikan Code.gs sudah di-deploy sebagai versi baru.'); er.net = true; er.unsure = true; netBad(true); rej(er); }, 30000);
+    const tm = setTimeout(() => { if (done) return; done = true; busy(-1); const er = new Error('Server tidak merespons. Periksa internet lalu coba lagi.'); er.net = true; er.unsure = true; netBad(true); rej(er); }, 12000); // the server answers in under a second: 12 s means the line is down
     const ok = r => {
       if (done) return; done = true; clearTimeout(tm);
       busy(-1); netBad(false);
       if (r && r.ok) return res(r.data);
-      if (!r) return rej(new Error('Respons server kosong. Periksa Code.gs / Executions log.'));
+      if (!r) return rej(new Error('Respons server kosong. Coba lagi.'));
       const m = (r && r.error) || 'Unknown error';
       if (m === 'AUTH') needPin();
       rej(new Error(m));
@@ -1157,7 +1157,7 @@ function rpcCore(quiet, method, args) {
         return r.text();
       })
       .then(t => {
-        let j; try { j = JSON.parse(t); } catch (x) { return bad(new Error('Web app tidak bisa diakses. Deploy ulang dengan "Who has access: Anyone".'), true); }
+        let j; try { j = JSON.parse(t); } catch (x) { return bad(new Error('Server tidak bisa dihubungi. Coba lagi sebentar lagi.'), true); }
         ok(j);
       })
       .catch(e => bad(e));
