@@ -2424,17 +2424,24 @@ function waLink(phone, text) {
   // The two slashes are split on purpose: Apps Script's page processing treats a literal // inside a string as a comment.
   return 'https:/' + '/wa.me/' + d + '?text=' + encodeURIComponent(text);
 }
-const fillTpl = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+/* Fill a WhatsApp text. A line whose placeholders are all empty is dropped, and so are empty brackets and a comma left before
+   the end of a sentence, so a missing outlet or address never leaves "()" or ", ." behind. */
+const fillTpl = (t, v) => String(t).split('\n').map(line => {
+  let had = 0, full = 0;
+  const out = line.replace(/\{(\w+)\}/g, (m, k) => { if (v[k] == null) return m; had++; if (String(v[k]).trim()) full++; return v[k]; });
+  return had && !full ? null : out.replace(/ ?\(\s*\)/g, '').replace(/,\s*(?=[.!?]|$)/g, '').replace(/ {2,}/g, ' ').trim();
+}).filter(l => l !== null).join('\n');
+const olAddr = () => String(S.settings.Address || '').replace(/\s*\n\s*/g, ' ').trim(); // this outlet's address on one line
 function waText(o) {
   const s = S.settings, nm = String(o.customer || '').replace(/\s+\d{4}$/, '');
   if (o.status === 'Ready') {
-    return fillTpl(s.WaReady || 'Halo {name}, cucian Anda ({order}) di {shop} sudah siap diambil. {status} Terima kasih!', {
-      name: nm, shop: s.ShopName, order: o.orderNo, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
-      status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) + '.' : '' }).replace(/ {2,}/g, ' ').trim();
+    return fillTpl(s.WaReady || 'Halo {name}, cucian Anda ({order}) sudah siap diambil di {shop} ({outlet}), {address}. {status} Terima kasih!', {
+      name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
+      status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) + '.' : '' });
   }
   const lines = o.items.map(i => `- ${i.name} x ${qtyTxt(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
-  return fillTpl(s.WaReceipt || '*{shop}*\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
-    name: nm, shop: s.ShopName, order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
+  return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
+    name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
     status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS',
     due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: s.Footer || '' });
 }
@@ -2762,8 +2769,8 @@ function renderDebtor(g, d) {
   $('#dbBack', body).onclick = () => renderDebts(d);
   if ($('#dbWa', body)) $('#dbWa', body).onclick = () => {
     if (!g.phone) return toast('Nomor HP pelanggan belum ada', true);
-    const t = fillTpl(S.settings.WaDebt || 'Halo {name}, ini pengingat dari {shop}. Masih ada tagihan laundry yang belum lunas sebesar {amount} ({count} order). Mohon pelunasannya. Terima kasih!', {
-      name: String(g.name || '').replace(/\s+\d{4}$/, ''), shop: S.settings.ShopName, amount: money(g.unpaid), count: g.count, orders: g.orders.map(x => x.orderNo).join(', ') });
+    const t = fillTpl(S.settings.WaDebt || 'Halo {name}, ini pengingat dari {shop} ({outlet}). Masih ada tagihan laundry yang belum lunas sebesar {amount} ({count} order). Mohon pelunasannya. Terima kasih!', {
+      name: String(g.name || '').replace(/\s+\d{4}$/, ''), shop: S.settings.ShopName, outlet: S.settings.OutletName || '', address: olAddr(), phone: S.settings.Phone || '', amount: money(g.unpaid), count: g.count, orders: g.orders.map(x => x.orderNo).join(', ') });
     window.open(waLink(g.phone, t), '_blank');
   };
   $('#dbPay', body).onclick = async () => {

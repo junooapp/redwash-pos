@@ -3559,11 +3559,20 @@ function waUrl(phone, text) {
 const plainName = n => String(n || '').replace(/\s+\d{4}$/, ''); // "Budi 1234" -> "Budi"
 const shopName = () => (A.settings && A.settings.ShopName) || '';
 const quietMsg = c => 'Halo ' + plainName(c.name) + ', sudah ' + c.daysAgo + ' hari kami tidak melihat Anda di ' + shopName() + '. Cucian menumpuk? Kami siap membantu. Terima kasih!';
-const fillTpl = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
-const WA_DEBT_DEF = 'Halo {name}, ini pengingat dari {shop}. Masih ada tagihan laundry yang belum lunas sebesar {amount} ({count} order). Mohon pelunasannya. Terima kasih!';
-const WA_RCPT_DEF = '*{shop}*\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}';
-const WA_READY_DEF = 'Halo {name}, cucian Anda ({order}) di {shop} sudah siap diambil. {status} Terima kasih!';
-const debtMsg = g => fillTpl((A.settings && A.settings.WaDebt) || WA_DEBT_DEF, { name: plainName(g.name), shop: shopName(), amount: money(g.unpaid), count: g.count, orders: (g.orders || []).map(o => o.orderNo).join(', ') });
+/* Fill a WhatsApp text. A line whose placeholders are all empty is dropped, and so are empty brackets and a comma left before
+   the end of a sentence, so a missing outlet or address never leaves "()" or ", ." behind. */
+const fillTpl = (t, v) => String(t).split('\n').map(line => {
+  let had = 0, full = 0;
+  const out = line.replace(/\{(\w+)\}/g, (m, k) => { if (v[k] == null) return m; had++; if (String(v[k]).trim()) full++; return v[k]; });
+  return had && !full ? null : out.replace(/ ?\(\s*\)/g, '').replace(/,\s*(?=[.!?]|$)/g, '').replace(/ {2,}/g, ' ').trim();
+}).filter(l => l !== null).join('\n');
+const WA_DEBT_DEF = 'Halo {name}, ini pengingat dari {shop} ({outlet}). Masih ada tagihan laundry yang belum lunas sebesar {amount} ({count} order). Mohon pelunasannya. Terima kasih!';
+const WA_RCPT_DEF = '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}';
+const WA_READY_DEF = 'Halo {name}, cucian Anda ({order}) sudah siap diambil di {shop} ({outlet}), {address}. {status} Terima kasih!';
+/* Outlets of the unpaid orders: their names; address and phone only when it is one outlet. */
+const debtOl = g => { const ol = [...new Set((g.orders || []).map(o => o.outlet).filter(Boolean))].map(c => A.outlets.find(x => x.code === c) || { name: c }), one = ol.length === 1 ? ol[0] : {};
+  return { outlet: ol.map(x => x.name).join(' & '), address: String(one.address || '').replace(/\s*\n\s*/g, ' ').trim(), phone: one.phone || '' }; };
+const debtMsg = g => fillTpl((A.settings && A.settings.WaDebt) || WA_DEBT_DEF, { ...debtOl(g), name: plainName(g.name), shop: shopName(), amount: money(g.unpaid), count: g.count, orders: (g.orders || []).map(o => o.orderNo).join(', ') });
 
 /* ---- Insights: top customers, new vs returning (computed server-side across all orders) ---- */
 async function loadInsights() {
@@ -4405,11 +4414,11 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="swrow"><div><b>Tombol &amp; template WhatsApp</b><small id="sWaTxt"></small></div><label class="sw"><input class="add-sw" id="sWaOn" type="checkbox"${waOn() ? ' checked' : ''} aria-label="Pesan WhatsApp"><span></span></label></div>
         <div id="sWaBox">
           <label class="field"><span>Pengingat bayar (Hutang)</span><textarea id="sWaD" rows="3" placeholder="${esc(WA_DEBT_DEF)}">${esc(s.WaDebt)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {amount} {count} {orders}</div>
+          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {amount} {count} {orders}</div>
           <label class="field"><span>Struk</span><textarea id="sWaR" rows="5" placeholder="${esc(WA_RCPT_DEF)}">${esc(s.WaReceipt)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
+          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
           <label class="field"><span>Siap diambil</span><textarea id="sWaP" rows="3" placeholder="${esc(WA_READY_DEF)}">${esc(s.WaReady)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar.</div>
+          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar. {outlet}, {address} dan {phone} diisi dari outlet pesanan.</div>
         </div>
       </div>
 
