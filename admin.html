@@ -278,6 +278,12 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .pay-row.pay-hd{border-top:0;padding-top:0;font-size:12px;font-weight:600;color:var(--muted)}
 .pay-nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pay-fix{grid-column:5/7;justify-self:end;font-size:12px;color:var(--muted)}
+/* Cash: disabled boxes and an invisible remove button give it the height of the other rows */
+.pay-cash>*{grid-row:1}
+.pay-cash .pay-in input{background:none;border-color:transparent;color:var(--muted);opacity:1}
+.pay-ghost{visibility:hidden;grid-column:6}
+.pay-list.nomdr .pay-cash .pay-fix{grid-column:3/5}
+.pay-list.nomdr .pay-ghost{grid-column:4}
 .pay-row.off :is(.pay-nm,.pay-p,.pay-m){opacity:.5}
 .pay-hdl{width:28px;height:36px;padding:0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
 .pay-hdl svg{width:16px;height:16px;fill:currentColor}
@@ -302,7 +308,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
   .pay-list:not(.nomdr) .pay-p{grid-row:2;grid-column:2}
   .pay-list:not(.nomdr) .pay-m{grid-row:2;grid-column:3/6}
   .pay-list:not(.nomdr) .pay-fix{grid-row:1;grid-column:4/6}
-  .pay-list:not(.nomdr) .pay-cash :is(.pay-p,.pay-m){display:none}
+  .pay-list:not(.nomdr) .pay-ghost{grid-row:1;grid-column:5}
   .pay-list:not(.nomdr) .pay-hd :is(.pay-nm,.pay-on){display:none}
   .pay-list:not(.nomdr) .pay-hd :is(.pay-p,.pay-m){grid-row:1}
 }
@@ -1483,6 +1489,17 @@ body.ops-on #view{max-width:none;padding:0}
   .cl-desk :is(th,td):last-child{min-width:220px}
 }
 .tbl td.dt>span{display:block}
+/* Pengaturan for manager and supervisor: fewer cards, arranged so no column is left with a big hole */
+#sWaBox .wa-col:last-child>:last-child{margin-bottom:0}
+@media (min-width:641px){
+  .mgr #sToko{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s-3);align-content:start}
+  .mgr #sToko>h3,.mgr #sToko>.field:has(#sAddr,#sFooter){grid-column:1/-1}
+  .mgr #sToko>.field:has(#sName){order:1}.mgr #sToko>.field:has(#sPhone){order:2}.mgr #sToko>.field:has(#sAddr){order:3}
+  .mgr #sToko>.field:has(#sFooter){order:4}.mgr #sToko>.field:has(#sPaper){order:5;margin-bottom:0}.mgr #sToko>.field:has(#sCC){order:6}
+  .mgr>.card.b-span,.mgr>#sWaCard{column-span:all;margin-top:var(--s-4)}
+  .mgr #sWaBox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4)}
+  .mgr #sWaBox .wa-col>:last-child{margin-bottom:0}
+}
 </style>
 <script>
 (function(){
@@ -4263,7 +4280,7 @@ function vSettings() {
       <span class="badge b-Live">Selalu aktif</span>
     </div>
     <div class="set-grid">
-      <div class="card"><h3>Toko &amp; struk</h3>
+      <div class="card" id="sToko"><h3>Toko &amp; struk</h3>
         <label class="field"><span>Nama toko</span><input id="sName" value="${esc(s.ShopName)}"></label>
         <label class="field"><span>Alamat</span><input id="sAddr" value="${esc(s.Address)}"></label>
         <label class="field"><span>No. HP</span><input id="sPhone" value="${esc(s.Phone)}"></label>
@@ -4300,7 +4317,7 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
       <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span></h3>
         <div class="pay-list${canMdr() ? '' : ' nomdr'}">
           <div class="pay-row pay-hd" aria-hidden="true"><span></span><span class="pay-nm">Metode</span><span class="pay-p">Potongan MDR</span><span class="pay-m">Dipotong jika di atas</span><span class="pay-on">Aktif</span><span></span></div>
-          <div class="pay-row pay-cash"><span></span><b class="pay-nm">Cash</b><span class="pay-p muted">—</span><span class="pay-m muted">—</span><span class="pay-fix">Selalu aktif</span></div>
+          <div class="pay-row pay-cash"><span></span><b class="pay-nm">Cash</b><span class="pay-in pay-p"><input value="—" disabled tabindex="-1" aria-label="Cash tanpa potongan MDR"></span><span class="pay-in pfx pay-m"><input value="—" disabled tabindex="-1" aria-hidden="true"></span><span class="pay-fix">Selalu aktif</span><button class="btn sm pay-rm pay-ghost" type="button" tabindex="-1" aria-hidden="true" disabled></button></div>
           <div id="payRows"></div>
         </div>
         <div class="pay-add"><input id="payNew" maxlength="20" placeholder="Nama metode baru" aria-label="Nama metode baru"><button class="btn sm" id="payAdd" type="button">Tambah</button></div>
@@ -4409,15 +4426,21 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="hint">Tiap kumpulan poin kedaluwarsa setelah sekian bulan (yang terlama dipakai dulu). 12 = satu tahun, 0 = tidak pernah.</div></div>
       </div>
 
-      <div class="card set-card"><h3>Pesan WhatsApp</h3>
+      <div class="card set-card" id="sWaCard"><h3>Pesan WhatsApp</h3>
         <div class="swrow"><div><b>Tombol &amp; template WhatsApp</b><small id="sWaTxt"></small></div><label class="sw"><input class="add-sw" id="sWaOn" type="checkbox"${waOn() ? ' checked' : ''} aria-label="Pesan WhatsApp"><span></span></label></div>
         <div id="sWaBox">
+          <div class="wa-col">
           <label class="field"><span>Pengingat bayar (Hutang)</span><textarea id="sWaD" rows="3" placeholder="${esc(WA_DEBT_DEF)}">${esc(s.WaDebt)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {amount} {count} {orders}</div>
+            <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {amount} {count} {orders}</div>
+          </div>
+          <div class="wa-col">
           <label class="field"><span>Struk</span><textarea id="sWaR" rows="5" placeholder="${esc(WA_RCPT_DEF)}">${esc(s.WaReceipt)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
+            <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
+          </div>
+          <div class="wa-col">
           <label class="field"><span>Siap diambil</span><textarea id="sWaP" rows="3" placeholder="${esc(WA_READY_DEF)}">${esc(s.WaReady)}</textarea></label>
-          <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar. {outlet}, {address} dan {phone} diisi dari outlet pesanan.</div>
+            <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar. {outlet}, {address} dan {phone} diisi dari outlet pesanan.</div>
+          </div>
         </div>
       </div>
 
@@ -4650,6 +4673,12 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     ['Akses', 'Batas kasir & peringatan', 'Poin loyalti', 'Saldo pelanggan (deposit)', 'Tier member', 'Diskon keranjang', 'Promo & kupon', 'Hutang (bayar nanti)', 'Operasional', 'Pembagian Profit', 'Harga per outlet', 'Promo per outlet', 'Isi item di tag tas'].forEach(title => {
       const h = $$('.card h3').find(x => x.textContent.trim() === title);
       if (h) h.closest('.card').hidden = true;
+    });
+    /* Fewer cards: arrange them so the two columns end at about the same height (see .mgr in the CSS). */
+    $$('#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)').forEach(g => {
+      g.classList.add('mgr');
+      const vis = [...g.children].filter(c => c.matches('.card') && !c.hidden && !c.matches('#sPay,#sWaCard'));
+      if (g.matches('.set-bento-sw') && vis.length % 2) vis[vis.length - 1].classList.add('b-span');
     });
     paintAddCnt();
   }
