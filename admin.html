@@ -809,9 +809,9 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   .chart{gap:var(--s-h);height:132px}
   .chart.pk{gap:var(--s-h)}
   .axis.pkax{gap:var(--s-h)}
-  .axis.pkax span{font-size:9px}
+  .axis.pkax span{font-size:10px}
   .heat{grid-template-columns:28px repeat(24,minmax(0,1fr));gap:var(--s-h)}
-  .heat span{font-size:8.5px}
+  .heat span{font-size:10px}
   .heat b{font-size:10px}
   .heat i{border-radius:2px}
   #clCard.card.flush{background:none;border:0;overflow:visible}
@@ -888,9 +888,9 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   }
   table.rc.cx-c td.c-lv .lb{display:inline;font-size:11px;margin:0 var(--s-1) 0 0}
   table.rc.cx-c td.c-lv .lb::after{content:":"}
-  table.rc.cx-c tr:has(td.c-dp.hd) td.c-lv{grid-column:1/-1}
-  table.rc.cx-c td.c-dp{grid-column:3/5;grid-row:3;justify-self:end;align-self:center;padding-top:var(--s-1)}
-  table.rc.cx-c td.c-dp .badge{font-size:10.5px;padding:var(--s-h) var(--s-2)}
+  table.rc.cx-c td.c-lv{grid-column:1/-1}
+  table.rc.cx-c td.c-dp{grid-column:1/-1;grid-row:4;justify-self:start;padding-top:var(--s-1)}
+  table.rc.cx-c td.c-dp .badge{font-size:12px;padding:var(--s-h) var(--s-2)}
 
   /* Mobile Transactions cards (Orders cx-o & Payments cx-pay) */
   table.rc.cx-o tr,table.rc.cx-pay tr{
@@ -1094,6 +1094,9 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 .ol-box>h3{padding:var(--s-4) var(--s-4) 0}
 .ol-box>.hint{margin:0;padding:0 var(--s-4) var(--s-2)}
 .ol-box #olCard{border-top:1px solid var(--line)}
+@media (min-width:601px) and (max-width:1024px){
+  #view .btn,#view .chip,#view .tgl .chip,#view .seg button,#view .ibtn{min-height:40px} /* touch tablets: no 30px targets */
+}
 @media (min-width:641px) and (max-width:1024px){
   #top{padding:var(--s-2) var(--s-5);padding-top:calc(var(--s-2) + env(safe-area-inset-top))}
   .wrap{padding:var(--s-3) var(--s-5) calc(var(--s-10) + env(safe-area-inset-bottom))}
@@ -1396,7 +1399,7 @@ body.ops-on #view{max-width:none;padding:0}
 .hx-leg{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:var(--s-3);font-size:11px;color:var(--muted)}
 .hx-leg i{width:12px;height:12px;border-radius:3px}
 .hx-leg span{margin:0 4px}
-@media (max-width:600px){.hx{grid-template-columns:28px repeat(var(--c),minmax(0,1fr)) 44px;gap:3px}.hx>i{border-radius:4px;font-size:0}.hx-h{font-size:9.5px}.hx-tot i{display:none}.hx-sum b{font-size:15px}}
+@media (max-width:600px){.hx{grid-template-columns:28px repeat(var(--c),minmax(0,1fr)) 48px;gap:3px}.hx>i{border-radius:4px;font-size:0}.hx-h{font-size:10px}.hx-tot i{display:none}.hx-sum b{font-size:15px}}
 
 /* Ringkasan + Laporan on one page */
 .ovgrid.short .ov-cl{grid-column:1/-1}
@@ -1629,7 +1632,7 @@ const fmtDS = fmtD;
 const fmtDT = s => s ? fmtD(s) + ' ' + String(s).slice(11, 16) : '';
 
 const A = {
-  pin: ssGet('apin'), tab: 'overview', settings: { Currency: 'Rp', Locale: 'id-ID' }, services: [], promos: [], users: [], cust: { list: null, q: '', cat: '', sel: null, page: 0 },
+  pin: ssGet('apin'), tab: 'overview', settings: {}, services: [], promos: [], users: [], cust: { list: null, q: '', cat: '', sel: null, page: 0 },
   range: { p: 'today', from: ymd(new Date()), to: ymd(new Date()) },
   rep: { p: 'month', from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), view: 'day', data: null },
   tx: { mode: 'orders', page: 0, rows: [], f: { from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), status: '', pay: '', method: '', type: '', q: '' }, last: null },
@@ -1656,8 +1659,8 @@ document.addEventListener('change', e => {
   A.outlet = e.target.value; try { localStorage.setItem('bo_outlet', A.outlet); } catch (x) {}
   RC.clear(); A.rep.data = null; A.tx.last = null; show(A.tab);
 });
-const num = n => Math.round(Number(n) || 0).toLocaleString(A.settings.Locale || 'id-ID');
-const money = n => (n < 0 ? '-' : '') + (A.settings.Currency || 'Rp') + ' ' + num(Math.abs(n));
+const num = n => Math.round(Number(n) || 0).toLocaleString('id-ID');
+const money = n => (n < 0 ? '-' : '') + 'Rp ' + num(Math.abs(n));
 /* Additional feature switches (Settings > Additional). Default-on switches stay on unless explicitly 'false'. */
 const defOn = v => !/^(false|0|off|no)$/i.test(String(v == null ? 'true' : v));
 const loyaltyOn = () => defOn(A.settings && A.settings.LoyaltyOn);
@@ -2383,7 +2386,7 @@ async function vOverview() {
       const c = (cl || [])[0];
       box.innerHTML = '<h2>Tutup kasir terakhir</h2>' + (c ? `<b class="cl-d">${esc(fmtDS(c.date))}</b><div class="small muted">${c.orders} pesanan${c.closedBy ? ' · ' + esc(c.closedBy) : ''}</div>
         <div class="cl-row"><span>Omset</span><b>${money(c.received)}</b></div>
-        <div class="cl-row"><span>Selisih kas</span><b class="${c.difference === 0 ? 'ok' : 'bad'}">${c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div>
+        <div class="cl-row"><span>Selisih kas</span><b class="${c.closedBy === 'Otomatis' ? 'muted' : c.difference === 0 ? 'ok' : 'bad'}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div>
         <button class="btn" type="button" id="ovClGo">Semua tutup kasir</button>` : '<div class="empty">Belum ada tutup kasir</div>');
       const go = $('#ovClGo'); if (go) go.onclick = () => show('closings');
     }).catch(() => { const box = $('#ovClose'); if (box) box.hidden = true; });
@@ -3191,7 +3194,7 @@ function renderTx() {
     sums = `<span>${r.count} pesanan</span><span>Total <b>${money(r.sumTotal)}</b></span><span>Dibayar <b>${money(r.sumPaid)}</b></span><span>Belum dibayar <b class="${r.sumBalance > 0 ? 'neg' : ''}">${money(r.sumBalance)}</b></span><span class="muted">(pesanan void tidak dijumlahkan)</span>`;
     table = `<thead><tr><th>Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Item</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Pembayaran</th><th>Status</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(o => `<tr class="click" data-no="${esc(o.orderNo)}"><td><b>${esc(o.orderNo)}</b></td><td class="small">${esc(fmtDT(o.createdAt))}</td>
-        <td><span class="ino">${esc(o.orderNo)} . </span><span class="tx-cn">${esc(o.customer)}</span>${o.phone ? `<div class="muted small">${esc(o.phone)}</div>` : ''}</td><td class="trunc" title="${esc(o.itemsText)}">${esc(o.itemsText)}</td>
+        <td><span class="ino">${esc(o.orderNo)} \u00b7 </span><span class="tx-cn">${esc(o.customer)}</span>${o.phone ? `<div class="muted small">${esc(o.phone)}</div>` : ''}</td><td class="trunc" title="${esc(o.itemsText)}">${esc(o.itemsText)}</td>
         <td class="num"><span class="lb">Total</span>${money(o.total)}</td><td class="num"><span class="lb">Dibayar</span>${money(o.paid)}</td><td class="num${o.balance > 0 ? ' neg' : ''}">${money(o.balance)}</td>
         <td>${badge(o.payStatus)}</td><td>${badge(o.status)}${o.pickedUpAt || o.pickedAt ? `<div class="muted small pk">Diambil ${esc(fmtDT(o.pickedUpAt || o.pickedAt))}</div>` : ''}</td><td class="small"><span class="lb">Kasir</span>${esc(o.cashier || '-')}</td></tr>`).join('')}</tbody>`;
   } else {
@@ -3282,8 +3285,8 @@ async function vClosings() {
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Modal awal</span><strong>${money(c.opening)}</strong></div>
-            <div class="cl-cell"><span>Tunai (psn)</span><strong>${money(cashOrd)}</strong></div>
-            <div class="cl-cell"><span>QRIS (psn)</span><strong>${money(qrisOrd)}</strong></div>
+            <div class="cl-cell"><span>Tunai pesanan</span><strong>${money(cashOrd)}</strong></div>
+            <div class="cl-cell"><span>QRIS pesanan</span><strong>${money(qrisOrd)}</strong></div>
             <div class="cl-cell"><span>Transfer</span><strong>${money(trfOrd)}</strong></div>
             ${c.saldo ? `<div class="cl-cell"><span>Saldo Deposit</span><strong>${money(c.saldo)}</strong></div>` : ''}
             ${c.topup ? `<div class="cl-cell"><span>Top-up saldo</span><strong>${money(c.topup)}</strong></div>` : ''}
@@ -4204,10 +4207,7 @@ function vSettings() {
         <label class="field"><span>Alamat</span><input id="sAddr" value="${esc(s.Address)}"></label>
         <label class="field"><span>No. HP</span><input id="sPhone" value="${esc(s.Phone)}"></label>
         <label class="field"><span>Catatan bawah struk</span><textarea id="sFooter" rows="3">${esc(s.Footer)}</textarea></label>
-        <div class="two">
-          <label class="field"><span>Kertas struk</span><select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select></label>
-          <label class="field"><span>Simbol mata uang</span><input id="sCur" value="${esc(s.Currency)}" maxlength="6"></label>
-        </div>
+        <label class="field"><span>Kertas struk</span><select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select></label>
         <label class="field"><span>Kode negara (untuk WhatsApp)</span><input id="sCC" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
         <label class="field"><span>Metode pembayaran</span><input id="sMeth" value="${esc(methodsList().join(','))}" placeholder="Cash,QRIS,Transfer"></label>
         <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 7. Hutang diatur dengan sakelar Hutang (bayar nanti) di bawah.</div>
@@ -4304,9 +4304,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
 ` : ''}
 
       <div class="card set-card b-full"><h3>Isi item di tag tas</h3>
-        <div class="swrow"><div><b>Daftar item di tag tas</b><small id="sTiTxt"></small></div><label class="sw"><input class="add-sw" id="sTiOn" type="checkbox"${featOn('TagItemsOn') && !tagOneOn() ? ' checked' : ''} aria-label="Isi item di tag tas"><span></span></label></div>
-        <div class="swrow"><div><b>1 item 1 tag tas</b><small id="sToTxt"></small></div><label class="sw"><input class="add-sw" id="sToOn" type="checkbox"${tagOneOn() ? ' checked' : ''} aria-label="1 item 1 tag tas"><span></span></label></div>
-        <div class="hint">Hanya satu yang bisa aktif. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama). Jika keduanya mati, tag tas tidak dicetak, hanya struk.</div>
+        <label class="field"><span>Tag tas</span><select id="sTag">${[['none', 'Tidak dicetak, hanya struk'], ['all', 'Semua item di setiap tag'], ['one', '1 item per tag']].map(([v, t]) => `<option value="${v}"${(tagOneOn() ? 'one' : featOn('TagItemsOn') ? 'all' : 'none') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="hint">1 item per tag: mulai item kedua, tag terakhir memuat sisa item. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama).</div>
       </div>
     </div>
 
@@ -4316,7 +4315,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="swrow"><div><b>Buka shift otomatis</b><small id="sAoTxt"></small></div><label class="sw"><input class="add-sw" id="sAoOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoOpenOn || '')) ? ' checked' : ''} aria-label="Auto Buka Kasir"><span></span></label></div>
         <div id="sAoBox"><div class="two">
           <label class="field"><span>Buka jam</span><input id="sAoTime" type="time" value="${esc(s.AutoOpenTime || '08:00')}"></label>
-          <label class="field"><span>Modal awal (${esc(s.Currency || 'Rp')})</span><input id="sAoCash" value="${esc(s.AutoOpenCash || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Modal awal (Rp)</span><input id="sAoCash" value="${esc(s.AutoOpenCash || '0')}" inputmode="numeric"></label>
         </div>
         <div class="hint">Setelah jam ini, POS pertama yang dibuka memulai shift hari ini dengan modal awal ini, kecuali sudah dimulai atau ditutup.</div></div>
       </div>
@@ -4332,7 +4331,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div id="sAlBox">
           <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
           <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
-          <label class="field"><span>Peringatan selisih kas (${esc(s.Currency || 'Rp')})</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Peringatan selisih kas (Rp)</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
           <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = mati.</div>
           <label class="field"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
           <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = mati.</div>
@@ -4344,10 +4343,10 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       <div class="card set-card"><h3>Poin loyalti</h3>
         <div class="swrow"><div><b>Poin loyalti</b><small id="sLOnTxt"></small></div><label class="sw"><input class="add-sw" id="sLOn" type="checkbox"${loyaltyOn() ? ' checked' : ''} aria-label="Poin loyalti"><span></span></label></div>
         <div id="sLBox"><div class="two">
-          <label class="field"><span>Belanja per 1 poin (${esc(s.Currency || 'Rp')})</span><input id="sLE" value="${esc(s.LoyaltyEarn || '0')}" inputmode="numeric"></label>
-          <label class="field"><span>Nilai 1 poin (${esc(s.Currency || 'Rp')})</span><input id="sLV" value="${esc(s.LoyaltyValue || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Belanja per 1 poin (Rp)</span><input id="sLE" value="${esc(s.LoyaltyEarn || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Nilai 1 poin (Rp)</span><input id="sLV" value="${esc(s.LoyaltyValue || '0')}" inputmode="numeric"></label>
         </div>
-        <div class="hint">Member dapat poin saat pesanan lunas (mis. 10000 = 1 poin per ${esc(s.Currency || 'Rp')} 10.000) dan bisa menukar poin sebagai diskon di POS. Isi 0 untuk menghentikan poin.</div>
+        <div class="hint">Member dapat poin saat pesanan lunas (mis. 10000 = 1 poin per Rp 10.000) dan bisa menukar poin sebagai diskon di POS. Isi 0 untuk menghentikan poin.</div>
         <label class="field"><span>Poin kedaluwarsa setelah (bulan)</span><input id="sLX" value="${esc(s.PointsExpireMonths == null ? '12' : s.PointsExpireMonths)}" inputmode="numeric"></label>
         <div class="hint">Tiap kumpulan poin kedaluwarsa setelah sekian bulan (yang terlama dipakai dulu). 12 = satu tahun, 0 = tidak pernah.</div></div>
       </div>
@@ -4421,22 +4420,15 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   [['#sOpOn', 'Aktif. Menu Operasional tampil untuk admin dan manager.', 'Mati. Menu Operasional hanya tampil untuk admin.'],
    ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Mati. Kartu Pembagian Profit disembunyikan.'],
    ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Mati. Semua outlet memakai harga normal.'],
-   ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.'],
-   ['#sTiOn', 'Aktif. Setiap tag tas mencetak semua item.', 'Mati.'],
-   ['#sToOn', 'Aktif. Satu item per tag tas, mulai item kedua. Tag terakhir memuat sisa item.', 'Mati.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
-  { // Isi item di tag tas: only one of the two switches at a time; the card looks off only when both are
-    const a = $('#sTiOn'), b = $('#sToOn');
-    const dim = () => { const c = a.closest('.set-card'); if (c) c.classList.toggle('is-off', !a.checked && !b.checked); };
-    [[a, b], [b, a]].forEach(([x, y]) => x.addEventListener('change', () => { if (x.checked && y.checked) { y.checked = false; y.dispatchEvent(new Event('change')); } dim(); }));
-    dim();
-  }
+   ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
+  if ($('#sTag')) { const t = $('#sTag'), dim = () => t.closest('.set-card').classList.toggle('is-off', t.value === 'none'); t.onchange = dim; dim(); } // Isi item di tag tas
   bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Mati. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
   const paintTrRows = () => {
     $('#sTrList').innerHTML = trRows.length ? trRows.map((t, i) => `<div class="tr-item" data-i="${i}">
       <label class="field" style="grid-column:1/-1"><span>Nama tier</span><input data-k="name" value="${esc(t.name)}" maxlength="20" placeholder="mis. Silver"></label>
-      <label class="field"><span>Mulai total belanja (${esc(s.Currency || 'Rp')})</span><input data-k="from" value="${esc(money(Number(t.from) || 0))}" inputmode="numeric"></label>
+      <label class="field"><span>Mulai total belanja (Rp)</span><input data-k="from" value="${esc(money(Number(t.from) || 0))}" inputmode="numeric"></label>
       <label class="field"><span>Diskon (%)</span><input data-k="pct" value="${esc(t.pct)}" inputmode="numeric"></label>
       <label class="field" style="grid-column:1/-1"><span>Catatan keuntungan (opsional)</span><input data-k="benefit" value="${esc(t.benefit || '')}" maxlength="80" placeholder="mis. Gratis antar-jemput, cuci prioritas"></label>
       <label class="field"><span>Bonus ulang tahun (poin)</span><input data-k="bday" value="${esc(t.bday || 0)}" inputmode="numeric"></label>
@@ -4488,7 +4480,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   const save = async (extra) => {
     const p = {
       ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value, Footer: $('#sFooter').value,
-      PaperMM: $('#sPaper').value, Currency: $('#sCur').value, CountryCode: $('#sCC').value, PayMethods: $('#sMeth').value,
+      PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayMethods: $('#sMeth').value,
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
       WaOn: $('#sWaOn').checked ? 'true' : 'false', WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
       AlertsOn: $('#sAlOn').checked ? 'true' : 'false', MaxDiscPct: $('#sMaxD').value, CashAlertAmt: $('#sCashA').value.replace(/\D/g, ''), VoidAlertN: $('#sVoidA').value.replace(/\D/g, ''), DiscAlertN: $('#sDiscA').value.replace(/\D/g, ''),
@@ -4503,7 +4495,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       AutoCloseOn: $('#sAcOn').checked ? 'true' : 'false', AutoCloseTime: $('#sAcTime').value,
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
       CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
-      ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn'], ['TagItemsOn', '#sTiOn'], ['TagOneItemOn', '#sToOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false']))
+      ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false'])),
+      ...($('#sTag') ? { TagItemsOn: String($('#sTag').value === 'all'), TagOneItemOn: String($('#sTag').value === 'one') } : {})
     };
     if ($('#sMdr')) p.MdrRules = JSON.stringify(Object.fromEntries([0, 1, 2].map(i => [$('#sMdrP' + i).dataset.m,
       { pct: $('#sMdrP' + i).value.replace(',', '.').trim() || '0', min: $('#sMdrN' + i).value.replace(/\D/g, '') || '0' }])));
@@ -4776,7 +4769,7 @@ html.pg-report .fab{display:none}
 .acc-in .att{border:0;padding:0;border-radius:0}
 .rb-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .rb-pill{padding:6px 8px;border-radius:10px;background:var(--hero-chip);display:grid;gap:1px}
-.rb-pill small{font-size:9px;color:var(--hero-sub);font-weight:600}
+.rb-pill small{font-size:10px;color:var(--hero-sub);font-weight:600}
 .rb-pill b{font-size:var(--fs-sm);color:var(--hero-ink);font-weight:700}
 .rb-notes{display:grid;gap:6px}
 .rb-note{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:var(--wash);font-size:var(--fs-xs)}
@@ -4826,7 +4819,7 @@ html.pg-report .fab{display:none}
 .cal-c.no{background:var(--red-w);color:var(--red)}
 .cal-c.td{border-color:var(--pine)}
 .cal-c.sel{border-color:var(--pine);box-shadow:0 0 0 2px var(--pine-w)}
-.cal-c small{font-size:9px;font-weight:700;line-height:1;opacity:.92}
+.cal-c small{font-size:10px;font-weight:700;line-height:1;opacity:.92}
 .cal-day{padding:9px 11px;border-radius:12px;background:var(--wash);display:grid;gap:5px}
 .cal-day-h{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-xs);font-weight:700;color:var(--pine-d)}
 .cal-day-l{display:grid;gap:4px}

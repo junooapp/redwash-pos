@@ -971,14 +971,14 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
         </div>
         <span class="hbtns">
           <button class="btn sm" id="btnDebtList" type="button" title="Daftar hutang">Hutang</button>
-          <button class="btn sm" id="btnTopup" type="button" title="Top-up saldo" hidden>Top-Up</button>
+          <button class="btn sm" id="btnTopup" type="button" title="Top-up saldo" hidden>Top-up</button>
         </span>
       </div>
       <div class="chips" id="filters">
         <button class="chip on" data-f="active">Aktif</button>
         <button class="chip" data-f="ready">Siap</button>
-        <button class="chip" data-f="unpaid">Belum Lunas</button>
-        <button class="chip" data-f="done">Sudah Diambil</button>
+        <button class="chip" data-f="unpaid">Belum lunas</button>
+        <button class="chip" data-f="done">Sudah diambil</button>
         <button class="chip" data-f="all">Semua</button>
       </div>
       <div id="orderList"></div>
@@ -986,7 +986,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 
     <!-- CLOSING -->
     <section class="tab" id="tab-close">
-      <div class="cl-ph"><h1 class="ltitle" id="clTitle">Mulai Kasir</h1>
+      <div class="cl-ph"><h1 class="ltitle" id="clTitle">Mulai kasir</h1>
         <label class="cl-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="clDateTxt">Hari ini</span><input id="clDate" type="date" aria-label="Tanggal tutup kasir"></label></div>
       <div id="clBadge"></div>
       <div id="clBody"></div>
@@ -1008,7 +1008,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   <button type="button" data-tab="new" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Baru</button>
   <button type="button" data-tab="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Pesanan</button>
   <button id="btnScan" type="button" aria-label="Scan QR"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg><span>Scan<br>QR</span></button>
-  <button type="button" data-tab="close"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span id="tabCloseLbl">Mulai Kasir</span></button>
+  <button type="button" data-tab="close"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span id="tabCloseLbl">Mulai kasir</span></button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Pengaturan</button>
 </nav>
 
@@ -1048,17 +1048,17 @@ const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) {
 const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
 
 const STATUS = ['Received', 'Washing', 'Ready', 'Picked Up'];
-const SL = { 'Received': 'Diterima', 'Washing': 'Diproses', 'Ready': 'Siap', 'Picked Up': 'Sudah Diambil' };
+const SL = { 'Received': 'Diterima', 'Washing': 'Diproses', 'Ready': 'Siap', 'Picked Up': 'Sudah diambil' };
 const slabel = s => SL[s] || s;
 function loadUser() { try { return JSON.parse(lsGet('user') || ssGet('user') || 'null'); } catch (e) { return null; } }
 const S = {
-  pin: lsGet('pin') || ssGet('pin'), settings: { Currency: 'Rp', Locale: 'id-ID', CountryCode: '62', PaperMM: '58', ShopName: 'Red Wash Laundromat' },
+  pin: lsGet('pin') || ssGet('pin'), settings: { CountryCode: '62', PaperMM: '58', ShopName: 'Red Wash Laundromat' },
   services: [], promos: [], adminUrl: '', cart: [], customerId: '', dueDays: 2, filter: 'active', busy: 0, user: loadUser(), staff: '', sheetUrl: '', cl: null,
   disc: { type: 'pct', value: '' } // cart discount: type 'pct' (%) or 'amt' (amount)
 };
 S.staff = S.user ? S.user.name : '';
 
-const num = n => Math.round(Number(n) || 0).toLocaleString(S.settings.Locale || 'id-ID');
+const num = n => Math.round(Number(n) || 0).toLocaleString('id-ID');
 /* Skeleton loading: grey shimmering bars in the shape of what is coming, instead of a "Memuat…" line. */
 const SK = {
   bar: (w, c) => `<i class="sk${c ? ' ' + c : ''}" style="width:${w}%"></i>`,
@@ -1066,7 +1066,7 @@ const SK = {
   rows: n => SK.wrap(Array.from({ length: n || 5 }, (_, i) => `<div class="sk-row"><div class="sk-col">${SK.bar([46, 58, 38, 52, 42][i % 5])}${SK.bar([30, 24, 34, 28, 22][i % 5], 'sm')}</div>${SK.bar(18, 'sm')}</div>`).join('')),
   card: () => SK.wrap(`<div class="sk-col">${SK.bar(40, 'sm')}${SK.bar(62, 'lg')}</div><div class="sk-col">${SK.bar(78)}${SK.bar(54)}${SK.bar(66)}</div>`, 'card sk-card')
 };
-const money = n => (S.settings.Currency || 'Rp') + ' ' + num(n);
+const money = n => 'Rp ' + num(n);
 /* currency text boxes: shows "Rp 50.000" while typing; curVal() reads the number back */
 const curFmt = n => (n === '' || n === null || n === undefined) ? '' : money(n);
 const curVal = v => Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0;
@@ -1079,7 +1079,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const parseD = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
-const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 // ddd, dd mmm yyyy
 const fmtD = s => { if (!s) return ''; const d = parseD(s); return DAY3[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON3[d.getMonth()] + ' ' + d.getFullYear(); };
 const fmtDT = s => s ? fmtD(s) + ' ' + String(s).slice(11, 16) : '';
@@ -1753,7 +1753,7 @@ function renderServices() {
   }).join('');
   const none = q && act.length && !act.some(hit) ? `<div class="card"><div class="empty">Tidak ada layanan untuk '${esc($('#svcQ').value.trim())}'</div></div>` : '';
   $('#svcGroups').removeAttribute('aria-busy');
-  $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back office.</div></div>';
+  $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back Office.</div></div>';
 }
 $('#svcQ').addEventListener('input', () => { $('#svcQx').hidden = !$('#svcQ').value; renderServices(); });
 $('#svcQ').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur(); });
@@ -1792,7 +1792,7 @@ $('#svcGroups').addEventListener('click', e => {
     if (!s.custIds.includes(S.forCust.id)) return toast('Pesanan ini untuk ' + S.forCust.name + '. ' + s.name + ' khusus untuk pelanggan lain.', true);
     return add();
   }
-  if (!list.length) return toast('Pelanggan untuk ' + s.name + ' tidak ditemukan. Periksa di Back office.', true);
+  if (!list.length) return toast('Pelanggan untuk ' + s.name + ' tidak ditemukan. Periksa di Back Office.', true);
   if (list.length === 1) { S.forCust = list[0]; toast('Pelanggan: ' + list[0].name); return add(); }
   openCustPicker('', c => { S.forCust = c; add(); }, list);
 });
@@ -2367,13 +2367,13 @@ function receiptHtml(o) {
     <div class="c b">${esc(s.ShopName)}</div>
     ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
     <hr>
-    ${L('No', esc(o.orderNo))}${L('Date', esc(fmtDTS(o.createdAt)))}${L('Customer', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
-    ${o.dueDate ? L('Ready by', esc(fmtD(o.dueDate))) : ''}
+    ${L('No', esc(o.orderNo))}${L('Tanggal', esc(fmtDTS(o.createdAt)))}${L('Pelanggan', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
+    ${o.dueDate ? L('Siap', esc(fmtD(o.dueDate))) : ''}
     <hr>
     ${o.items.map(itemHtml).join('')}
     <hr>
-    ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Discount', '-' + num(o.discount)) : ''}
-    ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('BALANCE', money(o.balance), 'b') : ''}
+    ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Diskon', '-' + num(o.discount)) : ''}
+    ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">Belum Bayar</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(s.Footer)}</div>
@@ -2452,14 +2452,14 @@ async function receiptCanvas(o) {
   const HR = () => { ops.push({ k: 'h', y: y + LH / 2 }); y += LH; };
   if (logoOn() && s.Logo) { const im = await loadImg(s.Logo); if (im) { const h = Math.min(90, im.height * (W * .45 / im.width)), w = im.width * h / im.height; ops.push({ k: 'i', im, w, h, y }); y += h + 8; } }
   C(s.ShopName); headLines(s).forEach(l => C(l)); if (s.Phone) C(s.Phone);
-  HR(); L('No', o.orderNo); L('Date', fmtDTS(o.createdAt)); L('Customer', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Ready by', fmtD(o.dueDate)); HR();
+  HR(); L('No', o.orderNo); L('Tanggal', fmtDTS(o.createdAt)); L('Pelanggan', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Siap', fmtD(o.dueDate)); HR();
   o.items.forEach(i => {
     T(i.name); L(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total));
     if (i.off || i.free) L('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off));
     includesOf(i).forEach(n => T('- ' + n));
   });
-  HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Discount', '-' + num(o.discount));
-  L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('BALANCE', money(o.balance));
+  HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Diskon', '-' + num(o.discount));
+  L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance));
   { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'Belum Bayar' : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: st === 'Belum Bayar' }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
   HR(); String(s.Footer || '').split('\n').forEach(l => { if (l.trim()) C(l); });
@@ -2656,7 +2656,7 @@ function renderDetail(o) {
   const body = openSheet(`
     <div class="between"><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3><span class="badge ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
     <div class="muted small">${esc(o.orderNo)} \u00b7 ${esc(fmtDT(o.createdAt))}${o.phone ? ' \u00b7 ' + esc(o.phone) : ''}</div>
-    ${o.dueDate ? `<div class="small muted">Ready by ${esc(fmtD(o.dueDate))}</div>` : ''}
+    ${o.dueDate ? `<div class="small muted">Siap ${esc(fmtD(o.dueDate))}</div>` : ''}
     ${o.pickedAt ? `<div class="small muted">Diambil ${esc(fmtDT(o.pickedAt))}${o.pickedBy ? ' \u00b7 ' + esc(o.pickedBy) : ''}</div>` : ''}
     ${noteParts(o.notes).pcs ? `<div class="small"><b>Jumlah: ${noteParts(o.notes).pcs} pcs</b></div>` : ''}${noteParts(o.notes).text ? `<div class="small">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr>
@@ -2664,7 +2664,7 @@ function renderDetail(o) {
       ? `<div class="item-row"><span style="flex:1">${esc(i.name)}<br><small class="muted">${i.free ? 'Gratis' : money(i.price)}${i.promo ? ' \u00b7 ' + esc(i.promo.name) : ''}</small></span>
          <input style="width:90px;margin:0;text-align:center" type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(i.qty)}" data-eq="${k}"${i.free ? ' disabled' : ''}></div>`
       : `<div class="kv"><span>${esc(i.name)} \u00b7 ${qtyTxt(i.qty)}</span><span>${i.free ? 'Gratis' : money(i.total)}</span></div>`).join('')}
-    ${canEdit ? '<button class="btn block" id="saveItems" hidden>Save weight / qty changes</button>' : ''}
+    ${canEdit ? '<button class="btn block" id="saveItems" hidden>Simpan perubahan berat / jumlah</button>' : ''}
     <hr>
     <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
     ${o.discount ? `<div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
@@ -2675,7 +2675,7 @@ function renderDetail(o) {
     ${o.balance > 0 ? `<button class="btn primary block" id="dPay">Bayar \u00b7 ${money(o.balance)}</button>` : ''}
     ${editable ? `<hr><span class="lbl">Status</span><div class="steps" role="group" aria-label="Status pesanan">${STEPS.map((st, k) =>
       `<button class="btn step${k === idx ? ' on' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${st[1]}</button>`).join('')}</div>` : ''}
-    <div class="btnrow compact"><button class="btn" id="dReceipt">Cetak Struk</button>${waOn() ? '<button class="btn" id="dWa">WhatsApp</button>' : ''}</div>
+    <div class="btnrow compact"><button class="btn" id="dReceipt">Cetak struk</button>${waOn() ? '<button class="btn" id="dWa">WhatsApp</button>' : ''}</div>
     ${editable ? '<button class="btn danger block" id="dVoid">Batalkan Pesanan</button>' : ''}`);
   S.open = { no: o.orderNo, sig: orderSig(o) };
 
@@ -2683,7 +2683,7 @@ function renderDetail(o) {
   const si = $('#saveItems', body);
   if (si) si.onclick = async () => {
     si.disabled = true;
-    try { const r = await rpc('updateItems', o.orderNo, $$('[data-eq]', body).map(i => parseFloat(i.value) || 0)); toast('Order updated'); renderDetail(r); }
+    try { const r = await rpc('updateItems', o.orderNo, $$('[data-eq]', body).map(i => parseFloat(i.value) || 0)); toast('Pesanan diperbarui'); renderDetail(r); }
     catch (e) { fail(e); si.disabled = false; }
   };
   $('#dCust', body).onclick = () => openHistory(o);
@@ -2705,7 +2705,7 @@ function renderDetail(o) {
       const reason = vn.value.replace(/\s+/g, ' ').trim();
       if (!reason) return fieldErr(vn, 'Alasan wajib diisi');
       go.disabled = true;
-      try { renderDetail(await rpc('voidOrder', o.orderNo, S.staff, reason)); toast('Order voided'); }
+      try { renderDetail(await rpc('voidOrder', o.orderNo, S.staff, reason)); toast('Pesanan di-void'); }
       catch (e) { fail(e); go.disabled = false; }
     };
     go.onclick = run;
@@ -3025,7 +3025,7 @@ async function pickupScanned(o) {
   const msg = o.status === 'Ready'
     ? o.customer + ' (' + o.orderNo + ')' + (o.balance > 0 ? ' · sisa ' + money(o.balance) : ' · Lunas') + '. Lanjutkan pengambilan?'
     : o.customer + ' (' + o.orderNo + ') masih ' + slabel(o.status) + '. Tandai sudah diambil?';
-  if (!await askConfirm(title, msg, o.balance > 0 ? 'Bayar & Ambil' : 'Sudah Diambil')) { renderDetail(o); return; }
+  if (!await askConfirm(title, msg, o.balance > 0 ? 'Bayar & ambil' : 'Sudah diambil')) { renderDetail(o); return; }
   if (o.balance > 0) return collect(o, true, true); // unpaid: take payment first, then it is marked picked up
   await rpc('setStatus', o.orderNo, 'Picked Up', S.staff);
   toast('Sudah diambil: ' + o.customer + ' \u00b7 ' + o.orderNo);
@@ -3186,9 +3186,9 @@ async function loadClosing() {
 /* One nav button, two jobs: "Mulai Kasir" (enter Kas Awal) until the shift is started, then "Tutup Kasir" until it is closed. */
 function shiftLabels(c) {
   if (c && c.date === ymd(new Date())) S.shiftOpen = !!c.started;
-  const t = S.shiftOpen ? 'Tutup Kasir' : 'Mulai Kasir';
+  const t = S.shiftOpen ? 'Tutup kasir' : 'Mulai kasir';
   const a = $('#tabCloseLbl'); if (a) a.textContent = t;
-  const b = $('#clTitle'); if (b) b.textContent = (S.cl && S.cl.date !== ymd(new Date())) ? 'Tutup Kasir' : t;
+  const b = $('#clTitle'); if (b) b.textContent = (S.cl && S.cl.date !== ymd(new Date())) ? 'Tutup kasir' : t;
 }
 /* Auto Buka Kasir: once the set time has passed, the first POS device that is open starts today's shift. */
 let aoDone = '', aoNext = 0;
@@ -3258,7 +3258,7 @@ function renderStart() {
     <div class="cl-sec">Kas awal (modal laci)</div>
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">
     <div class="cl-q" id="clQ">${Q.map(v => `<button type="button" data-v="${v}" class="${v === c.opening ? 'on' : ''}">${money(v)}</button>`).join('')}</div>
-    <div class="cl-btns"><button class="btn primary" id="clStart">Mulai Kasir</button></div>`;
+    <div class="cl-btns"><button class="btn primary" id="clStart">Mulai kasir</button></div>`;
   $('#clHistory').innerHTML = histHtml(c);
   const qOn = () => { const v = curVal($('#clOpen').value); $('#clQ').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); };
   $('#clOpen').addEventListener('input', e => { curInput(e.target); qOn(); });
@@ -3272,7 +3272,7 @@ function renderStart() {
 function histHtml(c) {
   return c.history.length ? c.history.map(h => `
     <div class="cl-h"><div class="m"><b>${esc(fmtD(h.date))}</b><small>${h.orders} pesanan</small></div>
-    <div class="r"><b>${money(h.received)}</b><div>${h.difference === 0 ? '<span class="cl-tag ok">Pas</span>'
+    <div class="r"><b>${money(h.received)}</b><div>${h.auto ? '<span class="cl-tag">Tidak dihitung</span>' : h.difference === 0 ? '<span class="cl-tag ok">Pas</span>'
       : `<span class="cl-tag ${h.difference < 0 ? 'bad' : 'warn'}">${h.difference > 0 ? '+' : '\u2212'}${money(Math.abs(h.difference))}</span>`}</div></div></div>`).join('')
     : '<div class="empty">Belum ada riwayat tutup kasir</div>';
 }
@@ -3373,7 +3373,7 @@ function closingRows() {
   const sp = methodSplit(c), tcn = (c.topup && c.topup.counts) || {}, tk = Object.keys(sp.top);
   Object.keys(sp.sale).forEach(m => {
     const n = ((c.methodCounts && c.methodCounts[m]) || 0) - (tcn[m] || 0);
-    kv((m === 'Cash' ? 'Cash diterima' : m) + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
+    kv((m === 'Cash' ? 'Tunai diterima' : m) + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
   });
   if (c.refunds) kv('Pengembalian', '-' + num(c.refunds));
   R.push({ t: 'hr' }); kv('Total pembayaran pesanan', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
@@ -3388,7 +3388,7 @@ function closingRows() {
   head('HUTANG');
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
-  kv('Kas awal', num(open)); kv('Cash diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
+  kv('Kas awal', num(open)); kv('Tunai diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
   kv('Kas dihitung', num(cnt));
   kv('Selisih', (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
   const liveNotes = $('#clNotes') ? $('#clNotes').value.trim() : c.notes;
@@ -3480,10 +3480,10 @@ function receiptText(o) {
   headLines(s).forEach(l => L.push(ctr(l)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
-  L.push(hr, ln('No', o.orderNo), ln('Date', fmtDTS(o.createdAt)),
-    'Customer' + ' '.repeat(Math.max(1, w - 8 - cn.length)) + '\x01' + cn + '\x02'); // customer name in bold
+  L.push(hr, ln('No', o.orderNo), ln('Tanggal', fmtDTS(o.createdAt)),
+    'Pelanggan' + ' '.repeat(Math.max(1, w - 9 - cn.length)) + '\x01' + cn + '\x02'); // customer name in bold
   if (o.tier) L.push(ln('Member', String(o.tier.name)));
-  if (o.dueDate) L.push(ln('Ready by', fmtD(o.dueDate)));
+  if (o.dueDate) L.push(ln('Siap', fmtD(o.dueDate)));
   L.push(hr);
   o.items.forEach(i => {
     L.push(i.name, ln(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)));
@@ -3492,9 +3492,9 @@ function receiptText(o) {
     inc.forEach(n => L.push('  - ' + n));
   });
   L.push(hr, ln('Subtotal', money(o.subtotal)));
-  if (o.discount) L.push(ln('Discount', '-' + num(o.discount)));
+  if (o.discount) L.push(ln('Diskon', '-' + num(o.discount)));
   L.push(ln('TOTAL', money(o.total)), ln('Bayar', money(o.paid)));
-  if (o.balance > 0) L.push(ln('BALANCE', money(o.balance)));
+  if (o.balance > 0) L.push(ln('SISA', money(o.balance)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
   { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push('Catatan: ' + np.text); }
   if (s.Footer) L.push(hr, ...String(s.Footer).split(/\r?\n/).map(ctr));
@@ -3580,7 +3580,7 @@ async function printOrder(o, loads) {
       const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
       let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; });
       await sendBytes(out); return true;
-    } catch (e) { toast('Printer failed. Using browser print.', true); }
+    } catch (e) { toast('Printer gagal. Mencetak lewat browser.', true); }
   }
   printHtml(receiptHtml(o) + tagsHtml(o, n));
   return false;
@@ -3632,7 +3632,6 @@ function printerState() {
 function renderMore() {
   const s = S.settings, u = S.user || {}, admin = !!u.role && u.role !== 'cashier';
   const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  const paper = s.PaperMM === '80' ? '80' : '58';
   $('#tab-more').innerHTML = `<h1 class="ltitle">Pengaturan</h1>
     <div class="set-card"><div class="set-acct">
       <div class="m"><b>${esc(u.name || S.staff || '-')}</b><small>${({ manager: 'Manager', supervisor: 'Supervisor' })[u.role] || (admin ? 'Admin' : 'Kasir')}${u.username ? ' · ' + esc(u.username) : ''}</small></div>
@@ -3647,8 +3646,6 @@ function renderMore() {
         <button class="set-sw" id="sAuto" type="button" role="switch" aria-checked="${autoPrintOn()}" aria-label="Cetak otomatis"></button></div>
       <div class="srow${autoPrintOn() ? '' : ' off'}" id="cpRow"><div class="m"><b>Jumlah cetak</b><small>Untuk struk otomatis</small></div>
         <div class="set-seg" id="sCopies" role="group" aria-label="Jumlah cetak">${[1, 2].map(v => `<button type="button" data-cp="${v}" aria-pressed="${v === printCopies()}"${autoPrintOn() ? '' : ' disabled'}>${v}\u00d7</button>`).join('')}</div></div>
-      <div class="srow"><div class="m"><b>Ukuran kertas</b><small>Sesuaikan dengan printer</small></div>
-        <div class="set-seg" id="sPaper" role="group" aria-label="Ukuran kertas">${['58', '80'].map(v => `<button type="button" data-mm="${v}" aria-pressed="${v === paper}">${v} mm</button>`).join('')}</div></div>
     </div>
     ${admin && logoOn() ? `<div class="cl-sec">Struk</div>
     <div class="set-card"><div class="srow">
@@ -3703,12 +3700,6 @@ $('#tab-more').addEventListener('click', async e => {
     const b = e.target.closest('[data-cp]'); if (b.getAttribute('aria-pressed') === 'true') return;
     $('#sCopies').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     lsSet('printCopies', b.dataset.cp); toast('Struk otomatis dicetak ' + b.dataset.cp + '\u00d7');
-  }
-  else if (e.target.closest('#sPaper [data-mm]')) {
-    const b = e.target.closest('[data-mm]'); if (b.getAttribute('aria-pressed') === 'true') return;
-    const all = $('#sPaper').querySelectorAll('button'); all.forEach(x => x.setAttribute('aria-pressed', x === b));
-    try { S.settings = Object.assign(S.settings, await rpc('saveSettings', { PaperMM: b.dataset.mm })); toast('Tersimpan'); }
-    catch (err) { fail(err); renderMore(); }
   }
   else if (e.target.closest('#logoPick')) { $('#logoFile').click(); }
   else if (e.target.closest('#logoDel')) {
