@@ -588,6 +588,13 @@ td{padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line);vertical-al
 tfoot td{background:var(--fill);color:var(--ink);border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
 tbody tr:last-child td{border-bottom:0}
 tbody tr.click{cursor:pointer}
+/* Sortable headers (Semua pelanggan): the arrow shows only on the sorted column */
+.th-sort{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:var(--s-1);white-space:nowrap;min-height:24px}
+.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
+.th-sort svg{width:12px;height:12px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+th[aria-sort] .th-sort svg{opacity:1}
+th[aria-sort=ascending] .th-sort svg{transform:rotate(180deg)}
+@media (min-width:1025px){#cSort{display:none}} /* wide screens sort by the headers */
 @media (min-width:1025px){tbody tr.click td{transition:background-color var(--dur-micro) var(--ease)}tbody tr.click:hover td{background:var(--fill)}}
 tbody tr.tapped td{background:var(--acc-soft)}
 tr.off td{opacity:0.5}tr.off td:last-child,tr.off td:nth-last-child(2){opacity:1}
@@ -3423,6 +3430,7 @@ async function vCustomers() {
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Cari nama atau HP" value="${esc(C.q)}" style="min-width:230px">
       <select id="cCat"><option value="">Semua kategori</option><option${C.cat === 'Member' ? ' selected' : ''}>Member</option><option${C.cat === 'Guest' ? ' selected' : ''}>Guest</option></select>
+      <select id="cSort" aria-label="Urutkan pelanggan"></select>
       <span class="sp"></span><span class="muted small" id="cCount"></span>
     </div>
     <div class="toolbar" id="cBarQuiet" hidden>
@@ -3433,6 +3441,7 @@ async function vCustomers() {
     <div class="card flush" id="cCard">${SK.rows(8)}</div>`;
   $('#cQ').oninput = afterTyping(e => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); });
   $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
+  $('#cSort').onchange = e => { const [k, dir] = e.target.value.split(':'); C.sort = { k, dir: +dir }; C.page = 0; paintCustomers(); };
   $('#cDays').onchange = e => { C.days = Number(e.target.value) || 30; loadQuiet(); };
   $('#cDup').onclick = openDupes;
   $('#cAdd').onclick = addCustomer;
@@ -3450,21 +3459,59 @@ async function vCustomers() {
   $('#cMode').onclick = e => { const b = e.target.closest('button'); if (b) { C.mode = b.dataset.m; draw(); } };
   draw();
 }
+/* Semua pelanggan: sort by a column header (wide screens) or the Urutkan list (narrow screens, where the header row is hidden).
+   key: [header text, value of a customer, first-click direction: 1 = A-Z or smallest first, -1 = biggest or newest first] */
+const CUS_SORT = {
+  name: ['Pelanggan', c => String(c.name || ''), 1],
+  deposit: ['Saldo', c => +c.deposit || 0, -1],
+  member: ['Member', c => c.category === 'Member' ? 1 : 0, -1],
+  points: ['Poin', c => c.category === 'Member' ? +c.points || 0 : -1, -1],
+  orders: ['Pesanan', c => +c.orders || 0, -1],
+  spent: ['Total belanja', c => +c.spent || 0, -1],
+  last: ['Kunjungan terakhir', c => String(c.lastVisit || c.createdAt || ''), -1],
+  unpaid: ['Hutang', c => +c.unpaid || 0, -1]
+};
+const CUS_SORT_OPTS = [['last', -1, 'Kunjungan terakhir'], ['name', 1, 'Nama A–Z'], ['name', -1, 'Nama Z–A'], ['spent', -1, 'Total belanja terbanyak'], ['orders', -1, 'Pesanan terbanyak'],
+  ['unpaid', -1, 'Hutang terbesar'], ['deposit', -1, 'Saldo terbesar'], ['member', -1, 'Member dulu'], ['points', -1, 'Poin terbanyak']];
+const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+function sortCustomers(rows, S) {
+  const get = CUS_SORT[S.k][1];
+  return rows.sort((a, b) => {
+    if (S.k === 'name') return byName(a, b) * S.dir;
+    const x = get(a), y = get(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * S.dir || byName(a, b); // ties: name A-Z, so one import batch keeps a steady order
+  });
+}
+const sortTh = (k, S, cls) => `<th${cls ? ` class="${cls}"` : ''}${S.k === k ? ` aria-sort="${S.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="th-sort" data-sk="${k}">${CUS_SORT[k][0]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></th>`;
+function sortOptions(S) {
+  const opts = CUS_SORT_OPTS.filter(o => o[0] !== 'points' || loyaltyOn());
+  if (!opts.some(o => o[0] === S.k && o[1] === S.dir)) opts.push([S.k, S.dir, CUS_SORT[S.k][0] + (S.dir > 0 ? ' (naik)' : ' (turun)')]); // a header order the list has no name for
+  return opts.map(o => `<option value="${o[0]}:${o[1]}"${o[0] === S.k && o[1] === S.dir ? ' selected' : ''}>${o[2]}</option>`).join('');
+}
 function paintCustomers() {
   const C = A.cust; if (!C.list || !$('#cCard')) return;
   $('#cCard').onchange = memberSwitch;
   const q = C.q.toLowerCase(), d = q.replace(/\D/g, '');
-  const rows = C.list.filter(c => (!C.cat || c.category === C.cat) && (!q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && c.phone.indexOf(d) >= 0)));
+  const S = C.sort || (C.sort = { k: 'last', dir: -1 });
+  const rows = sortCustomers(C.list.filter(c => (!C.cat || c.category === C.cat) && (!q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && c.phone.indexOf(d) >= 0))), S);
+  if ($('#cSort')) $('#cSort').innerHTML = sortOptions(S);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); C.page = Math.min(C.page, pages - 1);
   const view = rows.slice(C.page * PAGE, C.page * PAGE + PAGE);
   $('#cCount').textContent = rows.length + ' pelanggan';
-  $('#cCard').innerHTML = rows.length ? `<div class="tbl"><table class="rc cx-c"><thead><tr><th>Pelanggan</th><th>Saldo</th><th>Member</th>${loyaltyOn() ? '<th class="num">Poin</th>' : ''}<th class="num">Pesanan</th><th class="num">Total belanja</th><th>Kunjungan terakhir</th><th class="num">Hutang</th></tr></thead><tbody>
+  $('#cCard').innerHTML = rows.length ? `<div class="tbl"><table class="rc cx-c"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
     ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 ? '' : ' hd'}">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}</td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
      ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
     </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span><span><button class="btn sm" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>` : '')
     : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan saat kasir membuat pesanan dengan nama atau nomor HP.</div>';
   $('#cCard').onclick = e => {
     if (e.target.closest('.sw')) return;
+    const sk = e.target.closest('[data-sk]');
+    if (sk) { // same header again reverses; a new header starts in its own direction
+      const k = sk.dataset.sk;
+      C.sort = C.sort.k === k ? { k, dir: -C.sort.dir } : { k, dir: CUS_SORT[k][2] }; C.page = 0;
+      paintCustomers(); const again = $(`#cCard [data-sk="${k}"]`); if (again) again.focus();
+      return;
+    }
     const tr = e.target.closest('tr[data-id]'); if (tr) { C.sel = tr.dataset.id; vCustomers(); return; }
     if (e.target.id === 'cPrev') { C.page--; paintCustomers(); } else if (e.target.id === 'cNext') { C.page++; paintCustomers(); }
   };
