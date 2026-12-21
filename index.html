@@ -3292,11 +3292,11 @@ function renderClosing() {
   else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), c.orders + ' pesanan ' + (today ? 'hari ini' : 'hari itu'));
   else clStatus('wait', 'clock', 'Belum ditutup', c.orders + ' pesanan');
   $('#clBody').innerHTML = `
-    <div class="cl-hero"><small>Uang tunai seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
+    <div class="cl-hero"><small>Uang cash seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
     ${editOpen ? `<div class="cl-sec">Kas awal (modal laci)</div>
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
       : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
-    <div class="cl-sec">Uang tunai yang dihitung</div>
+    <div class="cl-sec">Uang cash yang dihitung</div>
     <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
     <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
     <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
@@ -3327,7 +3327,7 @@ const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAl
 function calcClosing() {
   const op = curVal($('#clOpen').value), exp = op + S.cl.cash, tc = (S.cl.topup && S.cl.topup.methods && S.cl.topup.methods.Cash) || 0;
   $('#clExp').textContent = money(exp);
-  $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>tunai ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
+  $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
   const diff = curVal(raw) - exp;
@@ -3373,7 +3373,7 @@ function closingRows() {
   const sp = methodSplit(c), tcn = (c.topup && c.topup.counts) || {}, tk = Object.keys(sp.top);
   Object.keys(sp.sale).forEach(m => {
     const n = ((c.methodCounts && c.methodCounts[m]) || 0) - (tcn[m] || 0);
-    kv((m === 'Cash' ? 'Tunai diterima' : m) + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
+    kv((m === 'Cash' ? 'Cash diterima' : m) + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
   });
   if (c.refunds) kv('Pengembalian', '-' + num(c.refunds));
   R.push({ t: 'hr' }); kv('Total pembayaran pesanan', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
@@ -3388,7 +3388,7 @@ function closingRows() {
   head('HUTANG');
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
-  kv('Kas awal', num(open)); kv('Tunai diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
+  kv('Kas awal', num(open)); kv('Cash diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
   kv('Kas dihitung', num(cnt));
   kv('Selisih', (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
   const liveNotes = $('#clNotes') ? $('#clNotes').value.trim() : c.notes;

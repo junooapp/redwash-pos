@@ -269,9 +269,21 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .card h2,.card h3{margin:0 0 var(--s-3);font:700 16px/1.25 var(--font-display);letter-spacing:-0.02em;color:var(--ink);text-wrap:balance}
 .cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s-4)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-3)}
-.mdr-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr) minmax(0,1.3fr);gap:var(--s-2);align-items:center;margin-bottom:var(--s-2)}
-.mdr-row input{margin:0;min-width:0}
-.mdr-row.mdr-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:var(--s-1)}
+/* Metode pembayaran: one row per method; move, name, switch, remove, then its MDR fields */
+.pay-cnt{float:right;font-size:12px;font-weight:600;color:var(--muted)}
+.pay-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:var(--s-2) var(--s-3);align-items:center;padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.pay-row.pay-cash{grid-template-columns:minmax(0,1fr) auto;border-top:0;padding-top:0}
+.pay-nm{min-width:0;overflow-wrap:anywhere}
+.pay-row.off .pay-nm,.pay-row.off .pay-mdr{opacity:.55}
+.pay-mv{display:flex;gap:var(--s-1)}
+.pay-ib{width:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.pay-ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pay-rm{color:var(--bad)}
+.pay-mdr{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--s-2);align-items:end}
+.pay-mdr span{display:block;font-size:12px;color:var(--muted);margin-bottom:var(--s-1)}
+.pay-mdr input{margin:0;width:100%;min-width:0}
+.pay-add{display:flex;gap:var(--s-2);padding-top:var(--s-3);border-top:1px solid var(--line)}
+.pay-add input{flex:1;min-width:0;margin:0}
 .pkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-4);align-items:start}
 .pk-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;margin-bottom:var(--s-2)}
 .pk-hd h2{margin:0}
@@ -1079,7 +1091,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) h3+.hint{margin-top:0}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>.btn,
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>div>.btn,
-#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.tr-grid,.mdr-row:has(+ .hint)){margin-bottom:var(--s-3)}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.tr-grid,.pay-add){margin-bottom:var(--s-3)}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) textarea{vertical-align:top;display:block}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.two,.tr-grid) .field{margin-bottom:0}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .two{margin-bottom:var(--s-3)}
@@ -2170,8 +2182,12 @@ const kpiCard = (cls, lbl, val, sub, ico, tone, o) => {
 /* ======================= OPERATIONAL (its own app and Google Sheet; data only through the login) ======================= */
 window.opsCall = q => rpcRaw('ops', q);
 const MDR_DEF = { 'QRIS': { pct: 0.7, min: 100000 }, 'Debit Bank BCA': { pct: 0.15, min: 0 }, 'Debit Bank Lain': { pct: 1, min: 0 } };
-const mdrRules = () => { let r = {}; try { r = JSON.parse(A.settings.MdrRules || '{}') || {}; } catch (e) {} return Object.fromEntries(Object.keys(MDR_DEF).map(k => [k, r[k] || MDR_DEF[k]])); };
-window.opsCtx = () => ({ mdr: mdrRules(), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
+/* Payment methods besides Cash, in POS order, each on or off (PayList). Shops saved before it existed: every method in PayMethods, on. */
+const payList = () => { let a = null; try { a = JSON.parse(A.settings.PayList || 'null'); } catch (e) {} return Array.isArray(a) ? a : methodsList().filter(m => m !== 'Cash').map(name => ({ name, on: true })); };
+const mdrOf = m => { let r = {}; try { r = JSON.parse(A.settings.MdrRules || '{}') || {}; } catch (e) {} return r[m] || MDR_DEF[m] || { pct: 0, min: 0 }; };
+const mdrRules = () => Object.fromEntries([...new Set(payList().map(x => x.name).concat(Object.keys(MDR_DEF)))].map(m => [m, mdrOf(m)]));
+const canMdr = () => A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')); // same rule as the Operasional menu
+window.opsCtx = () => ({ mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
   if (w && typeof w.goTo === 'function') { if (typeof w.renderAll === 'function') w.renderAll(); w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
@@ -2586,7 +2602,7 @@ function reportTable(v, d) {
     const tp = t.topup || 0;
     const rows = d.methods.map(x => [x.method, x.count, x.amount - (x.top || 0), x.top || 0, x.amount, pct(x.amount - (x.top || 0), t.received) + '%']);
     const notes = [];
-    if (t.cashIn != null && (tp || d.methods.some(x => x.method === 'Saldo Deposit'))) notes.push('Uang masuk tunai & bank (termasuk top-up, tanpa Saldo Deposit): ' + money(t.cashIn) + '.');
+    if (t.cashIn != null && (tp || d.methods.some(x => x.method === 'Saldo Deposit'))) notes.push('Uang masuk cash & bank (termasuk top-up, tanpa Saldo Deposit): ' + money(t.cashIn) + '.');
     if (t.refunds) notes.push('Refund di periode ini: ' + money(t.refunds) + ' (sudah dikurangi dari Pembayaran pesanan).');
     return { head: ['Metode pembayaran', 'Transaksi', 'Pembayaran pesanan', 'Top-up saldo', 'Bersih per metode', 'Porsi omset'], num: [1, 2, 3, 4, 5], empty: !d.methods.length && !t.unpaid,
       rows: rows.concat([['Hutang (belum dibayar dari pesanan periode ini)', t.unpaidOrders, t.unpaid, '', '', '']]),
@@ -3201,7 +3217,7 @@ function renderTx() {
     const tp = r.top || {};
     const ordTot = r.orderTotal != null ? r.orderTotal : (r.total - (r.topTotal || 0));
     sums = `<span>${r.count} entri</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Top-up <b>${money(r.topTotal || 0)}</b></span>` +
-      (r.cashInTotal != null ? `<span>Uang masuk tunai &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
+      (r.cashInTotal != null ? `<span>Uang masuk cash &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
       Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(m)} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
     table = `<thead><tr><th>Tanggal</th><th>Pesanan</th><th>Pelanggan</th><th>Metode</th><th>Jenis</th><th class="num">Jumlah</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(p => `<tr class="click" data-no="${esc(p.orderNo)}"><td class="small">${esc(fmtDT(p.date))}</td><td><b>${esc(p.orderNo)}</b></td><td><span class="ino">${esc(p.orderNo)} . </span><span class="tx-cn">${esc(p.customer)}</span></td>
@@ -3262,7 +3278,7 @@ async function vClosings() {
       if (c.difference === 0) return '<span class="badge b-Paid">Cocok</span>';
       return '<span class="badge b-Void">' + (c.difference > 0 ? '+' : '-') + money(Math.abs(c.difference)) + '</span>';
     };
-    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Modal awal</th><th class="num">Tunai (pesanan)</th><th class="num">QRIS (pesanan)</th><th class="num">Transfer &amp; lainnya (pesanan)</th><th class="num">Saldo Deposit (pesanan)</th><th class="num">Top-up saldo</th><th class="num">Total diterima</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
+    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Modal awal</th><th class="num">Cash (pesanan)</th><th class="num">QRIS (pesanan)</th><th class="num">Transfer &amp; lainnya (pesanan)</th><th class="num">Saldo Deposit (pesanan)</th><th class="num">Top-up saldo</th><th class="num">Total diterima</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
       ${rows.map(c => `<tr><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num">${money(c.opening)}</td><td class="num">${money(c.cash - c.topCash)}</td><td class="num">${money(c.qris - c.topQris)}</td><td class="num">${money(c.transfer - (c.topup - c.topCash - c.topQris))}</td><td class="num">${c.saldo ? money(c.saldo) : '-'}</td><td class="num">${c.topup ? money(c.topup) : '-'}</td>
         <td class="num"><b>${money(c.received)}</b></td><td class="num">${money(c.expected)}</td><td class="num">${money(c.counted)}</td>
         <td class="num ${c.closedBy === 'Otomatis' ? 'muted' : (c.difference === 0 ? 'pos' : 'neg')}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : (c.difference === 0 ? 'Cocok' : money(c.difference))}${lim > 0 && Math.abs(c.difference) > lim ? ' <span class="badge b-Void">Peringatan</span>' : ''}</td><td class="small">${esc(c.closedBy)}</td><td class="small">${esc(c.notes)}</td></tr>`).join('')}
@@ -3285,7 +3301,7 @@ async function vClosings() {
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Modal awal</span><strong>${money(c.opening)}</strong></div>
-            <div class="cl-cell"><span>Tunai pesanan</span><strong>${money(cashOrd)}</strong></div>
+            <div class="cl-cell"><span>Cash pesanan</span><strong>${money(cashOrd)}</strong></div>
             <div class="cl-cell"><span>QRIS pesanan</span><strong>${money(qrisOrd)}</strong></div>
             <div class="cl-cell"><span>Transfer</span><strong>${money(trfOrd)}</strong></div>
             ${c.saldo ? `<div class="cl-cell"><span>Saldo Deposit</span><strong>${money(c.saldo)}</strong></div>` : ''}
@@ -3304,7 +3320,7 @@ async function vClosings() {
       if ($('#clNext')) $('#clNext').onclick = () => { A.clPage++; paintMob(); window.scrollTo(0, 0); };
     };
     $('#clCard').innerHTML = deskTable + '<div class="cl-mob" id="clMobHost"></div>' +
-      '<div class="muted small cl-note-bar">Total diterima termasuk top-up, tanpa pembayaran Saldo Deposit (kolom sendiri). Seharusnya hanya menghitung tunai dan top-up tunai.</div>';
+      '<div class="muted small cl-note-bar">Total diterima termasuk top-up, tanpa pembayaran Saldo Deposit (kolom sendiri). Seharusnya hanya menghitung cash dan top-up cash.</div>';
     paintMob();
   } catch (e) { fail(e); }
 }
@@ -4209,8 +4225,6 @@ function vSettings() {
         <label class="field"><span>Catatan bawah struk</span><textarea id="sFooter" rows="3">${esc(s.Footer)}</textarea></label>
         <label class="field"><span>Kertas struk</span><select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select></label>
         <label class="field"><span>Kode negara (untuk WhatsApp)</span><input id="sCC" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
-        <label class="field"><span>Metode pembayaran</span><input id="sMeth" value="${esc(methodsList().join(','))}" placeholder="Cash,QRIS,Transfer"></label>
-        <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 7. Hutang diatur dengan sakelar Hutang (bayar nanti) di bawah.</div>
       </div>
       <div class="card"><h3>Akses</h3>
         <div class="hint">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
@@ -4230,14 +4244,12 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
           <div class="hint">Dicetak di atas nama toko pada struk. Logo hitam-putih sederhana di latar putih paling bagus hasilnya. Gambar langsung tersimpan; ubah sakelar lalu tekan Simpan pengaturan untuk menampilkan atau menyembunyikannya.</div>
         </div>
       </div>
-${A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')) ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
-        <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
-        ${Object.entries(mdrRules()).map(([m, r], i) => `<div class="mdr-row"><b>${esc(m === 'Debit Bank BCA' ? 'Debit BCA' : m)}</b>
-          <input id="sMdrP${i}" data-m="${esc(m)}" inputmode="decimal" value="${esc(String(r.pct).replace('.', ','))}" aria-label="Potongan % ${esc(m)}">
-          <input id="sMdrN${i}" inputmode="numeric" value="${esc(num(r.min))}" aria-label="Batas nominal ${esc(m)}"></div>`).join('')}
-        <div class="hint">Nominal di atas batas dipotong sesuai persen. Sama atau di bawah batas: Rp 0. Isi 0 agar selalu dipotong. Dipakai untuk potongan otomatis di Operasional, MDR. Baris yang sudah tersimpan tidak berubah.</div>
+      <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span></h3>
+        <div class="pay-row pay-cash"><b class="pay-nm">Cash</b><small class="muted">Selalu aktif, tanpa potongan</small></div>
+        <div id="payRows"></div>
+        <div class="pay-add"><input id="payNew" maxlength="20" placeholder="Nama metode baru" aria-label="Nama metode baru"><button class="btn sm" id="payAdd" type="button">Tambah</button></div>
+        <div class="hint">Urutan di sini adalah urutan tombol bayar di POS. Maksimal 7 aktif, termasuk Cash. Hutang diatur dengan sakelar Hutang (bayar nanti).${canMdr() ? ' Potongan MDR: nominal di atas batas dipotong sesuai persen, sama atau di bawah batas Rp 0. Isi 0% jika tidak ada MDR. Dipakai untuk potongan otomatis di Operasional, MDR; baris yang sudah tersimpan tidak berubah.' : ''}</div>
       </div>
-` : ''}
     </div>
 
     <div class="set-sec">
@@ -4444,6 +4456,47 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   $('#sTrList').onclick = e => { const b = e.target.closest('[data-rmtier]'); if (b) { trRows.splice(+b.dataset.rmtier, 1); paintTrRows(); } };
   $('#sTrAdd').onclick = () => { if (trRows.length >= 10) return toast('Maksimal 10 tier', true); trRows.push({ name: '', from: '0', pct: '0', color: '', benefit: '', bday: '0' }); paintTrRows(); };
   paintTrRows();
+  /* Metode pembayaran: Cash is fixed first; the rest can move, switch on/off, be removed or added. MDR fields only for who may see MDR. */
+  const PL = payList().map(x => Object.assign({ name: x.name, on: !!x.on }, mdrOf(x.name))), mdrVis = canMdr();
+  const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const paintPay = () => {
+    $('#payRows').innerHTML = PL.map((x, i) => `<div class="pay-row${x.on ? '' : ' off'}" data-i="${i}">
+      <div class="pay-mv"><button class="btn sm pay-ib" type="button" data-mv="-1"${i ? '' : ' disabled'} aria-label="Naikkan ${esc(x.name)}">${svgI('m18 15-6-6-6 6')}</button><button class="btn sm pay-ib" type="button" data-mv="1"${i < PL.length - 1 ? '' : ' disabled'} aria-label="Turunkan ${esc(x.name)}">${svgI('m6 9 6 6 6-6')}</button></div>
+      <b class="pay-nm">${esc(x.name)}</b>
+      <label class="sw"><input type="checkbox" data-on${x.on ? ' checked' : ''} aria-label="Aktifkan ${esc(x.name)}"><span></span></label>
+      <button class="btn sm pay-ib pay-rm" type="button" data-rm aria-label="Hapus ${esc(x.name)}">${svgI('M6 6l12 12M18 6L6 18')}</button>
+      ${mdrVis ? `<div class="pay-mdr"><label><span>Potongan %</span><input data-k="pct" inputmode="decimal" value="${esc(String(x.pct).replace('.', ','))}" aria-label="Potongan % ${esc(x.name)}"></label>
+        <label><span>Dipotong jika di atas (Rp)</span><input data-k="min" inputmode="numeric" value="${esc(num(x.min))}" aria-label="Batas nominal ${esc(x.name)}"></label></div>` : ''}
+    </div>`).join('');
+    $('#payCnt').textContent = (1 + PL.filter(x => x.on).length) + ' dari 7 aktif';
+  };
+  $('#payRows').oninput = e => {
+    const r = e.target.closest('[data-i]'), k = e.target.dataset.k; if (!r || !k) return;
+    if (k === 'min') { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; PL[+r.dataset.i].min = d || '0'; return; }
+    PL[+r.dataset.i].pct = e.target.value;
+  };
+  $('#payRows').onchange = e => {
+    const r = e.target.closest('[data-i]'); if (!r || !e.target.matches('[data-on]')) return;
+    const x = PL[+r.dataset.i];
+    if (e.target.checked && PL.filter(y => y.on).length >= 6) { e.target.checked = false; return toast('Maksimal 7 metode aktif, termasuk Cash', true); }
+    x.on = e.target.checked; paintPay();
+  };
+  $('#payRows').onclick = e => {
+    const r = e.target.closest('[data-i]'), mv = e.target.closest('[data-mv]'), rm = e.target.closest('[data-rm]'); if (!r) return;
+    const i = +r.dataset.i;
+    if (mv) { const j = i + +mv.dataset.mv; if (j < 0 || j >= PL.length) return; [PL[i], PL[j]] = [PL[j], PL[i]]; paintPay(); const f = $(`#payRows [data-i="${j}"] [data-mv="${mv.dataset.mv}"]`); (f && !f.disabled ? f : $(`#payRows [data-i="${j}"] [data-mv]:not([disabled])`)).focus(); }
+    if (rm) { PL.splice(i, 1); paintPay(); }
+  };
+  const payAdd = () => {
+    const n = $('#payNew').value.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!n) return $('#payNew').focus();
+    if (/^(cash|hutang)$/i.test(n) || PL.some(x => x.name.toLowerCase() === n.toLowerCase())) return toast('Metode ' + n + ' sudah ada', true);
+    if (PL.length >= 12) return toast('Maksimal 12 metode', true);
+    PL.push(Object.assign({ name: n, on: PL.filter(y => y.on).length < 6 }, mdrOf(n))); $('#payNew').value = ''; paintPay();
+  };
+  $('#payAdd').onclick = payAdd;
+  $('#payNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); payAdd(); } };
+  paintPay();
   /* Receipt logo: shrunk in the browser and saved in Settings as an image data link (kept under the cell size limit). */
   const lgBusy = b => { ['#lgPick', '#lgDel'].forEach(id => { const el = $(id); if (el) el.disabled = b || !$('#sLgOn').checked; }); };
   const lgSave = async data => {
@@ -4480,7 +4533,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   const save = async (extra) => {
     const p = {
       ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value, Footer: $('#sFooter').value,
-      PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayMethods: $('#sMeth').value,
+      PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayList: JSON.stringify(PL.map(x => ({ name: x.name, on: x.on }))),
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
       WaOn: $('#sWaOn').checked ? 'true' : 'false', WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
       AlertsOn: $('#sAlOn').checked ? 'true' : 'false', MaxDiscPct: $('#sMaxD').value, CashAlertAmt: $('#sCashA').value.replace(/\D/g, ''), VoidAlertN: $('#sVoidA').value.replace(/\D/g, ''), DiscAlertN: $('#sDiscA').value.replace(/\D/g, ''),
@@ -4498,8 +4551,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false'])),
       ...($('#sTag') ? { TagItemsOn: String($('#sTag').value === 'all'), TagOneItemOn: String($('#sTag').value === 'one') } : {})
     };
-    if ($('#sMdr')) p.MdrRules = JSON.stringify(Object.fromEntries([0, 1, 2].map(i => [$('#sMdrP' + i).dataset.m,
-      { pct: $('#sMdrP' + i).value.replace(',', '.').trim() || '0', min: $('#sMdrN' + i).value.replace(/\D/g, '') || '0' }])));
+    if (mdrVis) p.MdrRules = JSON.stringify(Object.fromEntries(PL.map(x => [x.name, { pct: String(x.pct).replace(',', '.').trim() || '0', min: String(x.min).replace(/\D/g, '') || '0' }])));
     Object.assign(p, extra || {});
     try {
       A.settings = await rpc('saveSettings', p);
@@ -5541,7 +5593,7 @@ function normRow(r) {
     o.masuk = normTime(o.masuk); o.pulang = normTime(o.pulang); o.nama = String(o.nama || '').trim();
     if (!o.menit) o.menit = diffMin(o.masuk, o.pulang) || 0;
   }
-  if ('metode' in o) o.metode = /qris/i.test(o.metode) ? 'QRIS' : /bca/i.test(o.metode) ? 'Debit Bank BCA' : 'Debit Bank Lain';
+  if ('metode' in o) o.metode = (OX().methods || []).includes(o.metode) ? o.metode : /qris/i.test(o.metode) ? 'QRIS' : /bca/i.test(o.metode) ? 'Debit Bank BCA' : 'Debit Bank Lain';
   if ('tipe' in o) o.tipe = /pay/i.test(o.tipe) ? 'Payment' : 'Top-up';
   if ('penyewa' in o) o.penyewa = /capgo/i.test(o.penyewa) ? 'CAPGO' : 'Sewa Tempat';
   if (!o.id) o.id = uid();
@@ -6250,20 +6302,24 @@ const absensi = {
 
 /* ---- 2. MDR (Bento) ---- */
 const MSHORT = {'Debit Bank Lain': 'Debit Lain', 'Debit Bank BCA': 'BCA', 'QRIS': 'QRIS'};
+const mList = () => (OX().methods && OX().methods.length ? OX().methods : ['Debit Bank Lain', 'Debit Bank BCA', 'QRIS']); // Pengaturan, Metode pembayaran (on, besides Cash)
+const mShort = m => MSHORT[m] || m;
+const mOrder = by => [...new Set(mList().concat(Object.keys(by)))].filter(k => by[k]);
+const mIcon = m => /qris/i.test(m) ? 'qr' : /bca/i.test(m) ? 'card' : 'bank';
 const MDR_DEF = {'QRIS': {pct: 0.7, min: 100000}, 'Debit Bank BCA': {pct: 0.15, min: 0}, 'Debit Bank Lain': {pct: 1, min: 0}};
 const mdrR = m => (OX().mdr || MDR_DEF)[m] || MDR_DEF[m] || {pct: 0, min: 0}; // rules from Pengaturan, Potongan MDR
 const mdrCalc = (n, m) => { const r = mdrR(m); return n > r.min ? Math.round(n * r.pct / 100) : 0; };
 const mdrRule = m => { const r = mdrR(m); return 'Potongan ' + String(r.pct).replace('.', ',') + '% dari nominal' + (r.min ? ' jika di atas ' + rp(r.min) + ', selain itu Rp 0' : ''); };
 const mdr = {
   day: rs => { const by = {}; rs.forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
-    return Object.keys(MSHORT).filter(k => by[k]).map(k => `<span>${MSHORT[k]} ${rp(by[k])}</span>`).join('') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
+    return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
   id: 'mdr', p: 'm', sheet: 'MDR', title: 'MDR', icon: 'card', sumTitle: 'Summary MDR', focus: 'nominal', enterAdd: true, defDate: () => dayShift(-1),
   filter: r => !olMulti() || olView().includes(olOf(r)),
   form: p => `
     ${dateFld(p)}
     ${olMulti() ? fld('Outlet', segEl(p + '-outlet', olMine().map(c => ({v: c, l: olName(c), i: 'store'})))) : ''}
     ${fld('Nominal Transaksi', moneyEl(p + '-nominal'))}
-    ${fld('Payment Method', segEl(p + '-metode', [{v: 'Debit Bank Lain', l: 'Debit Lain', i: 'bank'}, {v: 'Debit Bank BCA', l: 'Debit BCA', i: 'card'}, {v: 'QRIS', l: 'QRIS', i: 'qr'}]))}
+    ${fld('Metode pembayaran', segEl(p + '-metode', mList().map(m => ({v: m, l: m === 'Debit Bank BCA' ? 'Debit BCA' : mShort(m), i: mIcon(m)}))))}
     ${fld('Potongan MDR <span class="badge n" id="m-flag">Otomatis</span>', `${moneyEl(p + '-potongan')}<div class="hint" id="${p}-rule"></div><div class="chips" id="${p}-pc"></div>`)}`,
   init(c) {
     const {el} = c; c.dateChips(); c.manual = false;
@@ -6298,7 +6354,7 @@ const mdr = {
   summary(rs, key) {
     const by = {}; rs.forEach(r => { const o = by[r.metode] || (by[r.metode] = {n: 0, t: 0, p: 0}); o.n++; o.t += r.nominal; o.p += r.potongan; });
     const totN = sum(rs, 'nominal'), totF = sum(rs, 'potongan');
-    const ORDER = ['QRIS', 'Debit Bank BCA', 'Debit Bank Lain'], COL = {'QRIS': 'var(--c-bar1)', 'Debit Bank BCA': 'var(--c-bar2)', 'Debit Bank Lain': 'var(--c-bar3)'}, ms = ORDER.filter(k => by[k]);
+    const ms = mOrder(Object.fromEntries(Object.keys(by).map(k => [k, by[k].t]))), COL = Object.fromEntries(ms.map((k, i) => [k, 'var(--c-bar' + (i % 3 + 1) + ')']));
     const kpis = `<div class="bento">
       <div class="btile hero" style="grid-column:auto"><small>${ic('percent')}Potongan MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF)}</strong><em>${totN ? 'rata-rata ' + pctTxt(totF / totN) + '%' : 'Belum ada data'}</em></div>
       <div class="btile card"><small>${ic('coins')}Total Transaksi</small><strong>${cn(totN)}</strong><em>${rs.length} transaksi</em></div>
@@ -6306,13 +6362,13 @@ const mdr = {
     if (!rs.length) return kpis + `<div class="empty" style="padding:10px">${ic('inbox')}<div>Belum ada transaksi di bulan ini.</div></div>`;
     const split = `<div class="vz"><div class="vz-h"><b>Porsi metode pembayaran</b><span>dari nominal</span></div>
       <div class="split-bar">${ms.map(k => `<i style="width:${(by[k].t / (totN || 1) * 100).toFixed(1)}%;background:${COL[k]}"></i>`).join('')}</div>
-      <div class="mcards">${ms.map(k => { const r = by[k].p / (by[k].t || 1); return `<div class="mcard"><span class="mk"><i style="background:${COL[k]}"></i>${esc(MSHORT[k])}</span><b>${Math.round(by[k].t / (totN || 1) * 100)}%</b><small>${short(by[k].p)} · ${pctTxt(r)}%</small></div>`; }).join('')}</div></div>`;
+      <div class="mcards">${ms.map(k => { const r = by[k].p / (by[k].t || 1); return `<div class="mcard"><span class="mk"><i style="background:${COL[k]}"></i>${esc(mShort(k))}</span><b>${Math.round(by[k].t / (totN || 1) * 100)}%</b><small>${short(by[k].p)} · ${pctTxt(r)}%</small></div>`; }).join('')}</div></div>`;
     const mc = monthCtx(key), upto = Math.max(1, Math.min(mc.nd, mc.last || mc.nd)), maxD = Math.max(upto, ...rs.map(r => +String(r.tanggal).slice(8, 10) || 0)), nb = Math.min(3, Math.ceil(maxD / 10));
     const bk = Array.from({length: nb}, (_, i) => ({a: i * 10 + 1, z: i === 2 ? mc.nd : i * 10 + 10, v: {}, t: 0}));
     rs.forEach(r => { const d = +String(r.tanggal).slice(8, 10), b = bk[Math.min(nb - 1, Math.floor((d - 1) / 10))]; b.v[r.metode] = (b.v[r.metode] || 0) + r.nominal; b.t += r.nominal; });
     const mxB = Math.max(1, ...bk.map(b => b.t));
     const weeks = `<div class="vz"><div class="vz-h"><b>Nominal per 10 hari</b></div>
-      <div class="wkc" role="group" aria-label="Nominal per 10 hari">${bk.map((b, i) => `<div role="button" tabindex="0" class="${i === bk.length - 1 ? 'on' : ''}" aria-label="${b.a} sampai ${b.z}: ${rp(b.t)}"><em>${rp(b.t)}</em><div class="st">${ORDER.filter(k => b.v[k]).map(k => `<i style="height:${Math.max(4, Math.round(b.v[k] / mxB * 86))}px;background:${COL[k]}"></i>`).join('')}</div></div>`).join('')}</div>
+      <div class="wkc" role="group" aria-label="Nominal per 10 hari">${bk.map((b, i) => `<div role="button" tabindex="0" class="${i === bk.length - 1 ? 'on' : ''}" aria-label="${b.a} sampai ${b.z}: ${rp(b.t)}"><em>${rp(b.t)}</em><div class="st">${ms.filter(k => b.v[k]).map(k => `<i style="height:${Math.max(4, Math.round(b.v[k] / mxB * 86))}px;background:${COL[k]}"></i>`).join('')}</div></div>`).join('')}</div>
       <div class="wkl">${bk.map(b => `<span>${b.a}–${b.z}</span>`).join('')}</div>
       <div class="lg2">${ms.map(k => `<span><i style="background:${COL[k]}"></i>${esc(k)}</span>`).join('')}</div></div>`;
     const per = olMulti() && olView().length > 1 ? `<div class="vz"><div class="vz-h"><b>Per outlet</b><span>nominal dan potongan</span></div>
