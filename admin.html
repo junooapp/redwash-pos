@@ -1500,22 +1500,6 @@ body.ops-on #view{max-width:none;padding:0}
   .mgr #sWaBox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4)}
   .mgr #sWaBox .wa-col>:last-child{margin-bottom:0}
 }
-</style>
-<script>
-(function(){
-  function show(t){
-    var d=document.getElementById('diag');
-    if(!d){d=document.createElement('div');d.id='diag';
-      d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#d70015;color:#fff;padding:10px 14px;border-radius:12px;font:13px/1.4 -apple-system,Arial,sans-serif;word-break:break-word';
-      (document.body||document.documentElement).appendChild(d);}
-    d.textContent=t;
-  }
-  window.onerror=function(m,src,line,col){show('JS error: '+m+' (line '+line+':'+col+')');};
-  window.addEventListener('unhandledrejection',function(e){show('Error: '+((e.reason&&e.reason.message)||e.reason));});
-})();
-</script>
-<script src="config.js?v=3"></script><!-- bump v when config.js changes: phones keep cached copies -->
-<style>
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
 #view.pg>*{animation:rise .32s var(--ease) backwards} /* opening a page: blocks settle up in turn */
 #view.pg>*:nth-child(2){animation-delay:40ms}#view.pg>*:nth-child(3){animation-delay:80ms}#view.pg>*:nth-child(4){animation-delay:120ms}#view.pg>*:nth-child(n+5){animation-delay:160ms}
@@ -1524,8 +1508,6 @@ body.ops-on #view{max-width:none;padding:0}
 .kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
 #nav button[data-v]:active{transform:scale(.98)}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
-</style>
-<style>
 /* Skeleton loading. The shimmer stops with reduced motion (global rule), leaving still grey bars. */
 .sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
 .sk.sm{height:9px}.sk.lg{height:24px;border-radius:var(--r-sm)}
@@ -1538,8 +1520,6 @@ body.ops-on #view{max-width:none;padding:0}
 .sk-ov .kpis{margin-bottom:var(--s-4)}
 .sk-kpi{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s-3);min-height:118px}
 #view .kpis .kpi.sk-kpi:first-child .sk{background-color:color-mix(in oklch,var(--tile-ink) 16%,transparent);background-image:linear-gradient(90deg,transparent 0,color-mix(in oklch,var(--tile-ink) 14%,transparent) 50%,transparent 100%)}
-</style>
-<style>
 /* Minimal bars: thin pill columns on one baseline, soft tint, the peak in full colour with its count. */
 .chart.pk{background-image:none;border-bottom:1px solid var(--line);gap:0;height:150px;padding-top:var(--s-5)}
 .chart.pk .bar{position:relative;justify-content:center;height:100%}
@@ -1554,8 +1534,6 @@ body.ops-on #view{max-width:none;padding:0}
 .meter{height:4px;background:var(--fill);border-radius:999px}
 .meter i{border-radius:999px;background:color-mix(in oklch,var(--acc) 70%,var(--fill))}
 @media (prefers-reduced-motion:reduce){.chart.pk .bar i,.chart.pk .bar em{animation:none}}
-</style>
-<style>
 /* Phone compact pass: smaller buttons and tighter cards so more fits on one screen. */
 @media (max-width:600px){
   #view .btn,#view .chip,#view .seg button{min-height:38px}
@@ -1591,6 +1569,20 @@ body.ops-on #view{max-width:none;padding:0}
   #view .set-head p{font-size:12.5px}
 }
 </style>
+<script>
+(function(){
+  function show(t){
+    var d=document.getElementById('diag');
+    if(!d){d=document.createElement('div');d.id='diag';
+      d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#d70015;color:#fff;padding:10px 14px;border-radius:12px;font:13px/1.4 -apple-system,Arial,sans-serif;word-break:break-word';
+      (document.body||document.documentElement).appendChild(d);}
+    d.textContent=t;
+  }
+  window.onerror=function(m,src,line,col){show('JS error: '+m+' (line '+line+':'+col+')');};
+  window.addEventListener('unhandledrejection',function(e){show('Error: '+((e.reason&&e.reason.message)||e.reason));});
+})();
+</script>
+<script src="config.js?v=3"></script><!-- bump v when config.js changes: phones keep cached copies -->
 </head>
 <body>
 <div id="busy"></div>
@@ -1758,6 +1750,8 @@ function syncNavFeatures() {
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
 const svcName = id => id === 'ALL' ? 'Semua layanan' : ((A.services.find(s => s.id === id) || {}).name || 'Layanan dihapus');
 
+/* Search boxes: redraw once typing pauses, not on every key press. */
+const afterTyping = f => { let t = 0; return e => { clearTimeout(t); t = setTimeout(() => f(e), 250); }; };
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 2600); }
 function busy(d) { A.busy += d; $('#busy').classList.toggle('on', A.busy > 0); }
 /* Skeleton loading: grey shimmering bars in the shape of what is coming, instead of a "Memuat…" line. */
@@ -1774,9 +1768,9 @@ const methodsList = () => String((A.settings && A.settings.PayMethods) || 'Cash,
 /* Read-only calls are remembered for 45 s so going back to a page is instant. Any write clears everything. Click the open menu item to force a fresh load. */
 // keepCus: a save that cannot change customers keeps the kept customer list (the promo form's picker)
 const RC = { map: new Map(), ttl: 45000, busy: new Set(), clear(keepCus) {
-  if (keepCus) [...this.map.keys()].forEach(k => { if (k.split('|')[1] !== 'customers') this.map.delete(k); });
-  else { this.map.clear(); A.customers = null; }
-  A.cust.list = null; rcStore(); } };
+  if (keepCus) [...this.map.keys()].forEach(k => { if (k.split('|')[1] !== 'customerList') this.map.delete(k); });
+  else { this.map.clear(); A.cust.list = null; }
+  rcStore(); } };
 const KEEP_CUS = { savePromo: 1, deletePromo: 1, saveService: 1, deleteService: 1, saveSettings: 1, saveUser: 1, deleteUser: 1, logoutUser: 1,
   saveOutlet: 1, setOutletActive: 1, deleteOutlet: 1 }; // known not to touch customers; any other save wipes everything
 /* Instant screens: answers are kept on this device (wiped at sign-out). An older answer is shown at once while a fresh one loads;
@@ -1902,7 +1896,7 @@ $('#pwToggle').addEventListener('click', () => {
 $('#loBtn').addEventListener('click', async () => {
   if (!await askConfirm('Keluar?', '', 'Keluar')) return;
   A.pin = ''; ssSet('apin')(''); RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} closeModal(); document.body.classList.remove('sb-open');
-  A.tab = 'overview'; A.customers = null; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
+  A.tab = 'overview'; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
   $('#view').innerHTML = ''; $('#alertWrap').hidden = true;
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
   $('#userInput').value = ''; $('#pinInput').value = ''; $('#pinErr').textContent = '';
@@ -2809,7 +2803,7 @@ function vServices() {
   paint();
   if ($('#svcAdd')) $('#svcAdd').onclick = () => editService(null);
   $('#svSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.cat = b.dataset.c; $$('#svSeg button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
-  $('#svQ').oninput = e => { F.q = e.target.value; paint(); };
+  $('#svQ').oninput = afterTyping(e => { F.q = e.target.value; paint(); });
   $('#view').onclick = async e => {
     const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
     if (ed) return editService(A.services.find(s => s.id === ed.dataset.ed));
@@ -2862,16 +2856,16 @@ function editService(v) {
   const fCus = new Set((v && v.custIds) || []), fNames = {};
   ((v && v.custList) || []).forEach(c => { fNames[c.id] = c.name; });
   let fCusP = null;
-  const fLoad = () => fCusP || (fCusP = rpc('customers').then(d => { A.customers = d; }, e => { A.customers = A.customers || []; fail(e); }));
+  const fLoad = () => fCusP || (fCusP = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { A.cust.list = A.cust.list || []; fail(e); }));
   const fPaint = () => {
-    const all = A.customers || [];
+    const all = A.cust.list || [];
     all.forEach(c => { fNames[c.id] = c.name; });
     $('#fCustSel', m).innerHTML = fCus.size ? Array.from(fCus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(fNames[id] || 'Pelanggan')} &times;</button>`).join('')
       : '<span class="muted small">Belum ada pelanggan dipilih.</span>';
     const q = $('#fCustQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
     const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && String(c.phone).indexOf(d) >= 0)).slice(0, 40);
     $('#fCustList', m).innerHTML = rows.length ? rows.map(c => `<label class="mrow"><input type="checkbox" value="${esc(c.id)}"${fCus.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(c.category === 'Member' ? 'Member · ' : '')}${esc(c.phone || '')}</small></label>`).join('')
-      : `<div class="muted small" style="padding:8px">${A.customers ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
+      : `<div class="muted small" style="padding:8px">${A.cust.list ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
   };
   const fPaintWho = () => {
     $$('#fWho button', m).forEach(b => b.classList.toggle('on', b.dataset.w === fWho));
@@ -3132,15 +3126,15 @@ function editPromo(v) {
   };
   paintMet();
   let cusP = null; // once per form: the kept list answers at once, a stale one is refreshed behind it
-  const loadCus = () => cusP || (cusP = rpc('customers').then(d => { A.customers = d; }, e => { A.customers = A.customers || []; fail(e); }));
+  const loadCus = () => cusP || (cusP = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { A.cust.list = A.cust.list || []; fail(e); }));
   const paintCus = () => {
-    const all = A.customers || [], byId = {}; all.forEach(c => { byId[c.id] = c; });
+    const all = A.cust.list || [], byId = {}; all.forEach(c => { byId[c.id] = c; });
     $('#pCustSel', m).innerHTML = cus.size ? Array.from(cus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(byId[id] ? byId[id].name : 'Pelanggan')} &times;</button>`).join('')
       : '<span class="muted small">Belum ada pelanggan dipilih.</span>';
     const q = $('#pCustQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
     const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && String(c.phone).indexOf(d) >= 0)).slice(0, 40);
     $('#pCustList', m).innerHTML = rows.length ? rows.map(c => `<label class="mrow"><input type="checkbox" value="${esc(c.id)}"${cus.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(c.category === 'Member' ? 'Member · ' : '')}${esc(c.phone)}</small></label>`).join('')
-      : `<div class="muted small" style="padding:8px">${A.customers ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
+      : `<div class="muted small" style="padding:8px">${A.cust.list ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
   };
   const paintWho = async () => {
     $$('#pWho button', m).forEach(b => b.classList.toggle('on', b.dataset.w === who));
@@ -3419,8 +3413,7 @@ async function vCustomers() {
       <span class="sp"></span><span class="muted small" id="qCount"></span>
     </div>
     <div class="card flush" id="cCard">${SK.rows(8)}</div>`;
-  let qt = 0;
-  $('#cQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); }, 250); };
+  $('#cQ').oninput = afterTyping(e => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); });
   $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
   $('#cDays').onchange = e => { C.days = Number(e.target.value) || 30; loadQuiet(); };
   $('#cDup').onclick = openDupes;
@@ -3661,7 +3654,7 @@ function addCustomer() {
         address: $('#nAddr', m).value, note: $('#nNote', m).value,
         birthday: ($('#nBM', m).value || $('#nBD', m).value) ? $('#nBM', m).value + '-' + $('#nBD', m).value : ''
       });
-      A.cust.list = null; A.customers = null; A.cust.page = 0;
+      A.cust.list = null; A.cust.page = 0;
       closeModal(); toast(u.name + ' added'); vCustomers();
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -3684,7 +3677,7 @@ function importCustomers() {
   const cc = String((A.settings && A.settings.CountryCode) || '62').replace(/\D/g, ''); // Code.gs default
   const normPhone = raw => { let d = String(raw || '').replace(/\D/g, ''); if (!d) return ''; if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d; return d; }; // same rule as Code.gs normPhone_
   let head = [], rows = [], keep = [], phones = new Set(), names = new Set();
-  rpc('customerList').then(l => { (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
+  rpc('customerList').then(l => { A.cust.list = l || []; (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
   $('#iCancel', m).onclick = closeModal;
   $('#iFile', m).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -3724,7 +3717,7 @@ function importCustomers() {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Importing…';
     try {
       const r = await rpc('importCustomers', keep.slice(0, 5000));
-      A.cust.list = null; A.customers = null; A.cust.page = 0; RC.clear();
+      A.cust.list = null; A.cust.page = 0; RC.clear();
       closeModal(); toast(r.added + ' pelanggan diimpor' + (r.skipped ? ', ' + r.skipped + ' dilewati' : '')); vCustomers();
     } catch (e) { fail(e); paint(); }
   };
@@ -3747,7 +3740,7 @@ function editCustomer(c) {
     const b = ev.currentTarget; b.disabled = true;
     try {
       await rpc('updateCustomer', { id: c.id, name: name, phone: $('#ePhone', m).value, address: $('#eAddr', m).value, note: $('#eNote', m).value, birthday: ($('#eBM', m).value || $('#eBD', m).value) ? $('#eBM', m).value + '-' + $('#eBD', m).value : '' });
-      A.cust.list = null; A.customers = null;
+      A.cust.list = null;
       closeModal(); toast('Pelanggan disimpan'); vCustomer(c.id);
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -3785,7 +3778,7 @@ async function mergeInto(c) {
     b.disabled = true;
     try {
       const r = await rpc('mergeCustomers', { keepId: c.id, mergeIds: Array.from(pick) });
-      A.cust.list = null; A.customers = null;
+      A.cust.list = null;
       closeModal(); toast(r.merged + ' digabung, ' + r.orders + ' pesanan dipindah'); vCustomer(c.id);
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -3825,7 +3818,7 @@ async function openDupes() {
     try {
       const r = await rpc('mergeCustomers', { keepId: keepId, mergeIds: ids });
       toast(r.merged + ' digabung, ' + r.orders + ' pesanan dipindah');
-      A.cust.list = null; A.customers = null;
+      A.cust.list = null;
       closeModal();
       if (A.tab === 'customers' && !A.cust.sel) vCustomers();
       openDupes();
@@ -3857,7 +3850,7 @@ async function vDebts() {
     </div>
     <div class="card flush" id="dCard"></div>`;
   $('#dBar').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; D.f = b.dataset.f; $$('#dBar [data-f]').forEach(x => x.classList.toggle('on', x === b)); paintDebts(); };
-  $('#dQ').oninput = e => { D.q = e.target.value.trim(); paintDebts(); };
+  $('#dQ').oninput = afterTyping(e => { D.q = e.target.value.trim(); paintDebts(); });
   paintDebts();
 }
 function debtRows() {
@@ -3937,7 +3930,7 @@ async function vAudit() {
     $('#auCard').onclick = e => { const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no) orderDetail(tr.dataset.no); };
   };
   $('#auBar').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; T.f = b.dataset.f; $$('#auBar [data-f]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
-  $('#auQ').oninput = e => { T.q = e.target.value.trim(); paint(); };
+  $('#auQ').oninput = afterTyping(e => { T.q = e.target.value.trim(); paint(); });
   $('#auFrom').onchange = $('#auTo').onchange = () => { T.from = $('#auFrom').value; T.to = $('#auTo').value; vAudit(); };
   $('#auFrom').onclick = $('#auTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
   $('#auClr').onclick = () => { T.from = ''; T.to = ''; vAudit(); };
