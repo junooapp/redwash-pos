@@ -767,6 +767,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 .set-bento-cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4);align-items:stretch}
 .set-bento-cfg>.card,.set-grid>.card{margin-bottom:0;min-width:0;max-width:100%;display:flex;flex-direction:column}
 .set-bento-sw>.card.b-full,.set-bento-cfg>.card.b-full{grid-column:1/-1}
+.card[hidden]{display:none} /* owner-only cards hidden from managers; the grid display:flex rules would show them */
 .set-card.is-off{border-style:dashed;border-color:var(--line-strong)}
 .set-card .hint{margin-top:auto;padding-top:var(--s-2)}
 .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);margin-bottom:var(--s-3)}
@@ -1070,6 +1071,15 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 }
 
 /* Dedicated Tablet Tier (641px-1024px) */
+/* Pengaturan on tablet and desktop: cards fill two columns top to bottom at their own height, so a short card leaves no hole beside a tall one */
+@media (min-width:641px){
+  .set-grid,.set-bento-sw,.set-bento-cfg{display:block;columns:2;column-gap:var(--s-4);margin-bottom:var(--s-4)}
+  .set-grid>.card,.set-bento-sw>.card,.set-bento-cfg>.card{break-inside:avoid;margin:0 0 var(--s-4);width:100%}
+  .set-bento-cfg>.card.b-full{column-span:all}
+}
+.ol-box>h3{padding:var(--s-4) var(--s-4) 0}
+.ol-box>.hint{margin:0;padding:0 var(--s-4) var(--s-2)}
+.ol-box #olCard{border-top:1px solid var(--line)}
 @media (min-width:641px) and (max-width:1024px){
   #top{padding:var(--s-2) var(--s-5);padding-top:calc(var(--s-2) + env(safe-area-inset-top))}
   .wrap{padding:var(--s-3) var(--s-5) calc(var(--s-10) + env(safe-area-inset-bottom))}
@@ -1660,8 +1670,7 @@ function syncNavFeatures() {
   const hide = (v, off) => $$('#nav button[data-v="' + v + '"]').forEach(b => b.classList.toggle('feat-off', off));
   hide('debts', !hutangOn());
   hide('topups', !depOnA());
-  hide('promos', !promoOn());
-  hide('ops', !featOn('OpsOn'));
+  hide('ops', A.role !== 'admin' && !featOn('OpsOn')); // off: hidden from managers, the owner keeps it
   syncNavGroups();
 }
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
@@ -1826,7 +1835,7 @@ async function boot() {
     A.role = d.role || 'admin'; A.legacyAuth = !!d.legacyAuth; A.hasDailyTrigger = !!d.hasDailyTrigger;
     A.outlets = d.outlets || []; A.myOutlets = d.myOutlets || []; A.outletLock = d.outletLock || ''; paintOlSel();
     $$('#nav button[data-v="audit"]').forEach(b => b.classList.toggle('mgr-off', isMgr()));
-    $$('#nav button[data-v="ops"]').forEach(b => b.classList.toggle('mgr-off', A.role === 'supervisor')); if ((A.role === 'supervisor' || !featOn('OpsOn')) && A.tab === 'ops') A.tab = 'overview';
+    $$('#nav button[data-v="ops"]').forEach(b => b.classList.toggle('mgr-off', A.role === 'supervisor')); if ((A.role === 'supervisor' || (A.role !== 'admin' && !defOn(d.settings && d.settings.OpsOn))) && A.tab === 'ops') A.tab = 'overview';
     { const wn = d.name || ({ manager: 'Manager', supervisor: 'Supervisor' })[A.role] || 'Admin'; $('#whoTxt').textContent = ' · ' + wn; $('#whoTop').textContent = wn; } A.settings = d.settings; A.services = d.services; A.promos = d.promos; A.posUrl = d.posUrl; A.sheetUrl = d.sheetUrl;
     $('#lock').hidden = true; { const m = /^([^:]+):/.exec(A.pin); if (m) { try { localStorage.setItem('bo_user', m[1]); } catch (e) {} } }
     $('#shop').textContent = A.settings.ShopName || '';
@@ -2861,7 +2870,7 @@ function vPromos() {
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
   const used = A.promos.filter(isUsed), live = A.promos.filter(p => !isUsed(p) && promoState(p) === 'Live'), rest = A.promos.filter(p => !isUsed(p) && promoState(p) !== 'Live');
-  $('#view').innerHTML = head('Promo', 'Diskon otomatis dan kode kupon yang dipakai saat bayar di POS.',
+  $('#view').innerHTML = head('Promo', promoOn() ? 'Diskon otomatis dan kode kupon yang dipakai saat bayar di POS.' : 'Promo &amp; kupon sedang mati di Pengaturan. Promo tidak berjalan di POS.',
     '<button class="btn" id="prPerf">Performa</button> <button class="btn primary" id="prAdd">Promo baru</button>') +
     (A.promos.length
       ? `<div class="sec"><h2>Aktif</h2><span>${live.length} promo</span></div>` +
@@ -4189,16 +4198,25 @@ function vSettings() {
         <label class="field"><span>Metode pembayaran</span><input id="sMeth" value="${esc(methodsList().join(','))}" placeholder="Cash,QRIS,Transfer"></label>
         <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 7. Hutang diatur dengan sakelar Hutang (bayar nanti) di bawah.</div>
       </div>
-      <div class="card" style="align-self:start"><h3>Akses</h3>
+      <div class="card"><h3>Akses</h3>
         <div class="hint" style="margin-top:0">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
         <button class="btn sm" id="goUsers" type="button" style="margin-top:12px">Buka Pengguna</button>
       </div>
+${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
+        <div class="hint">Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</div>
+        <div id="olCard"></div>
+      </div>
+`}      <div class="card set-card"><h3>Logo struk</h3>
+        <div class="swrow" style="margin:0 0 12px"><div><b>Logo struk</b><small id="sLgTxt"></small></div><label class="sw"><input class="add-sw" id="sLgOn" type="checkbox"${logoOn() ? ' checked' : ''} aria-label="Logo struk"><span></span></label></div>
+        <div id="sLgBox">
+          <div style="margin-bottom:8px">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="muted small">Belum ada logo</div>'}</div>
+          <button class="btn block" id="lgPick" type="button">${s.Logo ? 'Ganti gambar' : 'Pilih gambar'}</button>
+          <input id="lgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          ${s.Logo ? '<button class="btn danger block" id="lgDel" type="button">Hapus logo</button>' : ''}
+          <div class="hint">Dicetak di atas nama toko pada struk. Logo hitam-putih sederhana di latar putih paling bagus hasilnya. Gambar langsung tersimpan; ubah sakelar lalu tekan Simpan pengaturan untuk menampilkan atau menyembunyikannya.</div>
+        </div>
+      </div>
     </div>
-
-    ${isMgr() ? '' : `<div class="set-sec">
-      <div><h2>Outlet</h2><p>Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</p></div>
-    </div>
-    <div class="card flush" id="olCard"></div>`}
 
     <div class="set-sec">
       <div><h2>Fitur tambahan</h2><p>Nyalakan atau matikan fitur tambahan di POS dan Back Office. Data yang ada selalu tersimpan. Tekan Simpan pengaturan untuk menerapkan.</p></div>
@@ -4214,7 +4232,7 @@ function vSettings() {
 
       <div class="card set-card"><h3>Promo &amp; kupon</h3>
         <div class="swrow" style="margin:0 0 8px"><div><b>Promo &amp; kode kupon</b><small id="sPrTxt"></small></div><label class="sw"><input class="add-sw" id="sPrOn" type="checkbox"${promoOn() ? ' checked' : ''} aria-label="Promo dan kupon"><span></span></label></div>
-        <div class="hint">Jika mati, menu Promo disembunyikan di Back Office, promo otomatis berhenti, dan kotak kupon disembunyikan saat bayar di POS. Promo tersimpan tetap utuh.</div>
+        <div class="hint">Jika mati, promo otomatis berhenti dan kotak kupon disembunyikan saat bayar di POS. Menu Promo tetap ada untuk menyiapkan promo; promo tersimpan tetap utuh.</div>
       </div>
 
       <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
@@ -4244,9 +4262,9 @@ function vSettings() {
 
       <div class="card set-card b-wide"><h3>Operasional</h3>
         <div class="swrow" style="margin:0 0 8px"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
-        <div class="hint">Jika mati, menu Operasional disembunyikan untuk semua orang. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
+        <div class="hint">Jika mati, menu Operasional disembunyikan untuk manager. Admin tetap bisa membuka dan mengisinya. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
       </div>
-${A.role !== 'supervisor' && featOn('OpsOn') ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
+${A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')) ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
         <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
         ${Object.entries(mdrRules()).map(([m, r], i) => `<div class="mdr-row"><b>${esc(m === 'Debit Bank BCA' ? 'Debit BCA' : m)}</b>
           <input id="sMdrP${i}" data-m="${esc(m)}" inputmode="decimal" value="${esc(String(r.pct).replace('.', ','))}" aria-label="Potongan % ${esc(m)}">
@@ -4295,14 +4313,17 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="hint">Setelah jam ini, server menutup shift yang masih buka, dengan kas dihitung sama dengan kas seharusnya. Dicek tiap 30 menit dari 19:00 sampai 23:30, jadi jam sebelum 19:00 ditutup pukul 19:00. Shift yang sudah ditutup kasir tidak diubah. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
       </div>
 
-      <div class="card set-card"><h3>Logo struk</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Logo struk</b><small id="sLgTxt"></small></div><label class="sw"><input class="add-sw" id="sLgOn" type="checkbox"${logoOn() ? ' checked' : ''} aria-label="Logo struk"><span></span></label></div>
-        <div id="sLgBox">
-          <div style="margin-bottom:8px">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="muted small">Belum ada logo</div>'}</div>
-          <button class="btn block" id="lgPick" type="button">${s.Logo ? 'Ganti gambar' : 'Pilih gambar'}</button>
-          <input id="lgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-          ${s.Logo ? '<button class="btn danger block" id="lgDel" type="button">Hapus logo</button>' : ''}
-          <div class="hint">Dicetak di atas nama toko pada struk. Logo hitam-putih sederhana di latar putih paling bagus hasilnya. Gambar langsung tersimpan; ubah sakelar lalu tekan Simpan pengaturan untuk menampilkan atau menyembunyikannya.</div>
+      <div class="card set-card"><h3>Batas kasir &amp; peringatan</h3>
+        <div class="swrow" style="margin:0 0 12px"><div><b>Batas &amp; banner peringatan</b><small id="sAlTxt"></small></div><label class="sw"><input class="add-sw" id="sAlOn" type="checkbox"${alertsOn() ? ' checked' : ''} aria-label="Batas kasir dan peringatan"><span></span></label></div>
+        <div id="sAlBox">
+          <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
+          <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
+          <label class="field" style="margin-top:12px"><span>Peringatan selisih kas (${esc(s.Currency || 'Rp')})</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
+          <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = mati.</div>
+          <label class="field" style="margin-top:12px"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
+          <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = mati.</div>
+          <label class="field" style="margin-top:12px"><span>Peringatan diskon (diskon per hari)</span><input id="sDiscA" value="${esc(s.DiscAlertN || '0')}" inputmode="numeric"></label>
+          <div class="hint">Menampilkan banner merah di Back Office jika diskon harian melebihi jumlah ini. 0 = mati.</div>
         </div>
       </div>
 
@@ -4326,20 +4347,6 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
           <div class="hint">Pakai: {name} {shop} {order} {items} {total} {paid} {balance} {status} {due} {footer}</div>
           <label class="field" style="margin-top:12px"><span>Siap diambil</span><textarea id="sWaP" rows="3" placeholder="${esc(WA_READY_DEF)}">${esc(s.WaReady)}</textarea></label>
           <div class="hint">Pakai: {name} {shop} {order} {total} {paid} {balance} {status}. Dikirim saat pesanan Siap. Kosongkan untuk memakai teks standar.</div>
-        </div>
-      </div>
-
-      <div class="card set-card"><h3>Batas kasir &amp; peringatan</h3>
-        <div class="swrow" style="margin:0 0 12px"><div><b>Batas &amp; banner peringatan</b><small id="sAlTxt"></small></div><label class="sw"><input class="add-sw" id="sAlOn" type="checkbox"${alertsOn() ? ' checked' : ''} aria-label="Batas kasir dan peringatan"><span></span></label></div>
-        <div id="sAlBox">
-          <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
-          <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan selisih kas (${esc(s.Currency || 'Rp')})</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
-          <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = mati.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
-          <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = mati.</div>
-          <label class="field" style="margin-top:12px"><span>Peringatan diskon (diskon per hari)</span><input id="sDiscA" value="${esc(s.DiscAlertN || '0')}" inputmode="numeric"></label>
-          <div class="hint">Menampilkan banner merah di Back Office jika diskon harian melebihi jumlah ini. 0 = mati.</div>
         </div>
       </div>
 
@@ -4388,7 +4395,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   bindSw('#sWaOn', '#sWaTxt', '#sWaBox', 'Aktif. Tombol WhatsApp tampil di POS dan Back Office.', 'Mati. Tombol WhatsApp disembunyikan di POS dan Back Office.');
   bindSw('#sAlOn', '#sAlTxt', '#sAlBox', 'Aktif. Batas diskon kasir, catatan selisih kas, dan banner berlaku.', 'Mati. Batas dan banner peringatan dijeda. Angka batas tetap tersimpan.');
   bindSw('#sDiOn', '#sDiTxt', null, 'Aktif. Kasir bisa memberi diskon manual di keranjang POS.', 'Mati. Kotak Diskon disembunyikan di keranjang POS.');
-  bindSw('#sPrOn', '#sPrTxt', null, 'Aktif. Promo otomatis, kupon, dan menu Promo berjalan.', 'Mati. Menu Promo serta kupon/harga promo di POS disembunyikan.');
+  bindSw('#sPrOn', '#sPrTxt', null, 'Aktif. Promo otomatis dan kupon berjalan di POS.', 'Mati. Promo dan kupon tidak berjalan di POS. Menu Promo tetap ada.');
   bindSw('#sHuOn', '#sHuTxt', null, 'Aktif. Metode bayar Hutang dan laporan hutang berjalan.', 'Mati. Bayar Hutang dan menunya disembunyikan. Hutang yang ada tetap bisa dibayar.');
   bindSw('#sLOn', '#sLOnTxt', '#sLBox', 'Aktif. Member dapat dan bisa menukar poin loyalti.', 'Mati. Tidak ada poin didapat atau dipakai. Poin yang ada tetap tersimpan.');
   bindSw('#sDpOn', '#sDpTxt', null, 'Aktif. Kasir bisa top-up saldo dan pelanggan bisa bayar dengannya.', 'Mati. Menu Top-up dan saldo di POS disembunyikan. Saldo tetap tersimpan.');
@@ -4397,7 +4404,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'Aktif. Shift ditutup otomatis pada jam di bawah.', 'Mati. Kasir menutup shift manual.');
   bindSw('#sCmOn', '#sCmTxt', null, 'Aktif. Ringkasan menampilkan perubahan vs periode sebelumnya.', 'Mati. Ringkasan hanya menampilkan periode ini.');
   bindSw('#sCrOn', '#sCrTxt', null, 'Aktif. Per kasir menampilkan diskon, void dan selisih kas.', 'Mati. Per kasir hanya menampilkan pesanan, penjualan dan omset.');
-  [['#sOpOn', 'Aktif. Menu Operasional tampil untuk pemilik dan manager.', 'Mati. Menu Operasional disembunyikan.'],
+  [['#sOpOn', 'Aktif. Menu Operasional tampil untuk admin dan manager.', 'Mati. Menu Operasional hanya tampil untuk admin.'],
    ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Mati. Kartu Pembagian Profit disembunyikan.'],
    ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Mati. Semua outlet memakai harga normal.'],
    ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.'],
@@ -6798,7 +6805,7 @@ const report = {
     function renderPs(R) {
       const v = R.ps, sp = R.sp, w = (v.pihak[v.penerima] || {}).nama || '';
       $('ps-ed').hidden = OX().role !== 'admin';
-      $('ps-sp').hidden = OX().profitOn === false; // switch in Pengaturan
+      $('ps-sp').hidden = OX().profitOn === false || OX().role !== 'admin'; // admin only, and its switch in Pengaturan
       $('ps-b').innerHTML = `<div class="rtabw"><table class="rtab"><tbody>
         <tr><td class="k">Gross profit</td><td class="n">${sg2(R.gross)}</td></tr>
         <tr><td class="k">Bonus ${esc(w)} ${pcTxt(v.bonus)}% dari Laundry ${rp(R.laundry)}</td><td class="n">${sg2(-sp.bonus)}</td></tr>
