@@ -1351,6 +1351,9 @@ body.ops-on #view{max-width:none;padding:0}
 .imp-tbl td.st{color:var(--muted);white-space:nowrap}
 .imp-tbl tr.skip td{color:var(--muted);text-decoration:line-through}
 .imp-tbl tr.skip td.st{text-decoration:none}
+.imp-chips{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-1)}
+.imp-opt{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:var(--s-3)}
+.imp-tbl td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 
 /* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
 .btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent}
@@ -3400,7 +3403,7 @@ async function vCustomers() {
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   if (C.sel) return vCustomer(C.sel);
   $('#view').innerHTML = head('Pelanggan', 'Daftar pelanggan, status Member, saldo, poin, dan wawasan.',
-    '<button class="btn" id="cDup">Cari duplikat</button>' + (isMgr() ? '' : ' <button class="btn" id="cImp">Import</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
+    '<button class="btn" id="cDup">Cari duplikat</button>' + (isMgr() ? '' : ' <button class="btn" id="cImp">Import</button> <button class="btn" id="cExp">Export</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
     <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">Semua pelanggan</button><button data-m="quiet">Member yang jarang datang</button><button data-m="insights">Wawasan</button></div></div>
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Cari nama atau HP" value="${esc(C.q)}" style="min-width:230px">
@@ -3419,6 +3422,7 @@ async function vCustomers() {
   $('#cDup').onclick = openDupes;
   $('#cAdd').onclick = addCustomer;
   if ($('#cImp')) $('#cImp').onclick = importCustomers;
+  if ($('#cExp')) $('#cExp').onclick = exportCustomers;
   const draw = async () => {
     $$('#cMode button').forEach(b => b.classList.toggle('on', b.dataset.m === C.mode));
     $('#cBarAll').hidden = C.mode !== 'all'; $('#cBarQuiet').hidden = C.mode !== 'quiet';
@@ -3659,7 +3663,7 @@ function addCustomer() {
     } catch (e) { fail(e); b.disabled = false; }
   };
 }
-/* ---- Import customers from an old POS file (.xls/.xlsx/.csv): name + phone, names kept as in the file ---- */
+/* ---- Import customers from an old POS file (.xls/.xlsx/.csv): name + phone, plus the optional columns ticked; names kept as in the file ---- */
 let xlsxLib = null;
 const loadXlsx = () => xlsxLib || (xlsxLib = new Promise((ok, no) => {
   if (window.XLSX) return ok(window.XLSX);
@@ -3667,49 +3671,121 @@ const loadXlsx = () => xlsxLib || (xlsxLib = new Promise((ok, no) => {
   sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxLib = null; no(new Error('Gagal memuat pembaca Excel. Cek internet lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
+/* Dates from a spreadsheet cell: an Excel date number, 2024-03-14, or 14/03/2024 (day first, as written in Indonesia), time optional.
+   Returns [y, m, d, hh, mm, ss] or null. */
+function cellDate(v) {
+  v = String(v == null ? '' : v).trim();
+  if (!v) return null;
+  let p = null;
+  if (/^\d{5}(\.\d+)?$/.test(v)) { // Excel date number (days since 30 Dec 1899)
+    const t = new Date(Date.UTC(1899, 11, 30) + Math.round(Number(v) * 86400) * 1000);
+    p = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds()];
+  } else {
+    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?)?/.exec(v);
+    if (m) p = [m[1], m[2], m[3], m[4], m[5], m[6]].map(x => Number(x) || 0);
+    else if ((m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)(?:[ T,]+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?)?/.exec(v))) {
+      p = [m[3], m[2], m[1], m[4], m[5], m[6]].map(x => Number(x) || 0);
+      if (p[0] < 100) p[0] += p[0] > new Date().getFullYear() % 100 ? 1900 : 2000;
+    }
+  }
+  if (!p) return null;
+  const [y, mo, d, h, mi, s] = p, dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= dim && h < 24 && mi < 60 && s < 60 ? p : null;
+}
+const MON_RE = [/^jan/, /^feb/, /^mar/, /^apr/, /^(mei|may)/, /^jun/, /^jul/, /^(agu|aug)/, /^sep/, /^(okt|oct)/, /^nov/, /^(des|dec)/]; // Indonesian and English month names
+/* Birthday: a full date, or a day and month only (5/6, 05-06, 5 Jun, 5 Juni). Returns 'MM-DD' as the customer form saves it, or ''. */
+function cellBday(v) {
+  const p = cellDate(v);
+  let mo = 0, d = 0;
+  if (p) { mo = p[1]; d = p[2]; }
+  else {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let m = /^(\d{1,2})[-/. ](\d{1,2})$/.exec(s);
+    if (m) { d = +m[1]; mo = +m[2]; }
+    else if ((m = /^(\d{1,2})[ -]+([a-z]+)/.exec(s))) { d = +m[1]; mo = MON_RE.findIndex(re => re.test(m[2])) + 1; }
+  }
+  const dim = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= dim[mo - 1] ? pad(mo) + '-' + pad(d) : '';
+}
+const IMP_OPT = [ // optional import columns: key, chip label, column heading that is picked by itself
+  ['createdAt', 'Tanggal daftar', /daftar|created|join|sejak|^tgl$|^tanggal$/],
+  ['category', 'Kategori', /kategori|category|status|jenis|tipe|type/],
+  ['address', 'Alamat', /alamat|address/],
+  ['note', 'Catatan', /catatan|note|keterangan|^ket/],
+  ['tier', 'Tier', /tier|level/],
+  ['birthday', 'Ulang tahun', /lahir|ulang|birth|ultah|bday/]
+];
 function importCustomers() {
   const m = openModal(`
     <h3>Impor pelanggan</h3>
-    <label class="field"><span>File dari POS lama</span><input id="iFile" type="file" accept=".xls,.xlsx,.csv"><div class="hint">Excel (.xls, .xlsx) atau CSV. Baris pertama berisi judul kolom. Nama disimpan persis seperti di file; semua ditambahkan sebagai Guest.</div></label>
-    <div id="iCols" hidden><div class="two"><label class="field"><span>Kolom nama</span><select id="iName"></select></label><label class="field"><span>Kolom HP</span><select id="iPhone"></select></label></div></div>
+    <label class="field"><span>File dari POS lama</span><input id="iFile" type="file" accept=".xls,.xlsx,.csv"><div class="hint">Excel (.xls, .xlsx) atau CSV. Baris pertama berisi judul kolom. Nama disimpan persis seperti di file. Pelanggan yang sudah ada dilewati.</div></label>
+    <div id="iCols" hidden><div class="two"><label class="field"><span>Kolom nama</span><select id="iName"></select></label><label class="field"><span>Kolom HP</span><select id="iPhone"></select></label></div>
+      <div class="field"><span>Kolom tambahan (opsional)</span><div class="imp-chips" id="iOpt">${IMP_OPT.map(o => `<button type="button" class="chip" data-k="${o[0]}" aria-pressed="false">${o[1]}</button>`).join('')}</div></div>
+      <div class="imp-opt" id="iOptCols"></div></div>
     <div id="iPrev"></div>
     <div class="acts"><button class="btn" id="iCancel" type="button">Batal</button><button class="btn primary" id="iGo" type="button" disabled>Impor</button></div>`);
   const cc = String((A.settings && A.settings.CountryCode) || '62').replace(/\D/g, ''); // Code.gs default
   const normPhone = raw => { let d = String(raw || '').replace(/\D/g, ''); if (!d) return ''; if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d; return d; }; // same rule as Code.gs normPhone_
-  let head = [], rows = [], keep = [], phones = new Set(), names = new Set();
+  const tiers = tiersOfA(), on = {}, col = {};
+  let head = [], rows = [], keep = [], phones = new Set(), names = new Set(), opts = '';
   rpc('customerList').then(l => { A.cust.list = l || []; (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
   $('#iCancel', m).onclick = closeModal;
+  const find = re => head.findIndex(h => re.test(String(h).trim().toLowerCase()));
+  function optCols() { // one column picker per ticked chip
+    $('#iOptCols', m).innerHTML = IMP_OPT.filter(o => on[o[0]]).map(o => `<label class="field"><span>Kolom ${o[1].toLowerCase()}</span><select data-k="${o[0]}">${opts}</select></label>`).join('');
+    $$('#iOptCols select', m).forEach(s => { s.value = col[s.dataset.k]; s.onchange = () => { col[s.dataset.k] = +s.value; paint(); }; });
+  }
+  $$('#iOpt .chip', m).forEach(b => { b.onclick = () => {
+    const k = b.dataset.k; on[k] = !on[k]; b.classList.toggle('on', on[k]); b.setAttribute('aria-pressed', on[k] ? 'true' : 'false');
+    if (on[k] && !(col[k] >= 0)) col[k] = Math.max(0, find(IMP_OPT.find(o => o[0] === k)[2]));
+    optCols(); if (rows.length) paint();
+  }; });
   $('#iFile', m).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('#iPrev', m).innerHTML = '<div class="muted small" style="margin:12px 0">Membaca file…</div>';
     try {
-      const X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' });
+      const X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array', raw: true }); // raw: a CSV's 05/06/2024 stays text, read day first below, not as 6 May US style
       const all = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }).map(r => r.map(c => String(c))).filter(r => r.some(c => String(c).trim()));
       head = all[0] || []; rows = all.slice(1);
       if (!rows.length) throw new Error('Tidak ada baris di bawah judul kolom');
     } catch (err) { $('#iPrev', m).innerHTML = ''; $('#iCols', m).hidden = true; $('#iGo', m).disabled = true; return fail(err); }
-    const opts = head.map((h, i) => `<option value="${i}">${esc(h || 'Kolom ' + (i + 1))}</option>`).join('');
-    const find = re => head.findIndex(h => re.test(String(h).toLowerCase()));
+    opts = head.map((h, i) => `<option value="${i}">${esc(h || 'Kolom ' + (i + 1))}</option>`).join('');
     $('#iName', m).innerHTML = opts; $('#iPhone', m).innerHTML = '<option value="-1">(tidak ada)</option>' + opts;
     $('#iName', m).value = Math.max(0, find(/nama|name|pelanggan|customer/));
     $('#iPhone', m).value = find(/hp|phone|telp|tel|wa|no/);
-    $('#iCols', m).hidden = false; paint();
+    IMP_OPT.forEach(o => { const i = find(o[2]); col[o[0]] = i; if (i >= 0 && !on[o[0]]) $(`#iOpt [data-k="${o[0]}"]`, m).click(); }); // a column that clearly matches is ticked for you
+    IMP_OPT.forEach(o => { if (!(col[o[0]] >= 0)) col[o[0]] = 0; });
+    optCols(); $('#iCols', m).hidden = false; paint();
   };
   $('#iName', m).onchange = $('#iPhone', m).onchange = () => paint();
   function paint() {
-    const ni = +$('#iName', m).value, pi = +$('#iPhone', m).value, sp = new Set(), sn = new Set(); let ex = 0, dup = 0, blank = 0;
+    const ni = +$('#iName', m).value, pi = +$('#iPhone', m).value, sp = new Set(), sn = new Set(); let ex = 0, dup = 0, blank = 0, noTier = 0;
+    const now = new Date(), nowS = ymd(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    const shown = IMP_OPT.filter(o => on[o[0]]);
     keep = [];
     const out = rows.map(r => {
       const name = String(r[ni] || '').trim().slice(0, 60), phone = pi >= 0 ? normPhone(r[pi]) : '', key = name.toLowerCase(); let st = 'Baru';
+      const c = { name, phone }, view = {};
+      if (on.createdAt) { const d = cellDate(r[col.createdAt]), s = d && (d[0] + '-' + pad(d[1]) + '-' + pad(d[2]) + ' ' + pad(d[3]) + ':' + pad(d[4]) + ':' + pad(d[5])); c.createdAt = s && s <= nowS ? s : ''; view.createdAt = c.createdAt ? d[2] + ' ' + MON3[d[1] - 1] + ' ' + d[0] : '(hari ini)'; }
+      const cat = /member/i.test(on.category ? String(r[col.category]) : '') ? 'Member' : 'Guest';
+      if (on.category) { c.category = cat; view.category = cat; }
+      if (on.address) { c.address = String(r[col.address] || '').trim().slice(0, 200); view.address = c.address || '-'; }
+      if (on.note) { c.note = String(r[col.note] || '').trim().slice(0, 500); view.note = c.note || '-'; }
+      if (on.tier) {
+        const want = String(r[col.tier] || '').trim(), t = want && tiers.find(x => x.name.toLowerCase() === want.toLowerCase());
+        c.tier = t && cat === 'Member' ? t.name : ''; view.tier = c.tier || (want ? want + ' (diabaikan)' : '-');
+        if (want && !c.tier) noTier++;
+      }
+      if (on.birthday) { c.birthday = cellBday(r[col.birthday]); view.birthday = c.birthday ? +c.birthday.slice(3) + ' ' + MON3[+c.birthday.slice(0, 2) - 1] : '-'; }
       if (!name) { st = 'Tanpa nama'; blank++; }
       else if (phone ? phones.has(phone) : names.has(key)) { st = 'Sudah ada'; ex++; }
       else if (phone ? sp.has(phone) : sn.has(key)) { st = 'Ganda di file'; dup++; }
-      else keep.push({ name, phone });
+      else keep.push(c);
       if (phone) sp.add(phone); else if (name) sn.add(key);
-      return { name, phone, st };
+      return { name, phone, st, view };
     });
-    $('#iPrev', m).innerHTML = `<div class="imp-sum"><span><b>${keep.length}</b> baru</span>${ex ? `<span><b>${ex}</b> sudah ada (dilewati)</span>` : ''}${dup ? `<span><b>${dup}</b> ganda di file (dilewati)</span>` : ''}${blank ? `<span><b>${blank}</b> tanpa nama (dilewati)</span>` : ''}</div>
-      <div class="imp-tbl"><table><thead><tr><th>Nama</th><th>HP</th><th></th></tr></thead><tbody>${out.map(o => `<tr${o.st === 'Baru' ? '' : ' class="skip"'}><td>${esc(o.name) || '-'}</td><td>${esc(o.phone) || '-'}</td><td class="st">${o.st}</td></tr>`).join('')}</tbody></table></div>
+    $('#iPrev', m).innerHTML = `<div class="imp-sum"><span><b>${keep.length}</b> baru</span>${ex ? `<span><b>${ex}</b> sudah ada (dilewati)</span>` : ''}${dup ? `<span><b>${dup}</b> ganda di file (dilewati)</span>` : ''}${blank ? `<span><b>${blank}</b> tanpa nama (dilewati)</span>` : ''}${noTier ? `<span><b>${noTier}</b> tier diabaikan (bukan Member atau nama tier tidak ada)</span>` : ''}</div>
+      <div class="imp-tbl"><table><thead><tr><th>Nama</th><th>HP</th>${shown.map(o => `<th>${o[1]}</th>`).join('')}<th></th></tr></thead><tbody>${out.map(o => `<tr${o.st === 'Baru' ? '' : ' class="skip"'}><td>${esc(o.name) || '-'}</td><td>${esc(o.phone) || '-'}</td>${shown.map(x => `<td>${esc(o.view[x[0]])}</td>`).join('')}<td class="st">${o.st}</td></tr>`).join('')}</tbody></table></div>
       ${keep.length > 5000 ? '<div class="hint">Hanya 5.000 pelanggan baru pertama yang diimpor per file.</div>' : ''}`;
     $('#iGo', m).disabled = !keep.length; $('#iGo', m).textContent = keep.length ? 'Impor ' + keep.length + ' pelanggan' : 'Tidak ada yang diimpor';
   }
@@ -3721,6 +3797,25 @@ function importCustomers() {
       closeModal(); toast(r.added + ' pelanggan diimpor' + (r.skipped ? ', ' + r.skipped + ' dilewati' : '')); vCustomers();
     } catch (e) { fail(e); paint(); }
   };
+}
+/* ---- Export every customer to an Excel file; the first eight columns use the names Import looks for, so the file can go back in ---- */
+async function exportCustomers(ev) {
+  const b = ev && ev.currentTarget; if (b) b.disabled = true;
+  try {
+    const [X, list] = await Promise.all([loadXlsx(), A.cust.list ? Promise.resolve(A.cust.list) : rpc('customerList')]);
+    A.cust.list = list || [];
+    const day = s => { const p = cellDate(String(s || '').slice(0, 19)); return p ? new Date(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) : ''; };
+    const bday = s => /^\d{2}-\d{2}$/.test(String(s || '')) ? +String(s).slice(3) + ' ' + MON3[+String(s).slice(0, 2) - 1] : '';
+    const rows = [['Nama', 'No HP', 'Tanggal daftar', 'Kategori', 'Alamat', 'Catatan', 'Tier', 'Ulang tahun', 'Jumlah pesanan', 'Total belanja', 'Kunjungan terakhir', 'Poin', 'Saldo']]
+      .concat(A.cust.list.map(c => [c.name || '', c.phone || '', day(c.createdAt), c.category || 'Guest', c.address || '', c.note || '', c.tier || '', bday(c.birthday),
+        +c.orders || 0, +c.spent || 0, day(c.lastVisit), +c.points || 0, +c.deposit || 0]));
+    const ws = X.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' }), wb = X.utils.book_new();
+    ws['!cols'] = [24, 16, 14, 10, 30, 30, 10, 12, 10, 14, 16, 8, 12].map(w => ({ wch: w }));
+    X.utils.book_append_sheet(wb, ws, 'Pelanggan');
+    X.writeFile(wb, 'pelanggan-' + ymd(new Date()) + '.xls', { bookType: 'biff8' });
+    toast(A.cust.list.length + ' pelanggan diekspor');
+  } catch (e) { fail(e); }
+  finally { if (b) b.disabled = false; }
 }
 /* ---- Edit a customer ---- */
 function editCustomer(c) {
