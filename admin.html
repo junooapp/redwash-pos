@@ -3287,11 +3287,7 @@ async function vClosings() {
 function tiersOfA() {
   const s = A.settings || {}; let a = null;
   if (s.Tiers !== undefined && String(s.Tiers).trim() !== '') { try { a = JSON.parse(s.Tiers); } catch (e) { a = null; } }
-  if (!Array.isArray(a)) {
-    a = [];
-    if ((Number(s.SilverFrom) || 0) > 0) a.push({ name: 'Silver', from: Number(s.SilverFrom) || 0, pct: Number(s.SilverPct) || 0 });
-    if ((Number(s.GoldFrom) || 0) > 0) a.push({ name: 'Gold', from: Number(s.GoldFrom) || 0, pct: Number(s.GoldPct) || 0 });
-  }
+  if (!Array.isArray(a)) a = [];
   return a.map(t => ({ name: String(t.name || ''), from: Number(t.from) || 0, pct: Number(t.pct) || 0, color: /^#[0-9a-f]{6}$/i.test(String(t.color || '')) ? String(t.color) : '', benefit: String(t.benefit || ''), bday: Math.max(0, Math.round(Number(t.bday) || 0)) })).filter(t => t.name).sort((x, y) => x.from - y.from);
 }
 function tierOfA(spent, manual) {
@@ -4174,9 +4170,9 @@ function opsMoveNote(from, to, msg) {
 /* ======================= SETTINGS ======================= */
 function vSettings() {
   const s = A.settings;
-  $('#view').innerHTML = head('Pengaturan', 'Pengaturan toko, PIN akses, dan sakelar fitur tambahan.', '<button class="btn primary" id="sSave">Simpan pengaturan</button>') + `
+  $('#view').innerHTML = head('Pengaturan', 'Pengaturan toko dan sakelar fitur tambahan.', '<button class="btn primary" id="sSave">Simpan pengaturan</button>') + `
     <div class="set-sec">
-      <div><h2>Utama</h2><p>Data toko, format struk, metode pembayaran, dan PIN akses Back Office.</p></div>
+      <div><h2>Utama</h2><p>Data toko, format struk, dan metode pembayaran.</p></div>
       <span class="badge b-Live">Selalu aktif</span>
     </div>
     <div class="set-grid">
@@ -4190,18 +4186,12 @@ function vSettings() {
           <label class="field"><span>Simbol mata uang</span><input id="sCur" value="${esc(s.Currency)}" maxlength="6"></label>
         </div>
         <label class="field"><span>Kode negara (untuk WhatsApp)</span><input id="sCC" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
-        <label class="field"><span>Metode pembayaran</span><input id="sMeth" value="${esc(s.PayMethods || 'Cash,QRIS,Transfer')}" placeholder="Cash,QRIS,Transfer"></label>
-        <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 8.</div>
+        <label class="field"><span>Metode pembayaran</span><input id="sMeth" value="${esc(methodsList().join(','))}" placeholder="Cash,QRIS,Transfer"></label>
+        <div class="hint">Pisahkan dengan koma, tampil di layar bayar POS. Cash selalu pertama. Maksimal 7. Hutang diatur dengan sakelar Hutang (bayar nanti) di bawah.</div>
       </div>
-      <div class="card"><h3>Akses</h3>
-        <label class="field"><span>PIN bersama lama (tidak dipakai untuk login POS)</span><input id="sPin" type="password" inputmode="numeric" maxlength="8" placeholder="${s.hasPin ? 'Sudah diatur (kosongkan untuk tetap)' : 'Belum diatur'}"></label>
-        <label class="field"><span>PIN Back Office</span><input id="sApin" type="password" inputmode="numeric" maxlength="8" placeholder="${s.hasAdminPin ? 'Sudah diatur (kosongkan untuk tetap)' : 'Belum diatur'}"></label>
-        <label class="field"><span>PIN Manager</span><input id="sMpin" type="password" inputmode="numeric" maxlength="8" placeholder="${s.hasManagerPin ? 'Sudah diatur (kosongkan untuk tetap)' : 'Belum diatur'}"></label>
-        <div class="hint">Masuk dengan username manager dan PIN Manager: akses Admin, kecuali menyesuaikan poin dan saldo, mengubah sakelar fitur, dan mengganti PIN. Atur PIN Back Office dulu.</div>
-        <div class="hint">PIN Back Office: 4–8 digit. Masuk dengan username admin dan PIN ini. Kasir dan admin POS masuk dengan username dan PIN masing-masing (halaman Pengguna), bukan dengan PIN ini. PIN bersama lama hanya membuka halaman ini jika PIN Back Office belum diatur, jadi aman dihapus. Jika keduanya kosong, siapa pun yang punya link bisa membuka halaman ini.</div>
-        ${s.hasPin ? '<button class="btn sm" id="rmPin" style="margin-top:10px">Hapus PIN bersama lama</button>' : ''}
-        ${s.hasAdminPin ? '<button class="btn sm" id="rmApin" style="margin-top:10px">Hapus PIN Back Office</button>' : ''}
-        ${s.hasManagerPin ? '<button class="btn sm" id="rmMpin" style="margin-top:10px">Hapus PIN Manager</button>' : ''}
+      <div class="card" style="align-self:start"><h3>Akses</h3>
+        <div class="hint" style="margin-top:0">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
+        <button class="btn sm" id="goUsers" type="button" style="margin-top:12px">Buka Pengguna</button>
       </div>
     </div>
 
@@ -4254,7 +4244,7 @@ function vSettings() {
 
       <div class="card set-card b-wide"><h3>Operasional</h3>
         <div class="swrow" style="margin:0 0 8px"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
-        <div class="hint">Jika mati, menu Operasional disembunyikan untuk semua orang. Data MDR, pengeluaran dan laporan tetap tersimpan di sheet Operasional.</div>
+        <div class="hint">Jika mati, menu Operasional disembunyikan untuk semua orang. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
       </div>
 ${A.role !== 'supervisor' && featOn('OpsOn') ? `      <div class="card set-card b-wide" id="sMdr"><h3>Potongan MDR</h3>
         <div class="mdr-row mdr-h"><span>Metode</span><span>Potongan %</span><span>Dipotong jika nominal di atas</span></div>
@@ -4302,7 +4292,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       <div class="card set-card"><h3>Auto Tutup Kasir</h3>
         <div class="swrow" style="margin:0 0 12px"><div><b>Tutup shift otomatis</b><small id="sAcTxt"></small></div><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Auto Tutup Kasir"><span></span></label></div>
         <div id="sAcBox"><label class="field"><span>Tutup jam</span><input id="sAcTime" type="time" value="${esc(s.AutoCloseTime || '21:00')}"></label>
-        <div class="hint">Setelah jam ini, POS pertama yang dibuka menutup shift hari ini otomatis dengan kas dihitung sama dengan kas seharusnya. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
+        <div class="hint">Setelah jam ini, server menutup shift yang masih buka, dengan kas dihitung sama dengan kas seharusnya. Dicek tiap 30 menit dari 19:00 sampai 23:30, jadi jam sebelum 19:00 ditutup pukul 19:00. Shift yang sudah ditutup kasir tidak diubah. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
       </div>
 
       <div class="card set-card"><h3>Logo struk</h3>
@@ -4357,7 +4347,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="swrow" style="margin:0 0 12px"><div><b>Diskon tier otomatis</b><small id="sTrTxt"></small></div><label class="sw"><input class="add-sw" id="sTrOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.TierOn || '')) ? ' checked' : ''} aria-label="Tier"><span></span></label></div>
         <div id="sTrBox"><div id="sTrList" class="tr-grid"></div>
         <button class="btn sm" id="sTrAdd" type="button" style="margin-bottom:10px">Tambah tier</button>
-        <div class="hint">Khusus Member (maksimal 10 tier). Berdasarkan belanja satu tahun kalender (1 Jan–31 Des, pesanan non-void). Tier yang didapat aktif sampai 31 Des tahun berikutnya. Bonus poin ulang tahun butuh Poin loyalti aktif.${A.hasDailyTrigger ? '' : ' Catatan: jalankan setup() atau installDailyTrigger() sekali di Apps Script agar poin ulang tahun otomatis tiap malam.'}</div></div>
+        <div class="hint">Khusus Member (maksimal 10 tier). Berdasarkan belanja satu tahun kalender (1 Jan–31 Des, pesanan non-void). Tier yang didapat aktif sampai 31 Des tahun berikutnya. Bonus poin ulang tahun butuh Poin loyalti aktif dan diberikan otomatis tiap malam.</div></div>
       </div>
     </div>
     ${A.role === 'admin' ? `<div class="set-sec">
@@ -4374,7 +4364,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     const sws = $$('.add-sw').filter(i => !i.closest('.card').hidden);
     const on = sws.filter(i => i.checked).length;
     const el = $('#setAddCnt');
-    if (el) el.textContent = on + ' of ' + sws.length + ' on';
+    if (el) el.textContent = on + ' dari ' + sws.length + ' aktif';
   };
   const bindSw = (swId, txtId, boxId, onTxt, offTxt) => {
     const sw = $(swId), txt = $(txtId), box = boxId ? $(boxId) : null;
@@ -4496,24 +4486,13 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     };
     if ($('#sMdr')) p.MdrRules = JSON.stringify(Object.fromEntries([0, 1, 2].map(i => [$('#sMdrP' + i).dataset.m,
       { pct: $('#sMdrP' + i).value.replace(',', '.').trim() || '0', min: $('#sMdrN' + i).value.replace(/\D/g, '') || '0' }])));
-    const pin = $('#sPin').value.trim(), apin = $('#sApin').value.trim();
-    if (pin) p.PIN = pin; if (apin) p.AdminPIN = apin; { const mp = $('#sMpin').value.trim(); if (mp) p.ManagerPIN = mp; }
     Object.assign(p, extra || {});
-    const pinsChanged = p.PIN !== undefined || p.AdminPIN !== undefined || p.ManagerPIN !== undefined;
     try {
       A.settings = await rpc('saveSettings', p);
       $('#shop').textContent = A.settings.ShopName || '';
       syncNavFeatures();
       alT = 0; checkAlerts();
       toast('Pengaturan disimpan');
-      if (pinsChanged && A.legacyAuth) {
-        const np = p.AdminPIN !== undefined ? p.AdminPIN : (A.settings.hasAdminPin ? '' : p.PIN);
-        if (np) {
-          const lr = await rpcRaw('adminLogin', 'admin', np);
-          A.pin = lr.token; ssSet('apin')(A.pin); await boot(); return;
-        }
-        needPin('PIN diganti. Silakan masuk lagi.'); return;
-      }
       vSettings();
     } catch (e) { fail(e); }
   };
@@ -4547,9 +4526,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     $('#sSave').outerHTML = '<span class="muted small">Hanya lihat</span>';
     $$('#view input, #view select, #view textarea, #view button').forEach(x => { x.disabled = true; });
   }
-  if ($('#rmPin')) $('#rmPin').onclick = () => askConfirm('Hapus PIN bersama lama?', 'Jika PIN Back Office belum diatur, siapa pun yang punya link Admin bisa membukanya.', 'Hapus', true).then(ok => { if (ok) save({ PIN: '' }); });
-  if ($('#rmMpin')) $('#rmMpin').onclick = () => askConfirm('Hapus PIN Manager?', 'Manager tidak bisa lagi membuka Back Office.', 'Hapus', true).then(ok => { if (ok) save({ ManagerPIN: '' }); });
-  if ($('#rmApin')) $('#rmApin').onclick = () => askConfirm('Hapus PIN Back Office?', 'Siapa pun yang punya link Admin bisa membukanya.', 'Hapus', true).then(ok => { if (ok) save({ AdminPIN: '' }); });
+  if ($('#goUsers')) $('#goUsers').onclick = () => show('users');
 }
 boot();
 })();

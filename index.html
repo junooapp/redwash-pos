@@ -1893,7 +1893,7 @@ function clearForm() {
 }
 
 /* payment dialog */
-const payMethods = () => String(S.settings.PayMethods || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && (hutangOn() || m !== 'Hutang'));
+const payMethods = () => String(S.settings.PayMethods || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && m !== 'Hutang').concat(hutangOn() ? ['Hutang'] : []); // Hutang: only its switch decides
 /* Icon for a payment method (matched by name, case-insensitive). */
 function methodIcon(m) {
   const k = String(m).toLowerCase();
