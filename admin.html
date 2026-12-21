@@ -4275,6 +4275,10 @@ function vSettings() {
         <div class="hint">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
         <button class="btn sm" id="goUsers" type="button">Buka Pengguna</button>
       </div>
+      <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
+        <div class="swrow"><div><b>Pesanan bayar nanti</b><small id="sHuTxt"></small></div><label class="sw"><input id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang bayar nanti"><span></span></label></div>
+        <div class="hint">Jika mati, Hutang dihapus dari metode bayar POS dan disembunyikan dari menu samping &amp; header POS. Pesanan yang belum lunas tetap bisa ditagih dari detail pesanannya.</div>
+      </div>
 ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
         <div class="hint">Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</div>
         <div id="olCard"></div>
@@ -4301,10 +4305,6 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
         </div>
         <div class="pay-add"><input id="payNew" maxlength="20" placeholder="Nama metode baru" aria-label="Nama metode baru"><button class="btn sm" id="payAdd" type="button">Tambah</button></div>
         <div class="hint">Urutan di sini adalah urutan tombol bayar di POS. Seret titik-titik di kiri untuk mengubah urutan.${canMdr() ? ' MDR hanya dipotong jika nominal di atas batas; isi 0% jika tidak ada MDR. Dipakai untuk potongan otomatis di Operasional, MDR.' : ''}</div>
-      </div>
-      <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
-        <div class="swrow"><div><b>Pesanan bayar nanti</b><small id="sHuTxt"></small></div><label class="sw"><input id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang bayar nanti"><span></span></label></div>
-        <div class="hint">Jika mati, Hutang dihapus dari metode bayar POS dan disembunyikan dari menu samping &amp; header POS. Pesanan yang belum lunas tetap bisa ditagih dari detail pesanannya.</div>
       </div>
     </div>
 
