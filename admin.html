@@ -4289,6 +4289,10 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
           <div class="hint">Dicetak di atas nama toko pada struk. Logo hitam-putih sederhana di latar putih paling bagus hasilnya. Gambar langsung tersimpan; ubah sakelar lalu tekan Simpan pengaturan untuk menampilkan atau menyembunyikannya.</div>
         </div>
       </div>
+      <div class="card set-card"><h3>Isi item di tag tas</h3>
+        <label class="field"><span>Tag tas</span><select id="sTag">${[['none', 'Tidak dicetak, hanya struk'], ['all', 'Semua item di setiap tag'], ['one', '1 item per tag']].map(([v, t]) => `<option value="${v}"${(tagOneOn() ? 'one' : featOn('TagItemsOn') ? 'all' : 'none') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="hint">1 item per tag: mulai item kedua, tag terakhir memuat sisa item. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama).</div>
+      </div>
       <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span></h3>
         <div class="pay-list${canMdr() ? '' : ' nomdr'}">
           <div class="pay-row pay-hd" aria-hidden="true"><span></span><span class="pay-nm">Metode</span><span class="pay-p">Potongan MDR</span><span class="pay-m">Dipotong jika di atas</span><span class="pay-on">Aktif</span><span></span></div>
@@ -4361,11 +4365,6 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="hint">Jika mati, semua promo berlaku di semua outlet dan pilihan Berlaku di outlet disembunyikan. Pilihan outlet yang tersimpan tetap utuh.</div>
       </div>
 ` : ''}
-
-      <div class="card set-card b-full"><h3>Isi item di tag tas</h3>
-        <label class="field"><span>Tag tas</span><select id="sTag">${[['none', 'Tidak dicetak, hanya struk'], ['all', 'Semua item di setiap tag'], ['one', '1 item per tag']].map(([v, t]) => `<option value="${v}"${(tagOneOn() ? 'one' : featOn('TagItemsOn') ? 'all' : 'none') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <div class="hint">1 item per tag: mulai item kedua, tag terakhir memuat sisa item. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama).</div>
-      </div>
     </div>
 
     <div class="set-sub">Modul yang bisa diatur</div>
