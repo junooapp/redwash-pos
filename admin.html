@@ -222,7 +222,8 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
   background:var(--card);color:var(--ink);border-radius:var(--r-sm);align-items:center;justify-content:center;cursor:pointer;
 }
 #menuBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
-.top-r{margin-left:auto;display:flex;align-items:center;gap:var(--s-2)}
+.top-r>button{flex:none}
+.top-r{margin-left:auto;min-width:0;display:flex;align-items:center;gap:var(--s-2)}
 #loBtn{width:36px;height:36px;min-height:36px;padding:0;color:var(--muted)}
 #loBtn:hover{color:var(--bad);border-color:var(--bad-rule);background:var(--bad-soft)}
 #loBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
@@ -453,6 +454,7 @@ select{
   background-repeat:no-repeat;background-position:right 10px center;background-size:15px;padding-right:32px!important;
 }
 input:focus-visible,select:focus-visible,textarea:focus-visible{background-color:var(--card);outline:2px solid var(--focus);outline-offset:1px}
+:is(input,select,textarea).ro:disabled{opacity:1!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor}
 input:disabled,select:disabled,textarea:disabled{opacity:0.55;background:var(--fill);color:var(--subtle);cursor:not-allowed}
 input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;accent-color:var(--acc);padding:0;margin:0;border:0}
 input[type=radio]{-webkit-appearance:radio;appearance:auto;width:18px;height:18px;accent-color:var(--acc);padding:0;margin:0;flex:none;border:0}
@@ -539,6 +541,7 @@ input[type=color]{-webkit-appearance:auto;appearance:auto;height:40px;padding:va
 .meter{height:6px;background:var(--fill);border-radius:var(--r-sm);overflow:hidden;margin:var(--s-1) 0 var(--s-3)}
 .meter i{display:block;height:100%;background:var(--acc);border-radius:var(--r-sm);transform-origin:left center;animation:growX 0.45s var(--ease) backwards}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-2);font-size:13.5px}
+.kv>span+span{flex:0 0 auto;max-width:65%;text-align:right}
 .heat{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:var(--s-h);align-items:center;max-width:100%;overflow:hidden}
 .heat span{font-size:10px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden}
 .heat b{font-size:11px;font-weight:600;color:var(--muted)}
@@ -689,6 +692,16 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   border-radius:var(--r-md);padding:var(--s-3) var(--s-4);font-size:13.5px;font-weight:500;
 }
 .alrt .btn{background:var(--card);border-color:var(--bad-rule);color:var(--bad)}
+
+/* Perlu persetujuan: cashier requests on top of every page */
+#apvWrap{padding-bottom:0;padding-top:var(--s-3)}
+#apvWrap .card{padding:var(--s-4);margin:0}
+.apv-h{display:flex;justify-content:space-between;align-items:center}
+#apvWrap h3{margin:0}
+.apv{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;border-top:1px solid var(--line);margin-top:var(--s-3);padding-top:var(--s-3)}
+.apv>div:first-child{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.apv-b{display:flex;gap:var(--s-2);flex:1 1 240px;max-width:420px}
+.apv-b .btn{flex:1}
 
 /* Pengaturan: one top-up package per row */
 .bn-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:var(--s-2);align-items:end;margin-bottom:var(--s-2)}
@@ -1498,7 +1511,7 @@ body.ops-on #view{max-width:none;padding:0}
 #olSel{height:36px;min-height:36px;padding:0 var(--s-3);background-color:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);font:600 13px/1 var(--font-sans);color:var(--ink);max-width:180px;cursor:pointer}
 #olSel:hover{border-color:var(--line-strong)}
 #olSel[hidden],.olk[hidden]{display:none}
-.olk{display:inline-flex;align-items:center;height:36px;padding:0 var(--s-3);border:1px solid var(--acc-rule);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--acc);font:700 13px/1 var(--font-sans);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.olk{display:block;flex:0 1 auto;min-width:0;line-height:34px;height:36px;padding:0 var(--s-3);border:1px solid var(--acc-rule);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--acc);font:700 13px/34px var(--font-sans);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .oltag{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
 .ol-row{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line)}
 .ol-row:last-of-type{border-bottom:0}
@@ -1518,7 +1531,7 @@ body.ops-on #view{max-width:none;padding:0}
 .ol-split .ol-s .meter{grid-column:1/-1;margin:0}
 @media (max-width:600px){
   #olSel{max-width:150px;height:34px;min-height:34px;font-size:12.5px;padding-left:var(--s-2)}
-  .olk{height:34px;font-size:12px;max-width:150px}
+  .olk{height:34px;font-size:12px;line-height:32px;max-width:170px}
   body.ol-on #top .hbt{display:none} /* phone: the outlet takes the brand text's place; the icon stays */
   .ol-split .ol-s{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ol-split .ol-s>div{grid-column:1/-1}
@@ -1693,6 +1706,7 @@ body.ops-on #view{max-width:none;padding:0}
 </aside>
 <div id="scrim"></div>
 <div class="wrap" id="alertWrap" hidden style="padding-bottom:0;padding-top:12px"></div>
+<div class="wrap" id="apvWrap" hidden aria-live="polite"></div>
 <div class="wrap" id="view"></div>
 <div id="overlay" hidden><div class="modal" id="modal"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1729,7 +1743,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const parseD = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
 const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const DAYC = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYID = { Mon: 'Senin', Tue: 'Selasa', Wed: 'Rabu', Thu: 'Kamis', Fri: 'Jumat', Sat: 'Sabtu', Sun: 'Minggu' }; // promo days are stored as English codes
-const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Sudah Diambil', Void: 'Void', Paid: 'Lunas', Partial: 'Sebagian', Unpaid: 'Hutang', Payment: 'Pembayaran', Refund: 'Refund', Topup: 'Top-up' }; // stored status -> label
+const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Sudah Diambil', Void: 'Void', Paid: 'Lunas', Partial: 'Sebagian', Unpaid: 'Hutang', Payment: 'Pembayaran', Refund: 'Refund', Topup: 'Top-up', Approval: 'Persetujuan' }; // stored status -> label
 // ddd, dd mmm yyyy
 const fmtD = s => { if (!s) return ''; const d = parseD(s); return DAY3[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON3[d.getMonth()] + ' ' + d.getFullYear(); };
 const fmtDS = fmtD;
@@ -1753,7 +1767,7 @@ const multiOl = () => olList().length > 1;
 const olTag = c => multiOl() && !curOutlet() && c ? `<small class="oltag">Outlet ${esc(olName(c))}</small>` : '';
 function paintOlSel() {
   const sel = $('#olSel'), lk = $('#olLock'); if (!sel) return;
-  lk.hidden = !A.outletLock; lk.textContent = A.outletLock ? 'Outlet ' + olName(A.outletLock) : '';
+  lk.hidden = !A.outletLock; lk.textContent = lk.title = A.outletLock ? olName(A.outletLock) : '';
   sel.hidden = !!A.outletLock || !multiOl();
   sel.innerHTML = `<option value="">${A.myOutlets.length ? 'Outlet saya' : 'Semua outlet'}</option>` + olList().map(o => `<option value="${esc(o.code)}">${esc(o.name)}${o.active ? '' : ' (nonaktif)'}</option>`).join('');
   sel.value = curOutlet();
@@ -1796,6 +1810,7 @@ function syncNavFeatures() {
   syncNavGroups();
 }
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
+const qtyId = q => qtyTxt(q).replace('.', ','); // to read: 3,5 (an input box needs qtyTxt)
 const svcName = id => id === 'ALL' ? 'Semua layanan' : ((A.services.find(s => s.id === id) || {}).name || 'Layanan dihapus');
 
 /* Search boxes: redraw once typing pauses, not on every key press. */
@@ -1874,18 +1889,19 @@ async function payOnce(what, send) {
 }
 function rpcRaw(method) {
   const args = Array.prototype.slice.call(arguments, 1);
-  busy(1);
+  const load = method === 'approvals' ? () => {} : busy; // asked every 8 s: no progress bar
+  load(1);
   return new Promise((res, rej) => {
-    if (HOSTED && !API_URL) { busy(-1); return rej(new Error('API_URL is empty in config.js (Apps Script web app URL)')); }
+    if (HOSTED && !API_URL) { load(-1); return rej(new Error('API_URL is empty in config.js (Apps Script web app URL)')); }
     const ok = r => {
-      busy(-1);
+      load(-1);
       if (r && r.ok) return res(r.data);
       const m = (r && r.error) || 'Kesalahan tidak diketahui';
       if (m === 'AUTH') needPin();
       if (m.indexOf('LOCKED:') === 0) { needPin('Terlalu banyak salah. Coba lagi dalam ' + m.slice(7) + ' menit.'); return rej(new Error('AUTH')); }
       rej(new Error(m));
     };
-    const bad = e => { busy(-1); rej(new Error((e && e.message) || 'Koneksi gagal')); };
+    const bad = e => { load(-1); rej(new Error((e && e.message) || 'Koneksi gagal')); };
     if (!HOSTED) { google.script.run.withSuccessHandler(ok).withFailureHandler(bad).adminApi(method, args, A.pin, curOutlet()); return; }
     // Hosted elsewhere: POST to the web app as text/plain, so the browser sends no CORS preflight.
     fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', method: method, args: args, token: A.pin, outlet: curOutlet() }) })
@@ -1952,7 +1968,7 @@ $('#loBtn').addEventListener('click', async () => {
   if (!await askConfirm('Keluar?', '', 'Keluar')) return;
   A.pin = ''; ssSet('apin')(''); RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} closeModal(); document.body.classList.remove('sb-open');
   A.tab = 'overview'; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
-  $('#view').innerHTML = ''; $('#alertWrap').hidden = true;
+  $('#view').innerHTML = ''; $('#alertWrap').hidden = true; paintApv([]);
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
   $('#userInput').value = ''; $('#pinInput').value = ''; $('#pinErr').textContent = '';
   $('#lock').hidden = false; setTimeout(() => $('#userInput').focus(), 50);
@@ -1972,7 +1988,7 @@ async function boot() {
     $('#shop').textContent = A.settings.ShopName || '';
     $('#posLink').href = HOSTED ? './' : A.posUrl;
     syncNavFeatures();
-    show(A.tab);
+    show(A.tab); checkApv();
   } catch (e) { fail(e); }
 }
 function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no page-open animation
@@ -2035,6 +2051,35 @@ async function checkAlerts() {
     w.hidden = !h; w.innerHTML = h;
   } catch (e) { /* the banner is optional */ }
 }
+/* Cashier requests waiting for an answer. Asked every 8 s while the page is visible; drawn again only when the list changes, so the buttons stay still. */
+const APV = { list: [], busy: false };
+function paintApv(list) {
+  const fresh = list.some(q => !APV.list.some(o => o.id === q.id));
+  if (!fresh && list.length === APV.list.length) return;
+  APV.list = list;
+  const w = $('#apvWrap'); w.hidden = !list.length;
+  w.innerHTML = !list.length ? '' : `<div class="card"><div class="apv-h"><h3>Perlu persetujuan</h3><span class="badge b-Void">${list.length}</span></div>
+    ${list.map(q => `<div class="apv"><div><b>${q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')} \u00b7 ${money(q.disc)}</b>
+      <div class="small muted">${esc([q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')].filter(Boolean).join(' \u00b7 '))}<br>${esc([q.by, multiOl() ? olName(q.out) : '', String(q.at).slice(11, 16)].filter(Boolean).join(' \u00b7 '))}</div></div>
+      <div class="apv-b"><button class="btn" type="button" data-apv="${esc(q.id)}">Tolak</button><button class="btn primary" type="button" data-apv="${esc(q.id)}" data-yes="1">Setujui</button></div></div>`).join('')}</div>`;
+  if (fresh) toast('Ada permintaan persetujuan dari kasir');
+}
+async function checkApv() {
+  if (document.hidden || !A.pin || !$('#lock').hidden || APV.busy) return;
+  APV.busy = true;
+  try { const l = await rpcRaw('approvals'); if ($('#lock').hidden) paintApv(l); } catch (e) { /* asked again in 8 s */ }
+  APV.busy = false;
+}
+setInterval(checkApv, 8000);
+document.addEventListener('visibilitychange', checkApv);
+$('#apvWrap').addEventListener('click', async e => {
+  const b = e.target.closest('[data-apv]'); if (!b || APV.busy) return;
+  const yes = !!b.dataset.yes; APV.busy = true;
+  $$('button', b.parentNode).forEach(x => { x.disabled = true; });
+  try { const l = await rpcRaw('answerApproval', b.dataset.apv, yes); paintApv(l); toast(yes ? 'Disetujui' : 'Ditolak'); }
+  catch (x) { fail(x); APV.list = []; $('#apvWrap').innerHTML = ''; $('#apvWrap').hidden = true; }
+  APV.busy = false; checkApv();
+});
 $('#alertWrap').addEventListener('click', e => { const b = e.target.closest('[data-al]'); if (b) { A.audit.f = b.dataset.al; show('audit'); } });
 $('#nav').addEventListener('click', e => {
   const gh = e.target.closest('button.sbg');
@@ -2698,7 +2743,7 @@ function reportTable(v, d) {
   }
   if (v === 'service') {
     return { head: ['Layanan', 'Jumlah', 'Pesanan', 'Penjualan', 'Porsi'], num: [1, 2, 3, 4], empty: !d.services.length,
-      rows: d.services.map(x => [x.name, qtyTxt(x.qty), x.orders, x.sales, pct(x.sales, d.services.reduce((a, y) => a + y.sales, 0)) + '%']),
+      rows: d.services.map(x => [x.name, qtyId(x.qty), x.orders, x.sales, pct(x.sales, d.services.reduce((a, y) => a + y.sales, 0)) + '%']),
       foot: null, money: [3], csv: d.services.map(x => [x.name, x.unit, x.qty, x.orders, x.sales, pct(x.sales, d.services.reduce((a, y) => a + y.sales, 0))]), csvHead: ['Layanan', 'Satuan', 'Jumlah', 'Pesanan', 'Penjualan', 'Porsi %'] };
   }
   if (v === 'method') {
@@ -2812,14 +2857,14 @@ function offerTxt(p) { const t = offerBase(p); const m = p.maxOff && p.type !== 
 function offerBase(p) {
   if (p.type === 'percent') return 'Diskon ' + p.value + '%';
   if (p.type === 'amount') return 'Potong ' + money(p.value) + ' per unit';
-  if (p.type === 'free') return 'Gratis ' + qtyTxt(p.value) + ' x ' + svcName(p.freeId);
+  if (p.type === 'free') return 'Gratis ' + qtyId(p.value) + ' x ' + svcName(p.freeId);
   return 'Harga khusus ' + money(p.value) + ' per unit';
 }
 function whoTxt(p) {
   const n = (p.customerIds || []).length;
   return (n ? n + ' pelanggan' : (p.code ? 'Kode ' + p.code : (p.audience ? 'Khusus ' + p.audience : 'Semua orang'))) + (p.singleUse ? ' · sekali pakai' : (p.oncePerCustomer ? ' · sekali per pelanggan' : '')) + (p.methods && p.methods.length ? ' · khusus ' + p.methods.map(x => x === 'Saldo' ? 'Deposit' : x).join('/') : '');
 }
-const incl = s => (s.items || []).map(it => { const n = (A.services.find(x => x.id === it.id) || {}).name; return n ? n + (it.qty > 1 ? ' ×' + qtyTxt(it.qty) : '') : ''; }).filter(Boolean).join(', ');
+const incl = s => (s.items || []).map(it => { const n = (A.services.find(x => x.id === it.id) || {}).name; return n ? n + (it.qty > 1 ? ' ×' + qtyId(it.qty) : '') : ''; }).filter(Boolean).join(', ');
 A.sv = { q: '', cat: '' };
 function svcRow(s) {
   const ps = A.promos.filter(p => liveToday(p) && promoHas(p, s.id) && !p.code && !(p.customerIds && p.customerIds.length));
@@ -2896,7 +2941,7 @@ function editService(v) {
     <label class="field"><span>${olPriceUi() ? 'Harga normal' : 'Harga'}</span><input id="fPrice" type="number" inputmode="numeric" min="0" value="${v ? v.price : ''}" placeholder="0"></label>
     ${olPriceUi() ? `<div class="field"><span>Harga per outlet</span>${olList().map(o => `<div class="olpr"><span>${esc(o.name)}</span><input type="number" inputmode="numeric" min="0" data-op="${esc(o.code)}" aria-label="Harga di ${esc(o.name)}" value="${v && v.prices && v.prices[o.code] !== undefined ? v.prices[o.code] : ''}" placeholder="Harga normal"></div>`).join('')}
       <div class="hint">Kosongkan untuk memakai harga normal.</div></div>` : ''}
-    <div class="field"><span>Berlaku untuk customer</span>
+    <div class="field"><span>Berlaku untuk pelanggan</span>
       <div class="seg full" id="fWho" style="margin-bottom:0"><button type="button" data-w="">Semua</button><button type="button" data-w="member">Member</button><button type="button" data-w="some">Pelanggan tertentu</button></div>
       <div class="hint" id="fWhoHint"></div></div>
     <div id="fCustBox" hidden>
@@ -2907,7 +2952,7 @@ function editService(v) {
     <div class="swrow"><div><b>Tampil di POS</b><small>Jika mati, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
       <label class="sw"><input id="fActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="fCancel" type="button">Batal</button><button class="btn primary" id="fSave" type="button">Simpan</button></div>`);
-  // Berlaku untuk customer: same picker as the promo form
+  // Berlaku untuk pelanggan: same picker as the promo form
   let fWho = (v && v.forWho) || '';
   const fCus = new Set((v && v.custIds) || []), fNames = {};
   ((v && v.custList) || []).forEach(c => { fNames[c.id] = c.name; });
@@ -2958,7 +3003,7 @@ function editService(v) {
   $('#fItemsWrap', m).addEventListener('change', upd);
   $('#fItemsWrap', m).addEventListener('input', upd);
   setCat(cat);
-  if (A.role === 'supervisor') $$('#fName, #fPrice, #fActive, #fCatSeg button, #fItemsWrap input, #fWho button, #fCustBox input', m).forEach(x => { x.disabled = true; }); // supervisor: own outlet price only
+  if (A.role === 'supervisor') $$('#fName, #fPrice, #fActive, #fCatSeg button, #fItemsWrap input, #fWho button, #fCustBox input', m).forEach(x => { x.disabled = true; x.classList.add('ro'); }); // supervisor: own outlet price only
   $('#fCancel', m).onclick = closeModal;
   $('#fSave', m).onclick = async ev => {
     const items = cat === 'Paket' ? chosen() : [];
@@ -2998,7 +3043,7 @@ function vPromos() {
     const mine = promoMine(p);
     return `<tr><td><b>${esc(p.name)}</b>${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
       <td class="small">${esc(whoTxt(p))}</td>
-      <td>${p.minQty ? qtyTxt(p.minQty) : '–'}</td>
+      <td>${p.minQty ? qtyId(p.minQty) : '–'}</td>
       <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}</td>
       <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Mati'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
       <td class="num">${mine ? `<button class="btn sm" data-ed="${esc(p.id)}">Ubah</button> <button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
@@ -3341,7 +3386,7 @@ async function orderDetail(no) {
       <div class="muted small" style="margin:4px 0 12px">${esc(o.orderNo)} · ${esc(fmtDT(o.createdAt))}${o.phone ? ' · ' + esc(o.phone) : ''}${o.cashier ? ' · oleh ' + esc(o.cashier) : ''}</div>
       ${o.dueDate ? `<div class="small">Siap ${esc(fmtD(o.dueDate))}</div>` : ''}${o.pickedUpAt ? `<div class="small">Diambil ${esc(fmtDT(o.pickedUpAt))}${o.pickedBy ? ' · oleh ' + esc(o.pickedBy) : ''}</div>` : ''}
       ${o.notes ? `<div class="small">Catatan: ${esc(o.notes)}</div>` : ''}<hr>
-      ${o.items.map(i => `<div class="kv"><span>${esc(i.name)} <span class="muted">· ${qtyTxt(i.qty)} × ${num(i.price)}</span></span><span>${money(i.base || i.total)}</span></div>
+      ${o.items.map(i => `<div class="kv"><span>${esc(i.name)} <span class="muted">· ${qtyId(i.qty)} × ${num(i.price)}</span></span><span>${money(i.base || i.total)}</span></div>
         ${i.off ? `<div class="kv small pos"><span>Promo: ${esc(i.promo ? i.promo.name : '')}</span><span>-${money(i.off)}</span></div>` : ''}`).join('')}<hr>
       <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
       ${o.discount ? `<div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
@@ -3580,7 +3625,7 @@ async function vCustomer(id) {
         <div class="swval"><b>${num(r.points)}</b><button class="btn sm" id="cAdj" type="button">Sesuaikan</button></div></div>
       ${r.ledger.length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat poin<small class="acc-cnt">${r.ledger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Poin</th><th>Catatan</th><th>Oleh</th></tr></thead><tbody>${r.ledger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.points < 0 ? 'neg' : 'pos'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td><td class="small">${esc(l.note)}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>
-    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>${r.depBonus ? 'Uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) + '. ' : ''}Sesuaikan hanya mengubah saldo. Kembalikan juga mencatat uang keluar dari kas.</small></div>
+    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>${r.depBonus ? 'Uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) + '. ' : ''}${isMgr() ? 'Hanya admin yang bisa mengubah atau mengembalikan saldo.' : 'Sesuaikan hanya mengubah saldo. Kembalikan juga mencatat uang keluar dari kas.'}</small></div>
         <div class="swval"><b>${money(r.deposit || 0)}</b>${r.deposit - (r.depBonus || 0) > 0 ? '<button class="btn sm" id="cDepOut" type="button">Kembalikan</button>' : ''}<button class="btn sm" id="cDepAdj" type="button">Sesuaikan</button></div></div>
       ${(r.depLedger || []).length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat saldo<small class="acc-cnt">${r.depLedger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Metode / catatan</th><th>Oleh</th></tr></thead><tbody>${r.depLedger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(tuLbl(l.type))}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${money(l.amount)}</td><td class="num">${money(l.after)}</td><td class="small">${esc([l.method, l.note, tuBn(l)].filter(Boolean).join(' · '))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>` : ''}
@@ -4182,9 +4227,9 @@ function auDetail(x) {
 async function vAudit() {
   const T = A.audit;
   const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas pegawai: void, ubah item, diskon, dan login.') + `
+  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas pegawai: void, ubah item, diskon, persetujuan, dan login.') + `
     <div class="toolbar" id="auBar">
-      ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
+      ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Cari pengguna, pesanan, detail" value="${esc(T.q)}" style="min-width:220px">
       <div class="dgrp">
         <label class="dpill${T.from ? '' : ' none'}" for="auFrom">${dIco}<span>${T.from ? esc(fmtD(T.from)) : 'Dari tanggal'}</span><input type="date" id="auFrom" value="${esc(T.from)}" aria-label="Dari tanggal"></label>
@@ -4811,7 +4856,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="swrow"><div><b>Batas &amp; banner peringatan</b><small id="sAlTxt"></small></div><label class="sw"><input class="add-sw" id="sAlOn" type="checkbox"${alertsOn() ? ' checked' : ''} aria-label="Batas kasir dan peringatan"><span></span></label></div>
         <div id="sAlBox">
           <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
-          <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
+          <div class="hint">Kasir yang memberi diskon lebih besar butuh persetujuan admin, manager, atau supervisor di Back Office. 0 = setiap diskon manual butuh persetujuan.</div>
           <label class="field"><span>Peringatan selisih kas (Rp)</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
           <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = off.</div>
           <label class="field"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
@@ -5141,7 +5186,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   }
   if (A.role === 'supervisor') { // view only
     $('#sSave').outerHTML = '<span class="muted small">Hanya lihat</span>';
-    $$('#view input, #view select, #view textarea, #view button').forEach(x => { x.disabled = true; });
+    $$('#view input, #view select, #view textarea, #view button').forEach(x => { x.disabled = true; x.classList.add('ro'); });
   }
   if ($('#goUsers')) $('#goUsers').onclick = () => show('users');
 }

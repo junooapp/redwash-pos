@@ -170,6 +170,7 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-1) 0}
 .kv[hidden]{display:none}
+.kv>span+span{flex:0 0 auto;max-width:65%;text-align:right}
 .kv.b{font-weight:700;font-size:16px;letter-spacing:-0.02em}
 .diff.ok{color:var(--ok);font-weight:700}.diff.bad{color:var(--bad);font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:var(--s-8) var(--s-4);font-size:14px}
@@ -764,6 +765,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
 #cfOv p{margin:0 0 var(--s-1);font-size:13.5px;line-height:1.45;color:var(--muted)}
 #cfOv .btnrow{margin-top:var(--s-4)}
+#cfOv .apwait{display:flex;justify-content:space-between;margin-top:var(--s-4);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 
 /* Scanner */
 .scanbox{position:relative;border-radius:var(--r-md);overflow:hidden;background:var(--scan-bg);aspect-ratio:1/1;margin:var(--s-2) 0}
@@ -1080,6 +1082,7 @@ function curInput(el) {
   el.value = d ? money(Number(d)) : '';
 }
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
+const qtyId = q => qtyTxt(q).replace('.', ','); // to read: 3,5 (an input box needs qtyTxt)
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
@@ -1725,7 +1728,7 @@ function cartLine(it) {
 const TAG_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2"/></svg>';
 function promoNoteTxt(it) {
   const c = cartLine(it);
-  if (c.free) return TAG_ICO + esc(c.promo.name) + ' \u00b7 Gratis ' + esc(c.free.name) + ' x' + qtyTxt(c.free.qty);
+  if (c.free) return TAG_ICO + esc(c.promo.name) + ' \u00b7 Gratis ' + esc(c.free.name) + ' x' + qtyId(c.free.qty);
   return c.promo && c.off ? TAG_ICO + esc(c.promo.name) + ' \u00b7 -' + money(c.off) : '';
 }
 function promoPills(svc) { // first promo (name + offer) plus a "+N" pill when there are more
@@ -1850,31 +1853,32 @@ const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.sett
 const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
 const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
-/* The owner types the admin PIN on this phone. Resolves with an approval token, or '' when cancelled. */
-function askAdminPin(text, what) {
+/* Sends the request to Back Office and waits for the answer there. Resolves with an approval token, or '' when withdrawn, refused or too late. */
+async function askApproval(text, what) {
+  const { id } = await rpc('askApproval', what);
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
-    ov.innerHTML = '<div class="cbox" role="dialog"><h3>Persetujuan admin</h3><p>' + esc(text) + '</p>' +
-      '<input id="apUser" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username admin / manager" style="margin:10px 0 0">' +
-      '<input id="apPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off" style="margin:8px 0 0">' +
-      '<div class="btnrow"><button class="btn" id="apNo" type="button">Batal</button><button class="btn primary" id="apOk" type="button">Setujui</button></div></div>';
+    ov.innerHTML = '<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="apT"><div aria-live="polite"><h3 id="apT">Menunggu persetujuan</h3><p id="apTx">' + esc(text) + ' Minta supervisor, manager, atau admin menjawab di Back Office.</p></div>' +
+      '<div class="apwait"><span>Menunggu</span><span id="apSec">0:00</span></div>' +
+      '<div class="btnrow"><button class="btn" id="apNo" type="button">Batalkan permintaan</button></div></div>';
     document.body.appendChild(ov);
-    const usr = $('#apUser', ov), pin = $('#apPin', ov), ok = $('#apOk', ov);
-    const done = v => { ov.remove(); res(v); };
-    $('#apNo', ov).onclick = () => done('');
-    const go = async () => {
-      const u = usr.value.trim(), p = pin.value.replace(/\D/g, '');
-      if (!u) { usr.focus(); return; }
-      if (!p) { pin.focus(); return; }
-      ok.disabled = true;
-      try { const r = await rpc('approve', u, p, what); done(r.token); }
-      catch (e) { fail(e); ok.disabled = false; pin.value = ''; pin.focus(); }
+    const no = $('#apNo', ov), t0 = Date.now(); let over = false;
+    const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('#apSec', ov).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+    const stop = () => { over = true; clearInterval(tick); };
+    const done = v => { stop(); ov.remove(); res(v); };
+    const end = (title, msg) => { stop(); $('#apT', ov).textContent = title; $('#apTx', ov).textContent = msg; $('.apwait', ov).remove(); no.textContent = 'Tutup'; no.onclick = () => done(''); };
+    no.onclick = () => { rpcQ('approvalCancel', id).catch(() => {}); done(''); };
+    const ask = async () => {
+      if (over) return;
+      let r = null; try { r = await rpcQ('approvalState', id); } catch (e) { if (e.message === 'AUTH') return done(''); } // no connection: keep waiting
+      if (over) return;
+      if (r && r.st === 'ok') { toast('Disetujui ' + r.who); return done(id); }
+      if (r && r.st === 'no') return end('Ditolak', 'Ditolak oleh ' + r.who + '.');
+      if (r && r.st === 'gone') return end('Tidak ada jawaban', 'Permintaan berakhir setelah 10 menit. Coba kirim lagi.');
+      setTimeout(ask, 2500);
     };
-    ok.onclick = go;
-    usr.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pin.focus(); } });
-    pin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    setTimeout(() => { try { usr.focus(); } catch (x) {} }, 80);
+    setTimeout(ask, 2500); no.focus();
   });
 }
 function totals() {
@@ -2367,7 +2371,7 @@ async function openTopupList(list) {
     const t = list[+b.dataset.cancel], q = 'Top-up ' + t.name + ' ' + money(t.amount) + ' (' + t.method + ') dibatalkan. Catatan uang masuk berkurang ' + money(t.amount) + ', saldo berkurang ' + money(t.amount + (t.bonus || 0)) + '.' + (t.member ? ' Status Member dari top-up ini juga dibatalkan.' : '');
     let tk = '';
     if (isBoss()) { if (!(await askConfirm('Batalkan top-up ini?', q, 'Batalkan top-up', true))) return; }
-    else { tk = await askAdminPin(q + ' Minta admin atau manager memasukkan username dan PIN.', { ref: t.id, disc: t.amount }); if (!tk) return; }
+    else { b.disabled = true; try { tk = await askApproval(q, { kind: 'topup', ref: t.id }); } catch (x) { fail(x); } b.disabled = false; if (!tk) return; }
     b.disabled = true;
     try { const r = await rpc('cancelTopup', { id: t.id, approveToken: tk, cashier: S.staff }); toast('Top-up dibatalkan'); openTopupList(r.list); }
     catch (x) { fail(x); b.disabled = false; }
@@ -2416,9 +2420,9 @@ function startPay() {
       if (method === 'Saldo' && !navigator.onLine) throw new Error('Bayar dengan saldo butuh internet');
       const clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       let tok = '';
-      if (needApprove(t)) { // cashier discount above the limit: the owner types the admin PIN
-        if (!navigator.onLine) throw new Error('Diskon di atas batas butuh PIN admin dan internet');
-        tok = await askAdminPin('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%. Minta admin atau manager memasukkan username dan PIN.', { ref: clientRef, disc: t.disc });
+      if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
+        if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan Back Office dan internet');
+        tok = await askApproval('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.', { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '' });
         if (!tok) throw new Error('AUTH'); // cancelled: stays silent
       }
       const payload = {
@@ -2481,7 +2485,7 @@ function includesOf(i) {
   if (!s || !s.items || !s.items.length) return [];
   return s.items.map(it => {
     const x = S.services.find(y => y.id === it.id);
-    return x ? x.name + (it.qty > 1 ? ' x' + qtyTxt(it.qty) : '') : '';
+    return x ? x.name + (it.qty > 1 ? ' x' + qtyId(it.qty) : '') : '';
   }).filter(Boolean);
 }
 
@@ -2491,7 +2495,7 @@ function receiptHtml(o) {
   const L = (a, b, c) => `<div class="rl${c ? ' ' + c : ''}"><span>${a}</span><span>${b}</span></div>`;
   const itemHtml = i => {
     const inc = includesOf(i);
-    return `<div>${esc(i.name)}</div>` + L(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)) +
+    return `<div>${esc(i.name)}</div>` + L(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)) +
       (i.off || i.free ? L('  Promo ' + esc(i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)) : '') +
       (inc.length ? inc.map(n => `<div class="isi">- ${esc(n)}</div>`).join('') : '');
   };
@@ -2540,7 +2544,7 @@ function tagsHtml(o, n) {
   for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
     <div class="load">LOAD ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
-    ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyTxt(i.qty))}</span></div>`).join('') : ''}
+    ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyId(i.qty))}</span></div>`).join('') : ''}
     ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
   return h;
 }
@@ -2611,7 +2615,7 @@ function waText(o) {
       name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
       status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) + '.' : '' });
   }
-  const lines = o.items.map(i => `- ${i.name} x ${qtyTxt(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
+  const lines = o.items.map(i => `- ${i.name} x ${qtyId(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
     status: (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS') + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : ''),
@@ -2626,14 +2630,14 @@ async function receiptCanvas(o) {
   const ops = []; let y = P;
   const wrap = t => { const out = []; let cur = ''; String(t).split(' ').forEach(w => { const n = cur ? cur + ' ' + w : w; if (m.measureText(n).width > W - 2 * P && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; };
   const C = (t, big) => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y }); y += LH; });
-  const L = (a, b) => { a = String(a); b = String(b); if (m.measureText(a + '  ' + b).width > W - 2 * P) { ops.push({ k: 'l', a: a, b: '', y }); y += LH; a = ''; } ops.push({ k: 'l', a: a, b: b, y }); y += LH; };
+  const L = (a, b) => { a = String(a); b = String(b); if (m.measureText(a + '  ' + b).width > W - 2 * P) { wrap(a).forEach(l => { ops.push({ k: 'l', a: l, b: '', y }); y += LH; }); wrap(b).forEach(l => { ops.push({ k: 'l', a: '', b: l, y }); y += LH; }); return; } ops.push({ k: 'l', a: a, b: b, y }); y += LH; };
   const T = t => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y, left: true }); y += LH; });
   const HR = () => { ops.push({ k: 'h', y: y + LH / 2 }); y += LH; };
   if (logoOn() && s.Logo) { const im = await loadImg(s.Logo); if (im) { const h = Math.min(90, im.height * (W * .45 / im.width)), w = im.width * h / im.height; ops.push({ k: 'i', im, w, h, y }); y += h + 8; } }
   C(s.ShopName); headLines(s).forEach(l => C(l)); if (s.Phone) C(s.Phone);
   HR(); L('No', o.orderNo); L('Tanggal', fmtDTS(o.createdAt)); L('Pelanggan', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Siap', fmtD(o.dueDate)); HR();
   o.items.forEach(i => {
-    T(i.name); L(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total));
+    T(i.name); L(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total));
     if (i.off || i.free) L('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off));
     includesOf(i).forEach(n => T('- ' + n));
   });
@@ -2720,7 +2724,7 @@ async function loadOrders(quiet) {
     if (seq !== ordSeq) return;
     paintOrders(r.list, r.dash);
     lsSet('ordCache', JSON.stringify({ k: ordKey(), t: Date.now(), list: r.list, d: r.dash }));
-  } catch (e) { fail(e); if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Could not load orders</div>'; }
+  } catch (e) { fail(e); if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Pesanan gagal dimuat</div>'; }
 }
 function paintOrders(list, d) {
   $('#btnDebtList').hidden = !hutangOn();
@@ -2842,7 +2846,7 @@ function renderDetail(o) {
     ${o.items.map((i, k) => canEdit
       ? `<div class="item-row"><span style="flex:1">${esc(i.name)}<br><small class="muted">${i.free ? 'Gratis' : money(i.price)}${i.promo ? ' \u00b7 ' + esc(i.promo.name) : ''}</small></span>
          <input style="width:90px;margin:0;text-align:center" type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(i.qty)}" data-eq="${k}"${i.free ? ' disabled' : ''}></div>`
-      : `<div class="kv"><span>${esc(i.name)} \u00b7 ${qtyTxt(i.qty)}</span><span>${i.free ? 'Gratis' : money(i.total)}</span></div>`).join('')}
+      : `<div class="kv"><span>${esc(i.name)} \u00b7 ${qtyId(i.qty)}</span><span>${i.free ? 'Gratis' : money(i.total)}</span></div>`).join('')}
     ${canEdit ? '<button class="btn block" id="saveItems" hidden>Simpan perubahan berat / jumlah</button>' : ''}
     <hr>
     <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
@@ -3570,8 +3574,9 @@ function closingRows() {
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
   kv('Kas awal', num(open)); kv('Cash diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
-  kv('Kas dihitung', num(cnt));
-  kv('Selisih', (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
+  const counted = c.closed || !!String($('#clCount').value).trim();
+  kv('Kas dihitung', counted ? num(cnt) : '-');
+  kv('Selisih', !counted ? '-' : (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
   const liveNotes = $('#clNotes') ? $('#clNotes').value.trim() : c.notes;
   if (liveNotes) { head('CATATAN'); R.push({ t: 'p', text: liveNotes }); }
   R.push({ t: 'sign', a: 'Kasir', b: 'Pemilik' }, { t: 'hr' }, { t: 'c', text: 'Dicetak ' + fmtDTS(nowStr()) });
@@ -3589,16 +3594,19 @@ function closingHtml(rows) {
   }).join('');
   return `<div class="rc" style="--fs:${s.PaperMM === '80' ? '3.8mm' : '3.2mm'}">${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}${body}</div>`;
 }
+/* Bluetooth printer text, w letters per line: a longer line breaks between words. A pair that does not fit on one line puts its value on the next. */
+const prBrk = (t, w) => t.length > w ? t.match(new RegExp('\\S.{0,' + (w - 1) + '}(?=\\s|$)|\\S{' + w + '}', 'g')) || [t] : [t];
+const prPair = (a, b, w) => { a = String(a); b = String(b); return a.length + b.length < w ? a + ' '.repeat(w - a.length - b.length) + b : prBrk(a, w).concat(prBrk(b, w).map(x => x.padStart(w))).join('\n'); };
 function closingText(rows) {
   const w = S.settings.PaperMM === '80' ? 48 : 32;
-  const ln = (a, b) => { a = String(a); b = String(b); return a + ' '.repeat(Math.max(1, w - a.length - b.length)) + b; };
+  const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), L = [];
   (rows || closingRows()).forEach(r => {
     if (r.t === 'hr') L.push(hr);
-    else if (r.t === 'c') L.push(ctr(r.text));
+    else if (r.t === 'c') L.push(...prBrk(r.text, w).map(ctr));
     else if (r.t === 'h') L.push('', r.text);
-    else if (r.t === 'p') L.push(r.text);
+    else if (r.t === 'p') L.push(...prBrk(r.text, w));
     else if (r.t === 'sign') L.push('', '', ln('_________', '_________'), ln(r.a, r.b));
     else L.push(ln(r.a, r.b));
   });
@@ -3655,22 +3663,22 @@ const statusLabel = o => o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ?
 /* Plain receipt text for the thermal printer. \x01 and \x02 mark where bold starts and ends (see encBold). */
 function receiptText(o) {
   const s = S.settings, w = s.PaperMM === '80' ? 48 : 32;
-  const ln = (a, b) => { a = String(a); b = String(b); return a + ' '.repeat(Math.max(1, w - a.length - b.length)) + b; };
+  const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), L = [ctr(s.ShopName || '')];
-  headLines(s).forEach(l => L.push(ctr(l)));
+  headLines(s).forEach(l => L.push(...prBrk(l, w).map(ctr)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
   L.push(hr, ln('No', o.orderNo), ln('Tanggal', fmtDTS(o.createdAt)),
-    'Pelanggan' + ' '.repeat(Math.max(1, w - 9 - cn.length)) + '\x01' + cn + '\x02'); // customer name in bold
+    'Pelanggan' + (cn.length + 9 < w ? ' '.repeat(w - 9 - cn.length) + '\x01' + cn : '\n\x01' + prBrk(cn, w).map(x => x.padStart(w)).join('\n')) + '\x02'); // customer name in bold
   if (o.tier) L.push(ln('Member', String(o.tier.name)));
   if (o.dueDate) L.push(ln('Siap', fmtD(o.dueDate)));
   L.push(hr);
   o.items.forEach(i => {
-    L.push(i.name, ln(qtyTxt(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)));
+    L.push(...prBrk(i.name, w), ln(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)));
     if (i.off || i.free) L.push(ln('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)));
     const inc = includesOf(i);
-    inc.forEach(n => L.push('  - ' + n));
+    inc.forEach(n => L.push(...prBrk('  - ' + n, w)));
   });
   L.push(hr, ln('Subtotal', money(o.subtotal)));
   if (o.discount) L.push(ln('Diskon', '-' + num(o.discount)));
@@ -3678,9 +3686,9 @@ function receiptText(o) {
   if (o.balance > 0) L.push(ln('SISA', money(o.balance)));
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
-  { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push('Catatan: ' + np.text); }
+  { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
   { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
-    if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => l.length > w ? l.match(new RegExp('\\S.{0,' + (w - 1) + '}(?=\\s|$)|\\S{' + w + '}', 'g')) || [l] : [l]).map(ctr)); }
+    if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => prBrk(l, w)).map(ctr)); }
   return L.join('\n').replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
 }
 /* Text -> bytes, turning the \x01 / \x02 markers into ESC E 1 / ESC E 0 (bold on / off). */
@@ -3756,7 +3764,7 @@ async function printOrder(o, loads) {
           [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDTS(o.createdAt))));
         const its = tagItems(o, k, n);
-        if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyTxt(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
+        if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyId(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
       }
