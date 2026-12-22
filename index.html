@@ -1405,6 +1405,17 @@ function offPatch(ref, fn) {
   const list = offList(); const it = list.find(x => x.ref === ref);
   if (it) { fn(it); offSave(list); }
 }
+/* The server counts with its own prices. When its total is not the one the customer was told, the cashier must know: the rest becomes Hutang, or money goes back. */
+function priceWarn(told, saved, paid) {
+  const a = Math.round(told.total), b = Math.round(saved.total);
+  if (a === b || saved.status === 'Void') return;
+  if ($('#cfOv')) return void setTimeout(() => priceWarn(told, saved, paid), 1500); // another question is open: wait for it
+  if (told.method === 'Hutang') paid = 0;
+  const back = Math.round(paid - saved.paid);
+  askConfirm('Harga berubah', saved.orderNo + ' (' + told.customer + '): total di kasir ' + money(a) + ', tersimpan ' + money(b) + '.' +
+    (saved.balance > 0 ? ' Sisa ' + money(saved.balance) + ' tercatat sebagai Hutang.' : '') + (back > 0 ? ' Kembalikan ' + money(back) + ' ke pelanggan.' : ''), 'Mengerti');
+  $('#cfNo').remove(); // nothing to choose, only to read
+}
 function offRemove(ref) { offSave(offList().filter(x => x.ref !== ref)); }
 /* After a timeout the server may already have saved the order: look for it before sending again. */
 async function offFindDup(it) {
@@ -1432,6 +1443,7 @@ async function flushQueue(manual) {
         if (!real) { got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t }, it.payload)); real = got.orderNo; }
         offMapSet(it.ref, real); offRemove(it.ref); if (it.bg) bgDone++; else sent++;
         if (BGW[it.ref]) { BGW[it.ref].res(got || { orderNo: real }); delete BGW[it.ref]; }
+        if (got) priceWarn(it.order, got, Number(it.payload.payAmount) || 0);
       } catch (e) {
         if (e && e.message === 'AUTH') { broke = true; break; }
         if (e && e.net) { broke = true; offPatch(it.ref, x => { if (e.unsure) x.state = 'unsure'; }); break; }
@@ -1533,6 +1545,7 @@ async function reloadCatalog() {
   lsSet('shopName', S.settings.ShopName || '');
   if (!typing() || document.body.dataset.tab !== 'new') { renderServices(); renderCart(); }
   updateTotal();
+  if (S.payRe) S.payRe();
 }
 async function refreshView() {
   const tab = document.body.dataset.tab;
@@ -2077,8 +2090,14 @@ function openPaySheet(o) {
     quick(); change(); payLbl();
   };
   function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
+  S.payRe = null;
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
+    S.payRe = () => { // prices came in from Back Office: show them before the money is taken
+      if (!body.isConnected || !items.isConnected || o.getDue() === due) return;
+      if (!items.contains(document.activeElement)) items.innerHTML = coItemsHtml(); else subs();
+      reprice(); toast('Harga berubah, total sekarang ' + money(due) + '. Periksa lalu bayar.', true);
+    };
     const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); ldSet(ldMan && $('#ldN', body) ? $('#ldN', body).value : autoLoads() - 1); }; // an item removed lowers the limit
     const subs = () => cartCalc().forEach((c, k) => {
       const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
@@ -2229,6 +2248,8 @@ function openPaySheet(o) {
   });
 }
 
+/* A search that is only a phone number starting with the country code (+62 812...), written as it is stored (0812...). Same rule as phoneQ on the server. */
+const phoneAlt = (q, cc) => { const d = q.replace(/\D/g, ''); cc = String(cc || '').replace(/\D/g, ''); return cc && /^[+\d\s().-]+$/.test(q) && d.indexOf(cc) === 0 && d.length > cc.length ? '0' + d.slice(cc.length) : ''; };
 /* Customer picker: a dialog on top of the payment dialog. Searchable list with name, phone, Guest/Member and points. */
 function openCustPicker(q0, onPick, fixed) {
   const old = $('#pickOv'); if (old) old.remove();
@@ -2240,8 +2261,8 @@ function openCustPicker(q0, onPick, fixed) {
   initSearchBoxes(ov);
   const input = $('#pkQ', ov), list = $('#pkList', ov);
   let rows = [], seq = 0, tm = 0, full = null; // full: the last search whose answer held every match (the server sends at most 30)
-  const dig = q => q.replace(/\D/g, '');
-  const pick = (cs, q) => { const l = q.toLowerCase(), d = dig(q); return cs.filter(c => !l || String(c.name).toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d))); }; // the same rule as searchCustomers
+  const dig = q => q.replace(/\D/g, ''), alt = q => phoneAlt(q, S.settings.CountryCode);
+  const pick = (cs, q) => { const l = q.toLowerCase(), d = dig(q), a = alt(q); return cs.filter(c => !l || String(c.name).toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d)) || (a && String(c.phone).includes(a))); }; // the same rule as searchCustomers
   const close = () => { clearTimeout(tm); seq++; ov.remove(); };
   const paint = () => {
     list.innerHTML = rows.length ? rows.map((c, i) => {
@@ -2253,7 +2274,7 @@ function openCustPicker(q0, onPick, fixed) {
     const my = ++seq;
     if (fixed) { rows = pick(fixed, q); return paint(); }
     // more letters after a full answer: filter it here, no database read (not when the phone search only starts now: that can match others)
-    if (full && q.toLowerCase().startsWith(full.q) && (dig(q).length >= 2) === (dig(full.q).length >= 2)) { rows = pick(full.rows, q); return paint(); }
+    if (full && q.toLowerCase().startsWith(full.q) && (dig(q).length >= 2) === (dig(full.q).length >= 2) && !alt(q) === !alt(full.q)) { rows = pick(full.rows, q); return paint(); }
     try {
       const r = await rpcQ('searchCustomers', q.length >= 2 ? q : '');
       if (my !== seq) return;
@@ -2442,6 +2463,7 @@ function startPay() {
       else {
         try { order = await rpc('createOrder', payload); }
         catch (e) { if (!e.net) throw e; if (method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon) throw new Error('Koneksi terputus. Cek daftar Pesanan sebelum mengulang.'); order = offQueue(payload, snap, !!e.unsure); }
+        if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
       resetPctx(true); clearForm(); showReceipt(order, { change, loads });
       if (autoPrintOn() && PR.dev) autoPrintClose(order, loads);

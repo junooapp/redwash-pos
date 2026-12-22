@@ -1827,6 +1827,9 @@ const SK = {
   lines: n => SK.wrap(Array.from({ length: n || 3 }, (_, i) => SK.bar([70, 45, 58][i % 3])).join(''), 'sk-lines'),
   ov: n => SK.wrap(`<div class="kpis">${Array.from({ length: n || 5 }, () => `<div class="kpi sk-kpi">${SK.bar(38, 'sm')}${SK.bar(64, 'lg')}${SK.bar(46, 'sm')}</div>`).join('')}</div><div class="card flush">${SK.rows(5)}</div>`, 'sk-ov')
 };
+/* A search that is only a phone number starting with the country code (+62 812...), written as it is stored (0812...). Same rule as phoneQ on the server. */
+const phoneAlt = (q, cc) => { const d = q.replace(/\D/g, ''); cc = String(cc || '').replace(/\D/g, ''); return cc && /^[+\d\s().-]+$/.test(q) && d.indexOf(cc) === 0 && d.length > cc.length ? '0' + d.slice(cc.length) : ''; };
+const phoneHas = (phone, q) => { const p = String(phone || ''), d = q.replace(/\D/g, ''), a = phoneAlt(q, A.settings.CountryCode); return (d.length >= 2 && p.indexOf(d) >= 0) || (!!a && p.indexOf(a) >= 0); };
 const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Terjadi kesalahan', true); };
 
 const methodsList = () => String((A.settings && A.settings.PayMethods) || 'Cash,QRIS,Transfer').split(',').map(x => x.trim()).filter(m => m && m !== 'Hutang'); // Hutang moves no money
@@ -1858,7 +1861,7 @@ function rcStore() {
 function rcRedraw() {
   const ae = document.activeElement;
   if (!$('#overlay').hidden || (ae && $('#view').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
-  show(A.tab, true);
+  show(A.tab, true); return true;
 }
 const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
 function rpc(method) {
@@ -1937,7 +1940,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
 
 /* ---------- PIN ---------- */
 function needPin(msg) {
-  $('#lock').hidden = false; $('#pinErr').textContent = msg || (A.pin ? 'Username atau PIN salah' : '');
+  $('#lock').hidden = false; if (msg || A.pin) $('#pinErr').textContent = msg || 'Sesi berakhir. Silakan masuk lagi.';
   { const bx = $('#lock .box'); if ($('#pinErr').textContent) { bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake'); } }
   $('#pinInput').type = 'password'; $('#pinInput').value = '';
   if (!$('#userInput').value) { try { $('#userInput').value = localStorage.getItem('bo_user') || ''; } catch (e) {} }
@@ -1953,7 +1956,7 @@ $('#pinOk').addEventListener('click', async () => {
     if (u.toLowerCase() !== (localStorage.getItem('bo_user') || '').toLowerCase()) { RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} } // another person: never show the last one's pages
     try { localStorage.setItem('bo_user', u); } catch (e) {}
     boot();
-  } catch (e) { fail(e); }
+  } catch (e) { if (e.message === 'AUTH' && !$('#pinErr').textContent) needPin('Username atau PIN salah'); else fail(e); } // locked: its message is already there
   finally { btn.disabled = false; }
 });
 $('#userInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pinInput').focus(); });
@@ -2075,6 +2078,9 @@ async function checkApv() {
   APV.busy = false;
 }
 setInterval(checkApv, 8000);
+let dayDrawn = ymd(new Date());
+const dayCheck = () => { const t = ymd(new Date()); if (t !== dayDrawn && !document.hidden && A.pin && $('#lock').hidden && (!['overview', 'tx', 'topups'].includes(A.tab) || rcRedraw())) dayDrawn = t; }; // a new day: draw a page with dates again (never Pengaturan, it may hold unsaved changes)
+setInterval(dayCheck, 30000); document.addEventListener('visibilitychange', dayCheck);
 document.addEventListener('visibilitychange', checkApv);
 $('#apvWrap').addEventListener('click', async e => {
   const b = e.target.closest('[data-apv]'); if (!b || APV.busy) return;
@@ -2370,6 +2376,8 @@ function presetRange(p) {
   if (p === 'last') return [ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), ymd(new Date(d.getFullYear(), d.getMonth(), 0))];
   return null;
 }
+/* A page left open overnight: 'Hari ini' and 'Bulan ini' are counted again each time it is drawn. Dates picked by hand and 'Semua' stay. */
+const freshRange = (p, o) => { const r = presetRange(p); if (r) { o.from = r[0]; o.to = r[1]; } };
 const CAL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 const shortRange = (a, b) => {
   const s = d => d ? pad(parseD(d).getDate()) + ' ' + MON3[parseD(d).getMonth()] : '…';
@@ -2482,7 +2490,7 @@ function bindOmsetChart(box, daily) {
 const rpShow = () => { paintReport(); if (A.goRep) { A.goRep = false; const sg = $('#rpSeg'); if (sg) sg.scrollIntoView({ block: 'start' }); } };
 let ovSeq = 0, rpSeq = 0, auSeq = 0, qSeq = 0; // newest load per page; older answers are ignored
 async function vOverview() {
-  const R = A.range, my = ++ovSeq;
+  const R = A.range, my = ++ovSeq; freshRange(R.p, R);
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu']];
   $('#view').innerHTML = head('Ringkasan', 'Omset, penjualan, dan rincian per hari, layanan, pembayaran, kasir, promo, dan bulan.', '<button class="btn" id="rpCsv" type="button">Ekspor CSV</button>') + `
     <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody">${SK.ov()}</div>`;
@@ -2967,8 +2975,8 @@ function editService(v) {
     all.forEach(c => { fNames[c.id] = c.name; });
     $('#fCustSel', m).innerHTML = fCus.size ? Array.from(fCus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(fNames[id] || 'Pelanggan')} &times;</button>`).join('')
       : '<span class="muted small">Belum ada pelanggan dipilih.</span>';
-    const q = $('#fCustQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
-    const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && String(c.phone).indexOf(d) >= 0)).slice(0, 40);
+    const q = $('#fCustQ', m).value.trim().toLowerCase();
+    const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || phoneHas(c.phone, q)).slice(0, 40);
     $('#fCustList', m).innerHTML = rows.length ? rows.map(c => `<label class="mrow"><input type="checkbox" value="${esc(c.id)}"${fCus.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(c.category === 'Member' ? 'Member · ' : '')}${esc(c.phone || '')}</small></label>`).join('')
       : `<div class="muted small" style="padding:8px">${A.cust.list ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
   };
@@ -3236,8 +3244,8 @@ function editPromo(v) {
     const all = A.cust.list || [], byId = {}; all.forEach(c => { byId[c.id] = c; });
     $('#pCustSel', m).innerHTML = cus.size ? Array.from(cus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(byId[id] ? byId[id].name : 'Pelanggan')} &times;</button>`).join('')
       : '<span class="muted small">Belum ada pelanggan dipilih.</span>';
-    const q = $('#pCustQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
-    const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && String(c.phone).indexOf(d) >= 0)).slice(0, 40);
+    const q = $('#pCustQ', m).value.trim().toLowerCase();
+    const rows = all.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || phoneHas(c.phone, q)).slice(0, 40);
     $('#pCustList', m).innerHTML = rows.length ? rows.map(c => `<label class="mrow"><input type="checkbox" value="${esc(c.id)}"${cus.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(c.category === 'Member' ? 'Member · ' : '')}${esc(c.phone)}</small></label>`).join('')
       : `<div class="muted small" style="padding:8px">${A.cust.list ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan…'}</div>`;
   };
@@ -3295,6 +3303,7 @@ const PAGE = 20;
 function vTx() {
   const T = A.tx, f = T.f;
   if (!T.p) T.p = 'month';
+  freshRange(T.p, f);
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu'], ['all', 'Semua']];
   $('#view').innerHTML = head('Transaksi', 'Riwayat pesanan dan pembayaran dengan filter, detail, dan ekspor CSV.',
     '<button class="btn" id="txCsv">Ekspor CSV</button>') + `
@@ -3571,9 +3580,9 @@ function sortOptions(S) {
 function paintCustomers() {
   const C = A.cust; if (!C.list || !$('#cCard')) return;
   $('#cCard').onchange = memberSwitch;
-  const q = C.q.toLowerCase(), d = q.replace(/\D/g, '');
+  const q = C.q.toLowerCase();
   const S = C.sort || (C.sort = { k: 'last', dir: -1 });
-  const rows = sortCustomers(C.list.filter(c => (!C.cat || c.category === C.cat) && (!q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && c.phone.indexOf(d) >= 0))), S);
+  const rows = sortCustomers(C.list.filter(c => (!C.cat || c.category === C.cat) && (!q || c.name.toLowerCase().indexOf(q) >= 0 || phoneHas(c.phone, q))), S);
   if ($('#cSort')) $('#cSort').innerHTML = sortOptions(S);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); C.page = Math.min(C.page, pages - 1);
   const view = rows.slice(C.page * PAGE, C.page * PAGE + PAGE);
@@ -4061,8 +4070,8 @@ async function mergeInto(c) {
     <div class="acts"><button class="btn" id="mgCancel" type="button">Batal</button><button class="btn primary" id="mgGo" type="button" disabled>Gabungkan</button></div>`);
   const btn = () => { $('#mgGo', m).disabled = !pick.size; $('#mgGo', m).textContent = pick.size ? 'Gabungkan ' + pick.size : 'Gabungkan'; };
   const paint = () => {
-    const q = $('#mgQ', m).value.trim().toLowerCase(), d = q.replace(/\D/g, '');
-    const rows = list.filter(x => x.id !== c.id && (!q || x.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && x.phone.indexOf(d) >= 0))).slice(0, 60);
+    const q = $('#mgQ', m).value.trim().toLowerCase();
+    const rows = list.filter(x => x.id !== c.id && (!q || x.name.toLowerCase().indexOf(q) >= 0 || phoneHas(x.phone, q))).slice(0, 60);
     $('#mgList', m).innerHTML = rows.length
       ? rows.map(x => `<label class="mrow"><input type="checkbox" value="${esc(x.id)}"${pick.has(x.id) ? ' checked' : ''}><span>${esc(x.name)}</span><small>${esc(x.phone || 'Tanpa HP')} · ${x.orders} pesanan</small></label>`).join('')
       : '<div class="muted small" style="padding:8px">Pelanggan tidak ditemukan</div>';
@@ -4177,9 +4186,9 @@ async function vDebts() {
   paintDebts();
 }
 function debtRows() {
-  const D = A.debt, q = D.q.toLowerCase(), dg = q.replace(/\D/g, '');
+  const D = A.debt, q = D.q.toLowerCase();
   return D.data.list.filter(g => (D.f === 'all' || g.b[Number(D.f)] > 0) &&
-    (!q || g.name.toLowerCase().indexOf(q) >= 0 || (dg.length >= 2 && String(g.phone).indexOf(dg) >= 0)));
+    (!q || g.name.toLowerCase().indexOf(q) >= 0 || phoneHas(g.phone, q)));
 }
 function paintDebts() {
   const rows = debtRows();
@@ -4281,6 +4290,7 @@ function methodIcon(m) {
 }
 function vTopups() {
   const T = A.tu, f = T.f, canAdd = !isMgr() && depOnA();
+  freshRange(T.p, f);
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu'], ['all', 'Semua']];
   $('#view').innerHTML = head('Top-up saldo', depOnA() ? 'Saldo pelanggan, top-up, pemakaian, uang kembali, dan penyesuaian.' : 'Saldo nonaktif. Aktifkan di Pengaturan > Fitur tambahan.',
     '<button class="btn" id="tuCsv" type="button">Ekspor CSV</button>' + (canAdd ? ' <button class="btn primary" id="tuAdd" type="button">Top-up</button>' : '')) + `
@@ -4428,8 +4438,8 @@ async function openCustPicker(onPick) {
   const close = () => { document.removeEventListener('keydown', key, true); ov.remove(); };
   document.addEventListener('keydown', key, true);
   const paint = () => {
-    const q = input.value.trim().toLowerCase(), d = q.replace(/\D/g, '');
-    rows = (A.cust.list || []).filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || (d.length >= 2 && c.phone.indexOf(d) >= 0)).slice(0, 60);
+    const q = input.value.trim().toLowerCase();
+    rows = (A.cust.list || []).filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0 || phoneHas(c.phone, q)).slice(0, 60);
     list.innerHTML = rows.length ? rows.map((c, i) => {
       const mem = c.category === 'Member', t = mem ? tierOfA(c.tierNow, c.tier) : null, pts = Number(c.points) || 0;
       return `<button type="button" class="pkrow" data-i="${i}"><span class="pkn"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Tanpa HP')}</small></span><span class="pkr"><span class="badge ${mem ? 'b-Live' : 'b-Received'}">${mem ? 'Member' + (t ? ' · ' + t.name : '') : 'Guest'}</span>${loyaltyOn() && mem && pts > 0 ? `<small>${num(pts)} poin</small>` : ''}${c.deposit > 0 ? `<small>Saldo ${money(c.deposit)}</small>` : ''}</span></button>`;
@@ -6404,7 +6414,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.b
 function makePage(d) {
   const p = d.p, root = $('pg-' + d.id);
   const PER_PAGE = 8; let page = 1;
-  let sel = null, lastDate = '', from = '', to = '', period = 'month', sortDir = 'desc', picked = false, dirty = true;
+  let sel = null, lastDate = '', lastDay = '', defVal = '', from = '', to = '', period = 'month', sortDir = 'desc', picked = false, dirty = true;
   const active = () => root.classList.contains('on');
   const now0 = new Date(); let sy = now0.getFullYear(), sm = now0.getMonth() + 1;
   const el = n => $(p + '-' + n);
@@ -6494,7 +6504,7 @@ function makePage(d) {
   }
   function reset() {
     sel = null;
-    d.blank(c); if (d.defDate) { el('tanggal').value = d.defDate(); } else if (lastDate) { el('tanggal').value = lastDate; } fire(el('tanggal')); updateNo();
+    d.blank(c); if (d.defDate) { el('tanggal').value = d.defDate(); } else if (lastDate && lastDay === today()) { el('tanggal').value = lastDate; } defVal = el('tanggal').value; fire(el('tanggal')); updateNo();
     updateMode(); if (active()) renderList(); else dirty = true;
   }
   c.reset = reset;
@@ -6513,7 +6523,7 @@ function makePage(d) {
   }
   const undoWith = (op, row) => () => { write(d.sheet, op, row).catch(e => { toast('Gagal membatalkan: ' + (e.message || e), 'err'); renderAll(); }); renderAll(); toast('Dibatalkan'); };
   el('add').onclick = async () => {
-    const v = d.read(c); if (!v) return; lastDate = v.tanggal;
+    const v = d.read(c); if (!v) return; lastDate = v.tanggal; lastDay = today();
     const x = d.dup && d.dup(v, rows(), null);
     if (x) {
       if (!await ask('Data sudah ada', d.dupMsg(x) + ' Perbarui data yang ada?', 'Perbarui')) return;
@@ -6525,7 +6535,7 @@ function makePage(d) {
   el('edit').onclick = () => {
     const v = d.read(c), o = rows().find(x => x.id === sel); if (!v || !o) return;
     const x = d.dup && d.dup(v, rows(), o.id); if (x) { toast(d.dupMsg(x), 'err'); return; }
-    lastDate = v.tanggal;
+    lastDate = v.tanggal; lastDay = today();
     run(() => write(d.sheet, 'update', {id: o.id, no: String(o.tanggal).slice(0, 7) === v.tanggal.slice(0, 7) ? o.no : nextNo(v.tanggal), ...v}), 'Transaksi disimpan', undoWith('update', o));
   };
   function quickAdd(q) {
@@ -6638,6 +6648,7 @@ function makePage(d) {
   const api = {
     render() { if (!active()) { dirty = true; return; } dirty = false; autoPick(); renderQuick(); renderSummary(); renderList(); d.refresh && d.refresh(c); updateMode(); updateNo(); },
     reset,
+    newDay() { const t = el('tanggal'); if (sel || t.value !== defVal) return; defVal = t.value = d.defDate ? d.defDate() : today(); fire(t); updateNo(); }, // a date picked by hand stays
     show() { if (dirty) api.render(); scrollAtt(); },
     cols
   };
@@ -7572,6 +7583,7 @@ const report = {
         renderRep();
       },
       reset() { setEdit(null); },
+      newDay(old) { if (!edit && kv('rr-tgl') === old) { $('rr-tgl').value = today(); syncRepDate(); } if (kv('rk-tgl') === old) $('rk-tgl').value = today(); },
       show() { if (dirty) this.render(); else if (tOpen) renderChart(); },
       cols
     };
@@ -7763,6 +7775,9 @@ const SITES_TOP = 0;
 })();
 
 pillDrag($('tabs'), {n: DEFS.length, pad: 5, gap: 2, get: () => DEFS.findIndex(d => d.id === cur), set: i => goTo(DEFS[i].id)});
+let dayNow = today();
+const dayTick = () => { const old = dayNow; if (today() === old) return; dayNow = today(); DEFS.forEach(d => d.api.newDay(old)); renderAll(); }; // left open past midnight: new entries get today's date
+setInterval(dayTick, 30000); document.addEventListener('visibilitychange', dayTick);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && HAS_URL && (syncErr || Date.now() - lastSync > 30000)) sync(); });
 window.addEventListener('online', sync);
 
