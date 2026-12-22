@@ -1958,9 +1958,11 @@ function openPaySheet(o) {
       <span class="lbl">Metode pembayaran</span>
       <div class="chips" id="pm">${ms.map((m, i) => `<button type="button" class="chip pm${m === method ? ' on' : ''}${m === 'Hutang' ? ' debt' : ''}" data-m="${esc(m)}">${methodIcon(m)}<span>${esc(m)}</span></button>`).join('')}</div>
     </div>
+    <div class="pcard" id="restCard" hidden><span class="lbl" id="restLbl"></span>
+      <div class="chips" id="pmRest">${ms.map(m => `<button type="button" class="chip pm${m === 'Hutang' ? ' debt' : ''}" data-m="${esc(m)}">${methodIcon(m)}<span>${esc(m)}</span></button>`).join('')}</div></div>
     <div class="pcard" id="debtCard" hidden><span class="lbl">Hutang</span><div class="small muted">Order disimpan dengan status belum lunas.</div></div>
     <div class="pcard" id="amtCard">
-      <span class="lbl">Jumlah</span>
+      <span class="lbl" id="amtLbl">Jumlah</span>
       <input id="payAmt" type="text" inputmode="numeric" autocomplete="off" value="${esc(money(due))}" aria-label="Jumlah">
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
@@ -1982,20 +1984,34 @@ function openPaySheet(o) {
   }
   const getAmt = () => Number(String(amt.value).replace(/\D/g, '')) || 0;     // "Rp 50.000" -> 50000
   const setAmt = v => { amt.value = v > 0 ? money(v) : ''; };                  // 50000 -> "Rp 50.000"
+  /* A saldo smaller than the bill: all of it is used, and `rest` pays what is left. */
+  let rest = method;
+  const split = () => method === 'Saldo' && !!o.split && depNow() > 0 && depNow() < due;
+  const base = () => split() ? due - depNow() : due, payM = () => split() ? rest : method;
+  const setBase = () => setAmt(method === 'Saldo' && !split() ? Math.min(depNow(), due) : base());
+  function paintRest() {
+    const on = split(), debt = payM() === 'Hutang';
+    $('#restCard', body).hidden = !on; $('#amtCard', body).hidden = debt; $('#debtCard', body).hidden = !debt;
+    $('#amtLbl', body).textContent = on ? 'Jumlah ' + rest : 'Jumlah';
+    if (!on) return;
+    $('#restLbl', body).innerHTML = 'Dari saldo ' + money(depNow()) + ' \u00b7 sisa <b>' + money(base()) + '</b> dibayar dengan';
+    $$('#pmRest .chip', body).forEach(c => c.classList.toggle('on', c.dataset.m === rest));
+  }
   function quick() {
-    const c = [due];
-    if (method === 'Cash') [5000, 10000, 20000, 50000, 100000].forEach(st => c.push(Math.ceil(due / st) * st));
+    const due = base(), c = [due];
+    if (payM() === 'Cash') [5000, 10000, 20000, 50000, 100000].forEach(st => c.push(Math.ceil(due / st) * st));
     const u = c.filter((v, i) => v >= due && c.indexOf(v) === i).slice(0, 6);
     $('#quick', body).innerHTML = u.map((v, i) => `<button type="button" class="chip" data-a="${v}">${i === 0 ? 'Pas' : num(v)}</button>`).join('');
   }
   function change() {
-    const v = getAmt(), el = $('#change', body);
-    if (method === 'Saldo') {
+    const v = getAmt(), el = $('#change', body), due = base();
+    if (method === 'Saldo' && !split()) {
+      const nm = o.customer ? $('#pName', body).value.trim() : o.who, use = o.customer ? due : Math.min(v, due);
       el.className = 'small muted';
-      el.innerHTML = 'Saldo tersedia: <b>' + money(depNow()) + '</b>' + (depNow() < due ? ' \u00b7 kurang ' + money(due - depNow()) : '');
+      el.innerHTML = 'Saldo ' + esc(nm || '') + ': <b>' + money(depNow()) + (depNow() < use ? '</b> \u00b7 kurang ' + money(use - depNow()) : ' \u2192 ' + money(depNow() - use) + '</b>');
       return;
     }
-    if (method === 'Cash' && v > due) { el.className = 'chg'; el.innerHTML = 'Kembalian: <b>' + money(v - due) + '</b>'; }
+    if (payM() === 'Cash' && v > due) { el.className = 'chg'; el.innerHTML = 'Kembalian: <b>' + money(v - due) + '</b>'; }
     else { el.className = 'small muted'; el.innerHTML = v < due ? (o.customer ? 'Kurang: ' : 'Sisa: ') + '<b>' + money(due - v) + '</b>' : ''; }
   }
   /* Member points: how many they will earn, and a button to pay with the points they have. */
@@ -2013,13 +2029,13 @@ function openPaySheet(o) {
   function paintSaldo() {
     const pm = $('#pm', body); if (!pm) return;
     const chip = $('[data-m="Saldo"]', pm), want = depositOn() && depNow() > 0;
-    if (want && !chip) pm.insertAdjacentHTML('beforeend', '<button type="button" class="chip pm" data-m="Saldo">' + methodIcon('Saldo') + '<span>Deposit</span></button>');
+    if (want && !chip) pm.insertAdjacentHTML('beforeend', '<button type="button" class="chip pm" data-m="Saldo">' + methodIcon('Saldo') + '<span>Saldo</span></button>');
     else if (!want && chip) {
       chip.remove();
       if (method === 'Saldo') {
         method = ms.filter(m => m !== 'Hutang')[0] || 'Cash';
         $$('#pm .chip', body).forEach(c => c.classList.toggle('on', c.dataset.m === method));
-        $('#amtCard', body).hidden = false; $('#debtCard', body).hidden = true;
+        paintRest();
         if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); payLbl(); }
       }
     }
@@ -2030,11 +2046,11 @@ function openPaySheet(o) {
     $('#pPromo', body).textContent = o.getDue ? pctxNote(o.due, due) : '';
     { const tt = $('#pTier', body), tx = o.getDue ? totals() : null;
       if (tt) tt.textContent = PCTX.tier && PCTX.cat === 'Member' && tx ? 'Member ' + PCTX.tier.name + (tx.tierOff > 0 ? ': diskon ' + PCTX.tier.pct + '% (-' + money(tx.tierOff) + ')' : '') + (PCTX.tier.benefit ? ' \u00b7 ' + PCTX.tier.benefit : '') : ''; }
-    paintSaldo();
-    if (method !== 'Hutang') setAmt(due);
+    paintSaldo(); paintRest();
+    if (method !== 'Hutang') setBase();
     quick(); change(); payLbl();
   };
-  function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : 'Bayar ' + money(due); }
+  function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
     const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); ldSet(ldMan && $('#ldN', body) ? $('#ldN', body).value : autoLoads() - 1); }; // an item removed lowers the limit
@@ -2123,10 +2139,10 @@ function openPaySheet(o) {
   $('#pm', body).addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
     method = b.dataset.m; $$('#pm .chip', body).forEach(c => c.classList.toggle('on', c === b));
-    $('#amtCard', body).hidden = method === 'Hutang'; $('#debtCard', body).hidden = method !== 'Hutang';
     if (o.getDue) { PCTX.method = method; setDue(o.getDue()); }
-    setAmt(due); quick(); change();
+    paintRest(); setBase(); quick(); change();
   });
+  $('#pmRest', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { rest = b.dataset.m; paintRest(); setBase(); quick(); change(); payLbl(); } });
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
@@ -2176,12 +2192,12 @@ function openPaySheet(o) {
       if (due !== was) return toast('Pelanggan terdaftar, harga berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
     }
-    const debt = method === 'Hutang', received = getAmt();
-    if (method === 'Saldo' && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
-    if (!debt && (o.customer ? received < due : received <= 0)) return fieldErr(amt, o.customer ? 'Jumlah kurang dari total' : 'Masukkan jumlah pembayaran');
+    const debt = payM() === 'Hutang', received = getAmt(), need = base();
+    if (method === 'Saldo' && !split() && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
+    if (!debt && (o.customer ? received < need : received <= 0 && !split())) return fieldErr(amt, o.customer ? 'Jumlah kurang dari total' : 'Masukkan jumlah pembayaran');
     btn.disabled = true;
-    const chg = method === 'Cash' ? Math.max(received - due, 0) : 0;
-    try { await o.onSubmit(method, debt ? 0 : Math.min(received, due), chg, cust); }
+    const chg = payM() === 'Cash' ? Math.max(received - need, 0) : 0, part = debt ? 0 : Math.min(received, need);
+    try { await o.onSubmit(method, split() ? depNow() : part, chg, cust, split() ? { method: rest, amount: part } : null); }
     catch (e) { fail(e); btn.disabled = false; }
   });
 }
@@ -2239,41 +2255,87 @@ function askConfirm(title, text, okLabel, danger) {
     ov.addEventListener('click', e => { if (e.target === ov) done(false); });
   });
 }
-/* Top-up saldo: the customer pays money now, the balance goes up. Needs internet. */
+/* Top-up saldo: the customer pays money now, the balance goes up. Needs internet. The server checks every limit again. */
+const limOf = k => Math.max(0, Number(S.settings[k]) || 0); // 0 = no limit
 function openTopup() {
   if (!navigator.onLine) return toast('Top-up butuh internet', true);
-  const ms = payMethods().filter(m => m !== 'Hutang' && m !== 'Saldo');
+  const ms = payMethods().filter(m => m !== 'Hutang' && m !== 'Saldo'), max = limOf('TopupMax'), cap = limOf('SaldoMax'), ask = limOf('TopupAsk');
   let cust = null, method = ms.indexOf('Cash') >= 0 ? 'Cash' : (ms[0] || 'Cash');
   const body = openSheet(`<div class="between"><h3>Top-up saldo</h3><button class="x" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
     <div class="pcard"><span class="lbl">Pelanggan</span>
-      <button class="btn block" id="tuCust" type="button" style="margin:0">Pilih pelanggan</button>
-      <div class="small muted" id="tuBal" style="margin-top:6px"></div></div>
+      <button class="btn block" id="tuCust" type="button" style="margin:0">Pilih pelanggan</button></div>
     <div class="pcard"><span class="lbl">Metode pembayaran</span>
       <div class="chips" id="tuM">${ms.map(m => `<button type="button" class="chip pm${m === method ? ' on' : ''}" data-m="${esc(m)}">${methodIcon(m)}<span>${esc(m)}</span></button>`).join('')}</div></div>
-    <div class="pcard"><span class="lbl">Jumlah top-up</span>
-      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}">
-      <div class="scroll" id="tuQ">${[50000, 100000, 200000, 500000].map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div></div>
-    <div class="btnrow"><button class="btn" id="tuNo" type="button">Batal</button><button class="btn primary" id="tuOk" type="button">Simpan</button></div>`, true);
-  const amt = $('#tuAmt', body);
-  $('#tuX', body).onclick = closeSheet; $('#tuNo', body).onclick = closeSheet;
-  amt.addEventListener('input', () => curInput(amt));
-  $('#tuQ', body).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) amt.value = money(Number(b.dataset.a)); });
+    <div class="pcard"><span class="lbl">Jumlah top-up${max ? ' (maksimal ' + money(max) + ')' : ''}</span>
+      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Jumlah top-up">
+      <div class="scroll" id="tuQ">${[50000, 100000, 200000, 500000, 1000000].filter(v => !max || v <= max).map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div>
+      <div class="small muted" id="tuBal" role="status" style="margin-top:6px"></div></div>
+    <div class="btnrow"><button class="btn" id="tuList" type="button">Top-up hari ini</button><button class="btn primary" id="tuOk" type="button">Simpan</button></div>`, true);
+  const amt = $('#tuAmt', body), has = () => Number(cust && cust.deposit) || 0;
+  const wrong = v => max && v > max ? 'Maksimal top-up ' + money(max) : cust && cap && has() + v > cap ? 'Saldo menjadi ' + money(has() + v) + ', maksimal ' + money(cap) : '';
+  const paint = () => {
+    const v = curVal(amt.value), w = v > 0 ? wrong(v) : '';
+    $('#tuBal', body).innerHTML = w ? '<b style="color:var(--bad)">' + esc(w) + '</b>' : cust ? 'Saldo ' + esc(cust.name) + ': <b>' + money(has()) + (v > 0 ? ' \u2192 ' + money(has() + v) : '') + '</b>' : '';
+    $$('#tuQ .chip', body).forEach(c => { c.disabled = !!wrong(+c.dataset.a); c.style.opacity = c.disabled ? .4 : ''; });
+    $('#tuOk', body).textContent = v > 0 && !w ? 'Terima ' + money(v) : 'Simpan';
+  };
+  $('#tuX', body).onclick = closeSheet; $('#tuList', body).onclick = openTopupList;
+  amt.addEventListener('input', () => { curInput(amt); paint(); });
+  $('#tuQ', body).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { amt.value = money(Number(b.dataset.a)); paint(); } });
   $('#tuM', body).addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
     method = b.dataset.m; $$('#tuM .chip', body).forEach(c => c.classList.toggle('on', c === b));
   });
-  $('#tuCust', body).onclick = () => openCustPicker('', c => {
-    cust = c; $('#tuCust', body).textContent = c.name + (c.phone ? ' \u00b7 ' + c.phone : '');
-    $('#tuBal', body).textContent = 'Saldo sekarang: ' + money(Number(c.deposit) || 0);
-  });
+  $('#tuCust', body).onclick = () => openCustPicker('', c => { cust = c; $('#tuCust', body).textContent = c.name + (c.phone ? ' \u00b7 ' + c.phone : ''); paint(); });
   $('#tuOk', body).onclick = async ev => {
     if (!cust || !cust.id) return toast('Pilih pelanggan dulu', true);
     const v = curVal(amt.value); if (!(v > 0)) return fieldErr(amt, 'Isi jumlah top-up');
+    if (wrong(v)) return fieldErr(amt, wrong(v));
     const btn = ev.currentTarget; btn.disabled = true;
+    if (ask && v >= ask && !(await askConfirm('Terima ' + money(v) + '?', 'Top-up ' + cust.name + ' dengan ' + method + '. Pastikan jumlah uangnya benar.', 'Ya, terima'))) { btn.disabled = false; return; }
     try {
       const r = await payOnce(['topup', cust.id, cust.deposit, v, method], ref => rpc('topup', { customerId: cust.id, amount: v, method: method, cashier: S.staff, ref: ref }));
-      closeSheet(); toast('Top-up ' + money(v) + ' berhasil. Saldo: ' + money(r.balance));
+      if (r.top) showTopup(r.top, 'Top-up berhasil'); else { closeSheet(); toast('Top-up ' + money(v) + ' berhasil. Saldo: ' + money(r.balance)); }
     } catch (e) { fail(e); btn.disabled = false; }
+  };
+}
+/* The top-up slip: the same rows for the screen, the browser print and the Bluetooth printer. */
+function topupRows(t) {
+  const s = S.settings, kv = (a, b, bold) => ({ t: 'kv', a: a, b: b, bold: bold }), c = (x, b) => ({ t: 'c', text: x, bold: b });
+  return [c(s.ShopName || '', true)].concat(headLines(s).map(l => c(l)), s.Phone ? [c(s.Phone)] : [], [{ t: 'hr' }, c('TOP-UP SALDO', true), { t: 'hr' },
+    kv('Tanggal', fmtDTS(t.date)), kv('Pelanggan', t.name), kv('Kasir', t.by), { t: 'hr' },
+    kv('Dibayar (' + t.method + ')', money(t.amount)), kv('Saldo sekarang', money(t.after), true), { t: 'hr' }, c('Simpan struk ini sebagai bukti.'), c('Terima kasih')]);
+}
+const topupWa = t => '*' + (S.settings.ShopName || '') + '*' + (S.settings.OutletName ? '\nOutlet ' + S.settings.OutletName : '') + '\nTop-up saldo ' + String(t.name).replace(/\s+\d{4}$/, '') +
+  '\n' + fmtDTS(t.date) + '\nDibayar (' + t.method + '): ' + money(t.amount) + '\nSaldo sekarang: *' + money(t.after) + '*\nTerima kasih!';
+function showTopup(t, title) {
+  const body = openSheet(`<h3>${esc(title)}</h3>
+    <div class="rc-wrap" style="width:${paperMM()}mm">${closingHtml(topupRows(t))}</div>
+    <div class="btnrow"><button class="btn" id="tpPrint" type="button">Cetak struk</button>${waOn() ? '<button class="btn" id="tpWa" type="button">WhatsApp</button>' : ''}</div>
+    <button class="btn primary block" id="tpDone" type="button">Selesai</button>`);
+  $('#tpPrint', body).onclick = () => printClosing(topupRows(t));
+  if ($('#tpWa', body)) $('#tpWa', body).onclick = () => t.phone ? window.open(waLink(t.phone, topupWa(t)), '_blank') : toast('Nomor HP pelanggan belum ada', true);
+  $('#tpDone', body).onclick = closeSheet;
+}
+/* Today's top-ups at this outlet: print again, or cancel a wrong one (a cashier needs an admin or manager PIN). */
+async function openTopupList(list) {
+  if (!Array.isArray(list)) { try { list = await rpc('topupList'); } catch (e) { return fail(e); } }
+  const body = openSheet(`<div class="between"><h3>Top-up hari ini</h3><button class="x" id="tlX" type="button" aria-label="Tutup">&times;</button></div>
+    ${list.map((t, i) => `<div class="hrow" style="cursor:default"><div><b>${esc(t.name)}</b><div class="small muted">${esc(hm(t.date))} \u00b7 ${esc(t.method)} \u00b7 ${esc(t.by)}</div></div>
+      <div class="r"><b${t.cancelled ? ' style="text-decoration:line-through"' : ''}>${money(t.amount)}</b>${t.cancelled ? '<div class="small muted">Dibatalkan</div>'
+        : `<div style="display:flex;gap:var(--s-2);margin-top:var(--s-1)"><button class="btn sm" type="button" data-see="${i}">Struk</button><button class="btn sm danger" type="button" data-cancel="${i}">Batalkan</button></div>`}</div></div>`).join('') || '<div class="empty">Belum ada top-up hari ini</div>'}
+    <button class="btn block" id="tlBack" type="button">Kembali</button>`);
+  $('#tlX', body).onclick = closeSheet; $('#tlBack', body).onclick = openTopup;
+  body.onclick = async e => {
+    const b = e.target.closest('[data-see],[data-cancel]'); if (!b) return;
+    if (b.dataset.see !== undefined) return showTopup(list[+b.dataset.see], 'Struk top-up');
+    const t = list[+b.dataset.cancel], q = 'Top-up ' + t.name + ' ' + money(t.amount) + ' (' + t.method + ') dibatalkan. Saldo dan catatan uang masuk berkurang ' + money(t.amount) + '.';
+    let tk = '';
+    if (isBoss()) { if (!(await askConfirm('Batalkan top-up ini?', q, 'Batalkan top-up', true))) return; }
+    else { tk = await askAdminPin(q + ' Minta admin atau manager memasukkan username dan PIN.', { ref: t.id, disc: t.amount }); if (!tk) return; }
+    b.disabled = true;
+    try { const r = await rpc('cancelTopup', { id: t.id, approveToken: tk, cashier: S.staff }); toast('Top-up dibatalkan'); openTopupList(r.list); }
+    catch (x) { fail(x); b.disabled = false; }
   };
 }
 function openCustom() {
@@ -2303,9 +2365,9 @@ function startPay() {
   if (!S.cart.length) return;
   resetPctx(); S.customerId = ''; const t0 = totals();
   openPaySheet({
-    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, preset: forCustInCart() ? S.forCust : null,
+    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, split: true, preset: forCustInCart() ? S.forCust : null,
     onCancel: () => { resetPctx(); closeSheet(); },
-    onSubmit: async (method, amount, change, cust) => {
+    onSubmit: async (method, amount, change, cust, rest) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
       S.cart.forEach(i => { // customer-only services (the server checks again)
         const v = S.services.find(x => x.id === i.serviceId); if (!v) return;
@@ -2329,6 +2391,7 @@ function startPay() {
         customer: cust, items: S.cart.map(i => i.custom ? { custom: true, name: i.name, price: i.price, qty: Number(i.qty) } : { serviceId: i.serviceId, qty: Number(i.qty) }),
         discount: t.disc, approveToken: tok, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: noteStr(), payMethod: method, payAmount: amount, cashier: S.staff
       };
+      if (rest) { payload.saldoAmount = amount; payload.restMethod = rest.method; }
       const snap = offSnapshot(t, cust, method, amount);
       let order;
       if (!navigator.onLine) order = offQueue(payload, snap, false);
@@ -2408,7 +2471,7 @@ function receiptHtml(o) {
     ${o.items.map(itemHtml).join('')}
     <hr>
     ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Diskon', '-' + num(o.discount)) : ''}
-    ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}
+    ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">Belum Bayar</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
@@ -2516,7 +2579,7 @@ function waText(o) {
   const lines = o.items.map(i => `- ${i.name} x ${qtyTxt(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
-    status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS',
+    status: (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS') + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : ''),
     due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: footerWith(s, ymd(new Date())) });
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
@@ -2540,7 +2603,7 @@ async function receiptCanvas(o) {
     includesOf(i).forEach(n => T('- ' + n));
   });
   HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Diskon', '-' + num(o.discount));
-  L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance));
+  L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft));
   { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'Belum Bayar' : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: st === 'Belum Bayar' }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
   HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
@@ -2631,7 +2694,7 @@ function paintOrders(list, d) {
     `<div class="stat"><small>Penjualan</small><b>${money(d.sales)}</b></div>` +
     `<div class="stat"><small>Diproses</small><b>${d.active}</b></div>` +
     `<div class="stat"><small>Belum lunas</small><b>${d.unpaidCount}</b></div>` +
-    (depositOn() ? `<div class="stat dep"><small>Dibayar dengan Deposit hari ini</small><b>${money(d.saldo || 0)}</b></div>` : '');
+    (depositOn() ? `<div class="stat dep"><small>Dibayar dengan saldo hari ini</small><b>${money(d.saldo || 0)}</b></div>` : '');
   $('#orderList').innerHTML = list.length ? list.map(o => `
     <div class="order${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" data-p="${esc(o.payStatus)}">
       <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<span class="badge sm ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
@@ -2851,7 +2914,7 @@ function renderDebtor(g, d) {
     let dep = 0;
     if (depositOn() && g.customerId && navigator.onLine) { try { dep = Number((await rpcQ('depositOf', g.customerId)).balance) || 0; } catch (e) { dep = 0; } }
     openPaySheet({
-      saldo: dep, title: 'Terima pembayaran', due: g.unpaid,
+      saldo: dep, title: 'Terima pembayaran', due: g.unpaid, who: g.name,
       onCancel: () => renderDebtor(g, d),
       onSubmit: async (method, amount, change) => {
         const r = await payOnce(['debt', g.key, g.unpaid, amount, method], ref => rpc('collectDebt', { key: g.key, method: method, amount: amount, cashier: S.staff, ref: ref }));
@@ -2870,10 +2933,10 @@ async function collect(o, thenPickup, fromList) {
   let dep = 0;
   if (depositOn() && o.customerId && navigator.onLine) { try { dep = Number((await rpcQ('depositOf', o.customerId)).balance) || 0; } catch (e) { dep = 0; } }
   openPaySheet({
-    saldo: dep, title: thenPickup ? 'Pelunasan' : 'Terima pembayaran', due: o.balance, allowLater: false,
+    saldo: dep, title: thenPickup ? 'Pelunasan' : 'Terima pembayaran', due: o.balance, allowLater: false, split: true, who: o.customer,
     onCancel: () => fromList ? closeSheet() : renderDetail(o),
-    onSubmit: async (method, amount, change) => {
-      let r = await payOnce(['pay', o.orderNo, o.paid, amount, method], ref => rpc('addPayment', o.orderNo, amount, method, S.staff, ref));
+    onSubmit: async (method, amount, change, cust, rest) => {
+      let r = await payOnce(['pay', o.orderNo, o.paid, amount, method, rest ? rest.method + rest.amount : ''], ref => rpc('addPayment', o.orderNo, amount, method, S.staff, ref, rest));
       if (thenPickup && r.balance <= 0) r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff); // paid in full: now mark picked up
       toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
       if (fromList) closeSheet(); else renderDetail(r);
@@ -3386,10 +3449,11 @@ function renderClosing() {
       return Object.keys(sp.sale).map(m => `<div class="kv ind"><span>${esc(m)}${m === 'Cash' ? ' diterima' : ''}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         `<div class="kv b"><span>Pembayaran pesanan</span><span>${money(saleTotal)}</span></div>` +
         (tk.length ? tk.map(m => `<div class="kv ind"><span>Top-up saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
-          `<div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div>` : ''); })()}
+          `<div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div>` : '') +
+        (c.topup && c.topup.back ? `<div class="kv muted"><span>Top-up batal &amp; saldo dikembalikan (sudah termasuk)</span><span>-${money(c.topup.back)}</span></div>` : ''); })()}
     ${c.refunds ? `<div class="kv muted"><span>Pengembalian dana (sudah termasuk)</span><span>-${money(c.refunds)}</span></div>` : ''}
     <div class="kv b"><span>Total diterima</span><span>${money(c.received)}</span></div>
-    ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan Deposit (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
+    ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
     ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan ${today ? 'hari ini' : 'hari itu'}</span><span>${money(c.unpaid)}</span></div>` : ''}
     </details>
     ${roPast ? '<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.</div>' : ''}
@@ -3402,7 +3466,7 @@ function renderClosing() {
     $('#clNotes').addEventListener('input', e => e.target.removeAttribute('aria-invalid'));
     if ($('#clSave')) $('#clSave').onclick = saveClosing;
   }
-  $('#clPrint').onclick = printClosing;
+  $('#clPrint').onclick = () => printClosing();
 }
 const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAlertAmt || '').replace(/\D/g, '')) || 0) : 0;
 function calcClosing() {
@@ -3458,14 +3522,15 @@ function closingRows() {
   });
   if (c.refunds) kv('Pengembalian', '-' + num(c.refunds));
   R.push({ t: 'hr' }); kv('Total pembayaran pesanan', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
-  if (tk.length) {
+  if (tk.length || (c.topup && c.topup.back)) {
     head('TOP-UP SALDO');
     tk.forEach(m => { const n = tcn[m]; kv(m + (n ? ' (' + n + 'x)' : ''), num(sp.top[m])); });
+    if (c.topup.back) kv('Batal (sudah termasuk)', '-' + num(c.topup.back));
     kv('Total top-up', num(sp.topTotal));
     R.push({ t: 'hr' });
   }
   kv('Total diterima', money(c.received), true);
-  if (c.saldo) kv('Via Deposit (di luar)', num(c.saldo));
+  if (c.saldo) kv('Via saldo (di luar)', num(c.saldo));
   head('HUTANG');
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
@@ -3477,9 +3542,9 @@ function closingRows() {
   R.push({ t: 'sign', a: 'Kasir', b: 'Pemilik' }, { t: 'hr' }, { t: 'c', text: 'Dicetak ' + fmtDTS(nowStr()) });
   return R;
 }
-function closingHtml() {
+function closingHtml(rows) {
   const s = S.settings;
-  const body = closingRows().map(r => {
+  const body = (rows || closingRows()).map(r => {
     if (r.t === 'hr') return '<hr>';
     if (r.t === 'c') return `<div class="c${r.bold ? ' b' : ''}">${esc(r.text)}</div>`;
     if (r.t === 'h') return `<div class="b" style="margin:2mm 0 .5mm">${esc(r.text)}</div>`;
@@ -3489,12 +3554,12 @@ function closingHtml() {
   }).join('');
   return `<div class="rc" style="--fs:${s.PaperMM === '80' ? '3.8mm' : '3.2mm'}">${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}${body}</div>`;
 }
-function closingText() {
+function closingText(rows) {
   const w = S.settings.PaperMM === '80' ? 48 : 32;
   const ln = (a, b) => { a = String(a); b = String(b); return a + ' '.repeat(Math.max(1, w - a.length - b.length)) + b; };
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), L = [];
-  closingRows().forEach(r => {
+  (rows || closingRows()).forEach(r => {
     if (r.t === 'hr') L.push(hr);
     else if (r.t === 'c') L.push(ctr(r.text));
     else if (r.t === 'h') L.push('', r.text);
@@ -3504,14 +3569,14 @@ function closingText() {
   });
   return L.join('\n').replace(/[^\x20-\x7E\n]/g, '?');
 }
-async function printClosing() {
+async function printClosing(rows) { // rows: another slip drawn the same way (top-up)
   if (PR.dev && await ensurePrinter()) {
     try {
-      await sendBytes(Uint8Array.from([0x1B, 0x40, ...new TextEncoder().encode(closingText() + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]));
+      await sendBytes(Uint8Array.from([0x1B, 0x40, ...new TextEncoder().encode(closingText(rows) + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]));
       return;
     } catch (e) { toast('Printer gagal. Memakai cetak browser.', true); }
   }
-  printHtml(closingHtml());
+  printHtml(closingHtml(rows));
 }
 
 /* ======================= PRINTER ======================= */
@@ -3576,6 +3641,7 @@ function receiptText(o) {
   if (o.discount) L.push(ln('Diskon', '-' + num(o.discount)));
   L.push(ln('TOTAL', money(o.total)), ln('Bayar', money(o.paid)));
   if (o.balance > 0) L.push(ln('SISA', money(o.balance)));
+  if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
   { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push('Catatan: ' + np.text); }
   { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred

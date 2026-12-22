@@ -690,6 +690,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 }
 .alrt .btn{background:var(--card);border-color:var(--bad-rule);color:var(--bad)}
 
+/* Top-up report: per method and per cashier side by side */
+.tu-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);margin-bottom:var(--s-3)}
+.tu-two .card{margin:0}
 /* Multi-select combos & Top-up modal */
 .msbtn{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:100%;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);cursor:pointer;text-align:left}
 .msbtn svg{flex:0 0 auto;color:var(--muted)}
@@ -1106,6 +1109,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   table.rc.cx-d td:nth-child(8) .btn.sm:hover,table.rc.cx-q td:nth-child(6) .btn.sm:hover{
     background:var(--acc-hover);border-color:var(--acc-hover);
   }
+  .tu-two{grid-template-columns:minmax(0,1fr)}
   /* Mobile Top-up ledger (cx-tu) — compact 3-band layout */
   table.rc.cx-tu tr{
     grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;
@@ -2994,7 +2998,7 @@ function vPromos() {
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
   const used = A.promos.filter(isUsed), live = A.promos.filter(p => !isUsed(p) && promoState(p) === 'Live'), rest = A.promos.filter(p => !isUsed(p) && promoState(p) !== 'Live');
-  $('#view').innerHTML = head('Promo', promoOn() ? 'Diskon otomatis dan kode kupon yang dipakai saat bayar di POS.' : 'Promo &amp; kupon sedang mati di Pengaturan. Promo tidak berjalan di POS.',
+  $('#view').innerHTML = head('Promo', promoOn() ? 'Diskon otomatis dan kode kupon yang dipakai saat bayar di POS.' : 'Promo &amp; kupon sedang off di Pengaturan. Promo tidak berjalan di POS.',
     '<button class="btn" id="prPerf">Performa</button> <button class="btn primary" id="prAdd">Promo baru</button>') +
     (A.promos.length
       ? `<div class="sec"><h2>Aktif</h2><span>${live.length} promo</span></div>` +
@@ -3568,10 +3572,10 @@ async function vCustomer(id) {
         <div class="swval"><b>${num(r.points)}</b><button class="btn sm" id="cAdj" type="button">Sesuaikan</button></div></div>
       ${r.ledger.length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat poin<small class="acc-cnt">${r.ledger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Poin</th><th>Catatan</th><th>Oleh</th></tr></thead><tbody>${r.ledger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.points < 0 ? 'neg' : 'pos'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td><td class="small">${esc(l.note)}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>
-    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>Top-up dilakukan di POS. Sesuaikan hanya mengubah saldo, bukan catatan kas.</small></div>
-        <div class="swval"><b>${money(r.deposit || 0)}</b><button class="btn sm" id="cDepAdj" type="button">Sesuaikan</button></div></div>
+    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>Sesuaikan hanya mengubah saldo. Kembalikan juga mencatat uang keluar dari kas.</small></div>
+        <div class="swval"><b>${money(r.deposit || 0)}</b>${r.deposit > 0 ? '<button class="btn sm" id="cDepOut" type="button">Kembalikan</button>' : ''}<button class="btn sm" id="cDepAdj" type="button">Sesuaikan</button></div></div>
       ${(r.depLedger || []).length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat saldo<small class="acc-cnt">${r.depLedger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Jumlah</th><th>Metode / catatan</th><th>Oleh</th></tr></thead><tbody>${r.depLedger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${money(l.amount)}</td><td class="small">${esc([l.method, l.note].filter(Boolean).join(' · '))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>` : ''}
+        <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Metode / catatan</th><th>Oleh</th></tr></thead><tbody>${r.depLedger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(tuLbl(l.type))}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${money(l.amount)}</td><td class="num">${money(l.after)}</td><td class="small">${esc([l.method, l.note].filter(Boolean).join(' · '))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>` : ''}
     <div class="sums" style="margin:12px 0"><span>${st.orders} pesanan</span><span>Total belanja <b>${money(st.spent)}</b></span><span>Rata-rata <b>${money(st.avg)}</b></span>
       <span>Kunjungan terakhir <b>${st.lastVisit ? esc(fmtD(st.lastVisit)) : '-'}</b></span><span>Hutang <b class="${st.unpaid > 0 ? 'neg' : ''}">${money(st.unpaid)}</b></span></div>
     <div class="card" id="cOrders">${r.orders.length ? `<button type="button" class="acc-hd solo" aria-expanded="false"><span>Riwayat transaksi<small class="acc-cnt">${r.orders.length}${r.truncated ? '+' : ''}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3581,7 +3585,7 @@ async function vCustomer(id) {
       </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px 0 0">Menampilkan 300 pesanan terbaru.</div>' : ''}</div>` : '<div class="muted small">Belum ada transaksi.</div>'}</div>`;
   if (!loyaltyOn() && $('#cPts')) $('#cPts').remove();
   if (A.role === 'supervisor') $('#cMerge').remove();
-  if (isMgr()) ['#cAdj', '#cDepAdj'].forEach(q => { const b = $(q); if (b) b.remove(); });
+  if (isMgr()) ['#cAdj', '#cDepAdj', '#cDepOut'].forEach(q => { const b = $(q); if (b) b.remove(); });
   $$('.acc-hd', $('#view')).forEach(btn => {
     btn.onclick = () => {
       const body = btn.nextElementSibling; if (!body) return;
@@ -3612,15 +3616,38 @@ async function vCustomer(id) {
       try { await payOnce(['points', c.id, r.points, pts], ref => rpc('adjustPoints', { customerId: c.id, points: pts, note: $('#adjNote', m).value, ref: ref })); closeModal(); toast('Poin diperbarui'); vCustomer(id); } catch (err) { fail(err); }
     };
   };
+  if ($('#cDepOut')) $('#cDepOut').onclick = () => { // all of the saldo goes back to the customer
+    const chip = (v, t, on, k) => `<button type="button" class="chip${on ? ' on' : ''}" data-${k}="${esc(v)}"><span>${esc(t)}</span></button>`, ms = methodsList().filter(x => x !== 'Saldo');
+    let method = ms[0] || 'Cash', ol = curOutlet();
+    const m = openModal(`<div class="mhd"><h3>Kembalikan saldo</h3><button class="xbtn" id="doX" type="button" aria-label="Tutup">&times;</button></div>
+      <div class="muted small" style="margin-bottom:12px">Seluruh sisa saldo ${esc(c.name)} dikembalikan. Saldo menjadi ${money(0)} dan uangnya tercatat keluar di Tutup Kasir hari ini.</div>
+      <div class="mhd"><span>Uang untuk pelanggan</span><b style="font-size:20px">${money(r.deposit)}</b></div>
+      ${multiOl() ? `<div class="pcard"><span class="lbl">Outlet yang mengeluarkan uang</span><div class="pm4" id="doO">${olList().map(o => chip(o.code, o.name, o.code === ol, 'v')).join('')}</div></div>` : ''}
+      <div class="pcard"><span class="lbl">Dikembalikan dengan</span><div class="pm4" id="doM">${ms.map(x => chip(x, x, x === method, 'v')).join('')}</div></div>
+      <label class="field"><span>Catatan (opsional)</span><input id="doNote" maxlength="120" autocomplete="off"></label>
+      <div class="acts"><button class="btn" id="doNo" type="button">Batal</button><button class="btn danger" id="doOk" type="button">Kembalikan ${money(r.deposit)}</button></div>`);
+    $('#doX', m).onclick = $('#doNo', m).onclick = closeModal;
+    const pick = (box, set) => { if ($(box, m)) $(box, m).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; set(b.dataset.v); $$(box + ' .chip', m).forEach(x => x.classList.toggle('on', x === b)); }; };
+    pick('#doM', v => { method = v; }); pick('#doO', v => { ol = v; });
+    $('#doOk', m).onclick = async ev => {
+      if (multiOl() && !ol) return toast('Pilih outlet yang mengeluarkan uang', true);
+      const b = ev.currentTarget; b.disabled = true;
+      try {
+        await payOnce(['payout', c.id, r.deposit, method, ol], ref => rpc('refundSaldo', { customerId: c.id, amount: r.deposit, method: method, outlet: ol, note: $('#doNote', m).value, ref: ref }));
+        C.list = null; closeModal(); toast('Saldo dikembalikan. Serahkan ' + money(r.deposit) + ' ke pelanggan.'); vCustomer(id);
+      } catch (err) { fail(err); b.disabled = false; }
+    };
+  };
   if ($('#cDepAdj')) $('#cDepAdj').onclick = () => {
     const m = openModal(`<h3 style="margin:0 0 4px">Sesuaikan saldo</h3><div class="muted small" style="margin-bottom:12px">${esc(c.name)} punya ${money(r.deposit || 0)}. Pakai tanda minus untuk mengurangi.</div>
       <label class="field"><span>Jumlah yang ditambah atau dikurangi</span><input id="dpN" type="text" inputmode="numeric" placeholder="mis. 50000 atau -20000" autocomplete="off"></label>
-      <label class="field"><span>Alasan</span><input id="dpNote" maxlength="120" placeholder="mis. Refund, koreksi"></label>
+      <label class="field"><span>Alasan (wajib)</span><input id="dpNote" maxlength="120" placeholder="mis. salah hitung saldo"></label>
       <div class="acts"><button class="btn" id="dpX" type="button">Batal</button><button class="btn primary" id="dpOk" type="button">Simpan</button></div>`);
     $('#dpX', m).onclick = closeModal; setTimeout(() => $('#dpN', m).focus(), 50);
     $('#dpOk', m).onclick = async () => {
       const amt = parseInt(String($('#dpN', m).value).replace(/[^\d-]/g, ''), 10);
       if (!amt) return toast('Isi jumlah yang ditambah atau dikurangi', true);
+      if (!$('#dpNote', m).value.trim()) { $('#dpNote', m).focus(); return toast('Isi alasan penyesuaian', true); }
       try { await payOnce(['saldo', c.id, r.deposit, amt], ref => rpc('adjustDeposit', { customerId: c.id, amount: amt, note: $('#dpNote', m).value, ref: ref })); closeModal(); toast('Saldo diperbarui'); vCustomer(id); } catch (err) { fail(err); }
     };
   };
@@ -4178,9 +4205,9 @@ async function vAudit() {
 }
 //* ======================= TOP-UP (saldo ledger) ======================= */
 A.tu = { p: 'month', f: { from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), type: '', q: '' }, last: null };
-const TU_TYPES = [['', 'Semua'], ['Topup', 'Top-up'], ['Use', 'Pembayaran'], ['Refund', 'Refund'], ['Adjust', 'Penyesuaian']];
-const tuLbl = t => ({ Topup: 'Top-up', Use: 'Pembayaran', Refund: 'Refund', Adjust: 'Penyesuaian' }[t] || t);
-const tuCls = t => ({ Topup: 'Paid', Use: 'Partial', Refund: 'Received', Adjust: 'Off' }[t] || 'Off');
+const TU_TYPES = [['', 'Semua'], ['Topup', 'Top-up'], ['Use', 'Pembayaran'], ['Payout', 'Dikembalikan'], ['Cancel', 'Dibatalkan'], ['Refund', 'Dari void'], ['Adjust', 'Penyesuaian']];
+const tuLbl = t => ({ Topup: 'Top-up', Use: 'Pembayaran', Refund: 'Dari void', Adjust: 'Penyesuaian', Payout: 'Dikembalikan', Cancel: 'Dibatalkan' }[t] || t);
+const tuCls = t => ({ Topup: 'Paid', Use: 'Partial', Refund: 'Received', Adjust: 'Off', Payout: 'Void', Cancel: 'Void' }[t] || 'Off');
 function methodIcon(m) {
   const k = String(m).toLowerCase();
   const P = {
@@ -4196,7 +4223,7 @@ function methodIcon(m) {
 function vTopups() {
   const T = A.tu, f = T.f, canAdd = !isMgr() && depOnA();
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu'], ['all', 'Semua']];
-  $('#view').innerHTML = head('Top-up saldo', depOnA() ? 'Saldo pelanggan, top-up, pemakaian, refund, dan penyesuaian.' : 'Saldo nonaktif. Aktifkan di Pengaturan > Fitur tambahan.',
+  $('#view').innerHTML = head('Top-up saldo', depOnA() ? 'Saldo pelanggan, top-up, pemakaian, uang kembali, dan penyesuaian.' : 'Saldo nonaktif. Aktifkan di Pengaturan > Fitur tambahan.',
     '<button class="btn" id="tuCsv" type="button">Ekspor CSV</button>' + (canAdd ? ' <button class="btn primary" id="tuAdd" type="button">Top-up</button>' : '')) + `
     <div id="tuKpi"></div>
     <div class="seg vtabs" id="tuSeg">${TU_TYPES.map(x => `<button type="button" data-t="${x[0]}" class="${f.type === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
@@ -4232,7 +4259,7 @@ function vTopups() {
   $('#tuSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; f.type = b.dataset.t; $$('#tuSeg button').forEach(x => x.classList.toggle('on', x === b)); loadTopups(); };
   $('#tuCsv').onclick = () => {
     const r = T.last; if (!r || !r.rows.length) return toast('Tidak ada data untuk diekspor', true);
-    downloadCsv('laundry-saldo-' + ymd(new Date()) + '.csv', ['Tanggal', 'Pelanggan', 'HP', 'Jenis', 'Pesanan', 'Metode', 'Catatan', 'Jumlah', 'Saldo sekarang', 'Oleh'],
+    downloadCsv('laundry-saldo-' + ymd(new Date()) + '.csv', ['Tanggal', 'Pelanggan', 'HP', 'Jenis', 'Pesanan', 'Metode', 'Catatan', 'Jumlah', 'Saldo setelah', 'Oleh'],
       r.rows.map(x => [x.date, x.customer, x.phone, tuLbl(x.type), x.orderNo, x.method, x.note, x.amount, x.balance, x.by]));
   };
   if ($('#tuAdd')) $('#tuAdd').onclick = openTopup;
@@ -4249,20 +4276,27 @@ async function loadTopups() {
 }
 function paintTopups() {
   const r = A.tu.last, c = $('#tuCard'); if (!r || !c) return;
+  const mdrOn = canMdr(), ms = Object.keys(r.byMethod), mdr = ms.reduce((a, m) => a + (r.mdr[m] || 0), 0);
+  const mini = (head, rows, foot) => `<div class="tbl"><table class="tu-mini"><thead><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.concat([foot]).map((x, k) => `<tr>${x.map((v, i) => i ? `<td class="num">${k === rows.length ? '<b>' + v + '</b>' : v}</td>` : `<td>${k === rows.length ? '<b>Total</b>' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   $('#tuKpi').innerHTML = `<div class="kpis">
-    ${kpiCard('', 'Saldo tersimpan (semua pelanggan)', money(r.held), r.holders + ' pelanggan punya saldo', 'cash', 'acc')}
-    ${kpiCard('', 'Top-ups', money(r.topTotal), r.topCount + ' di periode ini', 'plus', 'ok')}
+    ${kpiCard('', 'Saldo tersimpan hari ini', money(r.held), r.holders + ' pelanggan punya saldo', 'cash', 'acc')}
+    ${kpiCard('', 'Top-up masuk', money(r.topTotal), r.topCount + ' top-up' + (mdrOn ? ' · perkiraan MDR ' + money(mdr) : ''), 'plus', 'ok')}
     ${kpiCard('', 'Dibayar dengan saldo', money(r.useTotal), r.useCount + ' pembayaran di periode ini', 'bag', 'info')}
-    ${kpiCard('', 'Refund &amp; penyesuaian', money(r.refundTotal + r.adjustTotal), 'Refund ' + money(r.refundTotal) + ' · Penyesuaian ' + money(r.adjustTotal), 'tag', 'warn')}</div>`;
-  const sums = `<span>${r.count} entri</span>` + Object.keys(r.byMethod || {}).map(m => `<span>Top-up ${esc(m)} <b>${money(r.byMethod[m])}</b></span>`).join('');
-  c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo sekarang</th><th>Oleh</th></tr></thead><tbody>
+    ${kpiCard('', 'Dikembalikan ke pelanggan', money(r.payoutTotal), r.payoutCount + ' kali · top-up dibatalkan ' + r.cancelCount + ' (' + money(r.cancelTotal) + ')', 'tag', 'warn')}</div>
+    ${r.held >= 800000000 ? '<div class="gr-warn" style="margin-bottom:12px">Total saldo semua pelanggan mendekati Rp 1 miliar. Di atas itu, aturan Bank Indonesia mewajibkan izin. Pertimbangkan membatasi top-up.</div>' : ''}
+    ${ms.length ? `<div class="tu-two"><div class="card"><h3>Per metode</h3>${mini(['Metode', 'Top-up'].concat(mdrOn ? ['Perkiraan MDR', 'Setelah MDR'] : []),
+        ms.map(m => [m, money(r.byMethod[m])].concat(mdrOn ? [money(r.mdr[m] || 0), money(r.byMethod[m] - (r.mdr[m] || 0))] : [])), ['', money(r.topTotal)].concat(mdrOn ? [money(mdr), money(r.topTotal - mdr)] : []))}
+        ${mdrOn ? '<div class="hint">Memakai aturan Potongan MDR di Pengaturan, dihitung per top-up. Catatan MDR di Operasional tetap diisi manual, termasuk top-up.</div>' : ''}</div>
+      <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Top-up', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
+  const sums = `<span>${r.count} entri</span><span>Kembali dari pesanan void <b>${money(r.refundTotal)}</b></span><span>Penyesuaian <b>${money(r.adjustTotal)}</b></span>`;
+  c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Oleh</th></tr></thead><tbody>
     ${r.rows.map(x => `<tr${x.customer !== 'Deleted customer' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}</td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${esc([x.method, x.note].filter(Boolean).join(' · ') || '-')}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
     </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px">Menampilkan ' + r.rows.length + ' dari ' + r.count + ' terbaru. Persempit tanggal untuk melihat yang lebih lama.</div>' : ''}` : '<div class="empty">Tidak ada catatan di periode ini.</div>');
   c.onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr && tr.dataset.id) { A.cust.sel = tr.dataset.id; show('customers'); } };
 }
 /* Top-up dialog: same layout as the POS (customer, method, amount with quick buttons). */
 function openTopup() {
-  const ms = methodsList().filter(x => x !== 'Saldo');
+  const ms = methodsList().filter(x => x !== 'Saldo'), lim = k => Math.max(0, Number(A.settings[k]) || 0), max = lim('TopupMax'), cap = lim('SaldoMax'), ask = lim('TopupAsk'); // 0 = no limit
   let cust = null, method = ms[0] || 'Cash', tuOl = curOutlet();
   const m = openModal(`
     <div class="mhd"><h3>Top-up saldo</h3><button class="xbtn" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
@@ -4273,14 +4307,21 @@ function openTopup() {
       <div class="pm4" id="tuO">${olList().map(o => `<button type="button" class="chip${o.code === tuOl ? ' on' : ''}" data-o="${esc(o.code)}"><span>${esc(o.name)}</span></button>`).join('')}</div></div>` : ''}
     <div class="pcard"><span class="lbl">Metode pembayaran</span>
       <div class="pm4" id="tuM">${ms.map(x => `<button type="button" class="chip${x === method ? ' on' : ''}" data-m="${esc(x)}">${methodIcon(x)}<span>${esc(x)}</span></button>`).join('')}</div></div>
-    <div class="pcard"><span class="lbl">Jumlah top-up</span>
-      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}">
-      <div class="tuq" id="tuQ">${[50000, 100000, 200000, 500000].map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div></div>
+    <div class="pcard"><span class="lbl">Jumlah top-up${max ? ' (maksimal ' + money(max) + ')' : ''}</span>
+      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Jumlah top-up">
+      <div class="tuq" id="tuQ">${[50000, 100000, 200000, 500000].filter(v => !max || v <= max).map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div></div>
     <div class="acts"><button class="btn" id="tuNo" type="button">Batal</button><button class="btn primary" id="tuOk" type="button">Simpan top-up</button></div>`);
   const amt = $('#tuAmt', m);
   $('#tuX', m).onclick = closeModal; $('#tuNo', m).onclick = closeModal;
-  amt.oninput = () => { const d = amt.value.replace(/\D/g, ''); amt.value = d ? money(Number(d)) : ''; };
-  $('#tuQ', m).onclick = e => { const b = e.target.closest('[data-a]'); if (b) amt.value = money(Number(b.dataset.a)); };
+  const has = () => Number(cust && cust.deposit) || 0, val = () => Number(amt.value.replace(/\D/g, '')) || 0;
+  const wrong = v => max && v > max ? 'Maksimal top-up ' + money(max) : cust && cap && has() + v > cap ? 'Saldo menjadi ' + money(has() + v) + ', maksimal ' + money(cap) : '';
+  const paint = () => {
+    const v = val(), w = wrong(v), el = $('#tuBal', m);
+    el.classList.toggle('neg', !!w);
+    el.textContent = w || (cust ? 'Saldo ' + cust.name + ': ' + money(has()) + (v ? ' \u2192 ' + money(has() + v) : '') : '');
+  };
+  amt.oninput = () => { amt.value = val() ? money(val()) : ''; paint(); };
+  $('#tuQ', m).onclick = e => { const b = e.target.closest('[data-a]'); if (b) { amt.value = money(Number(b.dataset.a)); paint(); } };
   $('#tuM', m).onclick = e => {
     const b = e.target.closest('.chip'); if (!b) return;
     method = b.dataset.m; $$('#tuM .chip', m).forEach(c => c.classList.toggle('on', c === b));
@@ -4288,14 +4329,16 @@ function openTopup() {
   if ($('#tuO', m)) $('#tuO', m).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; tuOl = b.dataset.o; $$('#tuO .chip', m).forEach(c => c.classList.toggle('on', c === b)); };
   $('#tuPick', m).onclick = () => openCustPicker(c => {
     cust = c; $('#tuPick', m).textContent = c.name + (c.phone ? ' · ' + c.phone : '');
-    $('#tuBal', m).textContent = 'Saldo sekarang: ' + money(c.deposit || 0);
+    paint();
   });
   $('#tuOk', m).onclick = async ev => {
     if (!cust) return toast('Pilih pelanggan', true);
-    const v = Number(amt.value.replace(/\D/g, '')) || 0;
+    const v = val();
     if (!(v > 0)) return toast('Isi jumlah', true);
+    if (wrong(v)) return toast(wrong(v), true);
     if (multiOl() && !tuOl) return toast('Pilih outlet yang menerima uang', true);
     const b = ev.currentTarget; b.disabled = true;
+    if (ask && v >= ask && !(await askConfirm('Terima ' + money(v) + '?', 'Top-up ' + cust.name + ' dengan ' + method + '. Pastikan jumlah uangnya benar.', 'Ya, terima'))) { b.disabled = false; return; }
     try {
       const r = await payOnce(['topup', cust.id, cust.deposit, v, method, tuOl], ref => rpc('topup', { customerId: cust.id, amount: v, method: method, outlet: tuOl, ref: ref }));
       A.cust.list = null; closeModal(); toast('Top-up disimpan. Saldo: ' + money(r.balance)); vTopups();
@@ -4622,7 +4665,7 @@ function vSettings() {
       </div>
       <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
         <div class="swrow"><div><b>Pesanan bayar nanti</b><small id="sHuTxt"></small></div><label class="sw"><input id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang bayar nanti"><span></span></label></div>
-        <div class="hint">Jika mati, Hutang dihapus dari metode bayar POS dan disembunyikan dari menu samping &amp; header POS. Pesanan yang belum lunas tetap bisa ditagih dari detail pesanannya.</div>
+        <div class="hint">Jika off, Hutang dihapus dari metode bayar POS dan disembunyikan dari menu samping &amp; header POS. Pesanan yang belum lunas tetap bisa ditagih dari detail pesanannya.</div>
       </div>
 ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
         <div class="hint">Cabang toko. Pelanggan, saldo, poin, dan daftar layanan dipakai bersama semua outlet. Harga dan promo bisa diatur per outlet. Pesanan, pembayaran, dan tutup kasir tercatat per outlet.</div>
@@ -4662,22 +4705,28 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
     <div class="set-bento-sw">
       <div class="card set-card"><h3>Diskon keranjang</h3>
         <div class="swrow"><div><b>Diskon manual di keranjang</b><small id="sDiTxt"></small></div><label class="sw"><input class="add-sw" id="sDiOn" type="checkbox"${defOn(s.DiscountOn) ? ' checked' : ''} aria-label="Diskon keranjang"><span></span></label></div>
-        <div class="hint">Jika mati, kotak Diskon disembunyikan di keranjang POS dan diskon manual tidak bisa dipakai. Promo dan poin loyalti tidak terpengaruh.</div>
+        <div class="hint">Jika off, kotak Diskon disembunyikan di keranjang POS dan diskon manual tidak bisa dipakai. Promo dan poin loyalti tidak terpengaruh.</div>
       </div>
 
       <div class="card set-card"><h3>Promo &amp; kupon</h3>
         <div class="swrow"><div><b>Promo &amp; kode kupon</b><small id="sPrTxt"></small></div><label class="sw"><input class="add-sw" id="sPrOn" type="checkbox"${promoOn() ? ' checked' : ''} aria-label="Promo dan kupon"><span></span></label></div>
-        <div class="hint">Jika mati, promo otomatis berhenti dan kotak kupon disembunyikan saat bayar di POS. Menu Promo tetap ada untuk menyiapkan promo; promo tersimpan tetap utuh.</div>
+        <div class="hint">Jika off, promo otomatis berhenti dan kotak kupon disembunyikan saat bayar di POS. Menu Promo tetap ada untuk menyiapkan promo; promo tersimpan tetap utuh.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Saldo pelanggan (deposit)</h3>
         <div class="swrow"><div><b>Saldo &amp; top-up</b><small id="sDpTxt"></small></div><label class="sw"><input class="add-sw" id="sDpOn" type="checkbox"${depOnA() ? ' checked' : ''} aria-label="Saldo"><span></span></label></div>
         <div class="hint">Jika aktif, pegawai bisa top-up saldo pelanggan tersimpan dan pelanggan bisa bayar dengan saldonya. Top-up dihitung sebagai uang masuk saat tutup kasir; bayar dengan saldo dicatat terpisah agar kas tidak terhitung dua kali.</div>
+        <div id="sDpBox">
+          <label class="field"><span>Maksimal sekali top-up (Rp)</span><input id="sTuMax" value="${esc(num(s.TopupMax || 0))}" inputmode="numeric"></label>
+          <label class="field"><span>Maksimal total saldo per pelanggan (Rp)</span><input id="sSdMax" value="${esc(num(s.SaldoMax || 0))}" inputmode="numeric"></label>
+          <label class="field"><span>Minta konfirmasi mulai dari (Rp)</span><input id="sTuAsk" value="${esc(num(s.TopupAsk || 0))}" inputmode="numeric"></label>
+          <div class="hint">Isi 0 jika tanpa batas atau tanpa konfirmasi. Uang yang kembali dari pesanan void selalu masuk ke saldo, walau melewati batas.</div>
+        </div>
       </div>
 
       <div class="card set-card b-wide"><h3>Grafik hari &amp; jam sibuk di Ringkasan</h3>
         <div class="swrow"><div><b>Tanggal tersibuk, jam tersibuk &amp; heatmap</b><small id="sPkTxt"></small></div><label class="sw"><input class="add-sw" id="sPkOn" type="checkbox"${peakGraphsOn() ? ' checked' : ''} aria-label="Grafik sibuk di Ringkasan"><span></span></label></div>
-        <div class="hint">Jika mati, Ringkasan menyembunyikan grafik tanggal tersibuk, jam tersibuk, dan heatmap jam sibuk agar lebih cepat dan sederhana.</div>
+        <div class="hint">Jika off, Ringkasan menyembunyikan grafik tanggal tersibuk, jam tersibuk, dan heatmap jam sibuk agar lebih cepat dan sederhana.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Perbandingan Ringkasan</h3>
@@ -4687,27 +4736,27 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
 
       <div class="card set-card b-wide"><h3>Laporan kasir</h3>
         <div class="swrow"><div><b>Diskon, void &amp; selisih kas</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Laporan kasir"><span></span></label></div>
-        <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika mati, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
+        <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika off, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Operasional</h3>
         <div class="swrow"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
-        <div class="hint">Jika mati, menu Operasional disembunyikan untuk manager. Admin tetap bisa membuka dan mengisinya. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
+        <div class="hint">Jika off, menu Operasional disembunyikan untuk manager. Admin tetap bisa membuka dan mengisinya. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
       </div>
       <div class="card set-card b-wide"><h3>Pembagian Profit</h3>
         <div class="swrow"><div><b>Kartu Pembagian Profit di Laporan</b><small id="sPfTxt"></small></div><label class="sw"><input class="add-sw" id="sPfOn" type="checkbox"${featOn('ProfitOn') ? ' checked' : ''} aria-label="Pembagian Profit"><span></span></label></div>
-        <div class="hint">Jika mati, kartu Pembagian Profit disembunyikan di Laporan Operasional. Persen yang tersimpan tetap utuh.</div>
+        <div class="hint">Jika off, kartu Pembagian Profit disembunyikan di Laporan Operasional. Persen yang tersimpan tetap utuh.</div>
       </div>
 
 ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Harga per outlet</h3>
         <div class="swrow"><div><b>Harga berbeda tiap outlet</b><small id="sOhTxt"></small></div><label class="sw"><input class="add-sw" id="sOhOn" type="checkbox"${featOn('OlPriceOn') ? ' checked' : ''} aria-label="Harga per outlet"><span></span></label></div>
-        <div class="hint">Jika mati, semua outlet memakai harga normal dan kotak harga per outlet disembunyikan di Layanan. Harga outlet yang tersimpan kembali saat dinyalakan.</div>
+        <div class="hint">Jika off, semua outlet memakai harga normal dan kotak harga per outlet disembunyikan di Layanan. Harga outlet yang tersimpan kembali saat dinyalakan.</div>
       </div>
 ` : ''}
 
 ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per outlet</h3>
         <div class="swrow"><div><b>Pilih outlet untuk tiap promo</b><small id="sOmTxt"></small></div><label class="sw"><input class="add-sw" id="sOmOn" type="checkbox"${featOn('OlPromoOn') ? ' checked' : ''} aria-label="Promo per outlet"><span></span></label></div>
-        <div class="hint">Jika mati, semua promo berlaku di semua outlet dan pilihan Berlaku di outlet disembunyikan. Pilihan outlet yang tersimpan tetap utuh.</div>
+        <div class="hint">Jika off, semua promo berlaku di semua outlet dan pilihan Berlaku di outlet disembunyikan. Pilihan outlet yang tersimpan tetap utuh.</div>
       </div>
 ` : ''}
     </div>
@@ -4735,11 +4784,11 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
           <label class="field"><span>Diskon maksimal kasir (%)</span><input id="sMaxD" value="${esc(s.MaxDiscPct == null ? '' : s.MaxDiscPct)}" inputmode="numeric" placeholder="Kosong = tanpa batas"></label>
           <div class="hint">Kasir yang memberi diskon lebih besar butuh PIN admin atau manager di HP itu. 0 = setiap diskon manual butuh persetujuan.</div>
           <label class="field"><span>Peringatan selisih kas (Rp)</span><input id="sCashA" value="${esc(s.CashAlertAmt || '0')}" inputmode="numeric"></label>
-          <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = mati.</div>
+          <div class="hint">Saat Tutup Kasir, selisih lebih besar dari ini wajib diberi catatan dan ditandai di Tutup kasir. 0 = off.</div>
           <label class="field"><span>Peringatan void (void per hari)</span><input id="sVoidA" value="${esc(s.VoidAlertN || '0')}" inputmode="numeric"></label>
-          <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = mati.</div>
+          <div class="hint">Menampilkan banner merah di Back Office jika void harian melebihi jumlah ini. 0 = off.</div>
           <label class="field"><span>Peringatan diskon (diskon per hari)</span><input id="sDiscA" value="${esc(s.DiscAlertN || '0')}" inputmode="numeric"></label>
-          <div class="hint">Menampilkan banner merah di Back Office jika diskon harian melebihi jumlah ini. 0 = mati.</div>
+          <div class="hint">Menampilkan banner merah di Back Office jika diskon harian melebihi jumlah ini. 0 = off.</div>
         </div>
       </div>
 
@@ -4813,7 +4862,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     paint();
     return paint;
   };
-  bindSw('#sLgOn', '#sLgTxt', '#sLgBox', 'Aktif. Logo dicetak di struk dan bisa diubah dari POS.', 'Mati. Logo tidak tampil di struk dan POS. Gambar tetap tersimpan.');
+  bindSw('#sLgOn', '#sLgTxt', '#sLgBox', 'Aktif. Logo dicetak di struk dan bisa diubah dari POS.', 'Off. Logo tidak tampil di struk dan POS. Gambar tetap tersimpan.');
   /* Ucapan hari raya: {ucapan} in the footer is replaced on the receipt. The list has its own dialog (editGreets). */
   const grS = () => ({ GreetOn: String($('#sGrOn').checked), Greets: A.settings.Greets, Footer: $('#sFooter').value });
   const paintGr = () => {
@@ -4827,7 +4876,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     w.textContent = (!miss.length ? '' : 'Tanggal ' + (+now.slice(0, 4) + (now.slice(5) > '12-25' ? 1 : 0)) + ' belum diisi: ' + miss.map(g => g.name).join(', ') + '. ') +
       (!odd.length ? '' : 'Tanggal di kalender Google jauh berbeda: ' + odd.map(g => g.name + ' ' + fmtD(grAuto().dates[g.id][0])).join(', ') + '. ') + 'Tekan Atur ucapan.';
   };
-  const grSw = bindSw('#sGrOn', '#sGrTxt', null, 'Aktif. Muncul otomatis sesuai tanggal.', 'Mati. Ucapan tidak dicetak.');
+  const grSw = bindSw('#sGrOn', '#sGrTxt', null, 'Aktif. Muncul otomatis sesuai tanggal.', 'Off. Ucapan tidak dicetak.');
   $('#sGrOn').onchange = () => {
     const f = $('#sFooter'), on = $('#sGrOn').checked;
     if (on && !/\{ucapan\}/i.test(f.value)) f.value = grPlace(f.value);
@@ -4839,24 +4888,25 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   $('#sGrIns').onclick = () => { grInsert($('#sFooter')); paintGr(); };
   $('#sGrEdit').onclick = () => editGreets(paintGr);
   paintGr();
-  bindSw('#sWaOn', '#sWaTxt', '#sWaBox', 'Aktif. Tombol WhatsApp tampil di POS dan Back Office.', 'Mati. Tombol WhatsApp disembunyikan di POS dan Back Office.');
-  bindSw('#sAlOn', '#sAlTxt', '#sAlBox', 'Aktif. Batas diskon kasir, catatan selisih kas, dan banner berlaku.', 'Mati. Batas dan banner peringatan dijeda. Angka batas tetap tersimpan.');
-  bindSw('#sDiOn', '#sDiTxt', null, 'Aktif. Kasir bisa memberi diskon manual di keranjang POS.', 'Mati. Kotak Diskon disembunyikan di keranjang POS.');
-  bindSw('#sPrOn', '#sPrTxt', null, 'Aktif. Promo otomatis dan kupon berjalan di POS.', 'Mati. Promo dan kupon tidak berjalan di POS. Menu Promo tetap ada.');
-  bindSw('#sHuOn', '#sHuTxt', null, 'Aktif. Metode bayar Hutang dan laporan hutang berjalan.', 'Mati. Bayar Hutang dan menunya disembunyikan. Hutang yang ada tetap bisa dibayar.');
-  bindSw('#sLOn', '#sLOnTxt', '#sLBox', 'Aktif. Member dapat dan bisa menukar poin loyalti.', 'Mati. Tidak ada poin didapat atau dipakai. Poin yang ada tetap tersimpan.');
-  bindSw('#sDpOn', '#sDpTxt', null, 'Aktif. Kasir bisa top-up saldo dan pelanggan bisa bayar dengannya.', 'Mati. Menu Top-up dan saldo di POS disembunyikan. Saldo tetap tersimpan.');
-  const paintTr = bindSw('#sTrOn', '#sTrTxt', '#sTrBox', 'Aktif. Member dapat diskon otomatis sesuai tier.', 'Mati. Tidak ada diskon tier otomatis.');
-  bindSw('#sAoOn', '#sAoTxt', '#sAoBox', 'Aktif. Shift dimulai otomatis pada jam di bawah.', 'Mati. Kasir memulai shift manual.');
-  bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'Aktif. Shift ditutup otomatis pada jam di bawah.', 'Mati. Kasir menutup shift manual.');
-  bindSw('#sCmOn', '#sCmTxt', null, 'Aktif. Ringkasan menampilkan perubahan vs periode sebelumnya.', 'Mati. Ringkasan hanya menampilkan periode ini.');
-  bindSw('#sCrOn', '#sCrTxt', null, 'Aktif. Per kasir menampilkan diskon, void dan selisih kas.', 'Mati. Per kasir hanya menampilkan pesanan, penjualan dan omset.');
-  [['#sOpOn', 'Aktif. Menu Operasional tampil untuk admin dan manager.', 'Mati. Menu Operasional hanya tampil untuk admin.'],
-   ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Mati. Kartu Pembagian Profit disembunyikan.'],
-   ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Mati. Semua outlet memakai harga normal.'],
-   ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Mati. Semua promo berlaku di semua outlet.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
+  bindSw('#sWaOn', '#sWaTxt', '#sWaBox', 'Aktif. Tombol WhatsApp tampil di POS dan Back Office.', 'Off. Tombol WhatsApp disembunyikan di POS dan Back Office.');
+  bindSw('#sAlOn', '#sAlTxt', '#sAlBox', 'Aktif. Batas diskon kasir, catatan selisih kas, dan banner berlaku.', 'Off. Batas dan banner peringatan dijeda. Angka batas tetap tersimpan.');
+  bindSw('#sDiOn', '#sDiTxt', null, 'Aktif. Kasir bisa memberi diskon manual di keranjang POS.', 'Off. Kotak Diskon disembunyikan di keranjang POS.');
+  bindSw('#sPrOn', '#sPrTxt', null, 'Aktif. Promo otomatis dan kupon berjalan di POS.', 'Off. Promo dan kupon tidak berjalan di POS. Menu Promo tetap ada.');
+  bindSw('#sHuOn', '#sHuTxt', null, 'Aktif. Metode bayar Hutang dan laporan hutang berjalan.', 'Off. Bayar Hutang dan menunya disembunyikan. Hutang yang ada tetap bisa dibayar.');
+  bindSw('#sLOn', '#sLOnTxt', '#sLBox', 'Aktif. Member dapat dan bisa menukar poin loyalti.', 'Off. Tidak ada poin didapat atau dipakai. Poin yang ada tetap tersimpan.');
+  ['#sTuMax', '#sSdMax', '#sTuAsk'].forEach(q => { $(q).oninput = e => { e.target.value = num(e.target.value.replace(/\D/g, '')); }; });
+  bindSw('#sDpOn', '#sDpTxt', '#sDpBox', 'Aktif. Kasir bisa top-up saldo dan pelanggan bisa bayar dengannya.', 'Off. Menu Top-up dan saldo di POS disembunyikan. Saldo tetap tersimpan.');
+  const paintTr = bindSw('#sTrOn', '#sTrTxt', '#sTrBox', 'Aktif. Member dapat diskon otomatis sesuai tier.', 'Off. Tidak ada diskon tier otomatis.');
+  bindSw('#sAoOn', '#sAoTxt', '#sAoBox', 'Aktif. Shift dimulai otomatis pada jam di bawah.', 'Off. Kasir memulai shift manual.');
+  bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'Aktif. Shift ditutup otomatis pada jam di bawah.', 'Off. Kasir menutup shift manual.');
+  bindSw('#sCmOn', '#sCmTxt', null, 'Aktif. Ringkasan menampilkan perubahan vs periode sebelumnya.', 'Off. Ringkasan hanya menampilkan periode ini.');
+  bindSw('#sCrOn', '#sCrTxt', null, 'Aktif. Per kasir menampilkan diskon, void dan selisih kas.', 'Off. Per kasir hanya menampilkan pesanan, penjualan dan omset.');
+  [['#sOpOn', 'Aktif. Menu Operasional tampil untuk admin dan manager.', 'Off. Menu Operasional hanya tampil untuk admin.'],
+   ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Off. Kartu Pembagian Profit disembunyikan.'],
+   ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Off. Semua outlet memakai harga normal.'],
+   ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Off. Semua promo berlaku di semua outlet.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
   if ($('#sTag')) { const t = $('#sTag'), dim = () => t.closest('.set-card').classList.toggle('is-off', t.value === 'none'); t.onchange = dim; dim(); } // Isi item di tag tas
-  bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Mati. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
+  bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Off. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
   const paintTrRows = () => {
@@ -4982,7 +5032,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       PromoOn: $('#sPrOn').checked ? 'true' : 'false',
       HutangOn: $('#sHuOn').checked ? 'true' : 'false',
       LoyaltyOn: $('#sLOn').checked ? 'true' : 'false', LoyaltyEarn: $('#sLE').value.replace(/\D/g, ''), LoyaltyValue: $('#sLV').value.replace(/\D/g, ''), PointsExpireMonths: $('#sLX').value.replace(/\D/g, ''),
-      DepositOn: $('#sDpOn').checked ? 'true' : 'false',
+      DepositOn: $('#sDpOn').checked ? 'true' : 'false', TopupMax: $('#sTuMax').value.replace(/\D/g, ''), SaldoMax: $('#sSdMax').value.replace(/\D/g, ''), TopupAsk: $('#sTuAsk').value.replace(/\D/g, ''),
       TierOn: $('#sTrOn').checked ? 'true' : 'false',
       Tiers: JSON.stringify(trRows.map(t => ({ name: String(t.name).trim(), from: String(t.from).replace(/\D/g, ''), pct: String(t.pct).replace(',', '.').replace(/[^\d.]/g, ''), color: t.color || '', benefit: String(t.benefit || '').trim(), bday: String(t.bday == null ? '0' : t.bday).replace(/\D/g, '') || '0' })).filter(t => t.name)),
       AutoOpenOn: $('#sAoOn').checked ? 'true' : 'false', AutoOpenTime: $('#sAoTime').value, AutoOpenCash: $('#sAoCash').value.replace(/\D/g, ''),
