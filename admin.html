@@ -702,6 +702,8 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .apv>div:first-child{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
 .apv-b{display:flex;gap:var(--s-2);flex:1 1 240px;max-width:420px}
 .apv-b .btn{flex:1}
+.apv-o{margin:var(--s-4) 0 0;font-size:13px;font-weight:700;color:var(--acc);overflow-wrap:anywhere}
+.apv-o+.apv{margin-top:var(--s-2)}
 
 /* Pengaturan: one top-up package per row */
 .bn-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:var(--s-2);align-items:end;margin-bottom:var(--s-2)}
@@ -2057,10 +2059,12 @@ function paintApv(list) {
   const fresh = list.some(q => !APV.list.some(o => o.id === q.id));
   if (!fresh && list.length === APV.list.length) return;
   APV.list = list;
+  const ol = multiOl(), pos = q => A.outlets.findIndex(o => o.code === q.out);
+  list = list.slice().sort((a, b) => (ol ? pos(a) - pos(b) : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)); // by outlet, then oldest first; one outlet: oldest first
   const w = $('#apvWrap'); w.hidden = !list.length;
   w.innerHTML = !list.length ? '' : `<div class="card"><div class="apv-h"><h3>Perlu persetujuan</h3><span class="badge b-Void">${list.length}</span></div>
-    ${list.map(q => `<div class="apv"><div><b>${q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')} \u00b7 ${money(q.disc)}</b>
-      <div class="small muted">${esc([q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')].filter(Boolean).join(' \u00b7 '))}<br>${esc([q.by, multiOl() ? olName(q.out) : '', String(q.at).slice(11, 16)].filter(Boolean).join(' \u00b7 '))}</div></div>
+    ${list.map((q, i) => (ol && (!i || list[i - 1].out !== q.out) ? `<h4 class="apv-o">${esc(olName(q.out))}</h4>` : '') + `<div class="apv"><div><b>${q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')} \u00b7 ${money(q.disc)}</b>
+      <div class="small muted">${esc([q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')].filter(Boolean).join(' \u00b7 '))}<br>${esc(q.by + ' \u00b7 ' + String(q.at).slice(11, 16))}</div></div>
       <div class="apv-b"><button class="btn" type="button" data-apv="${esc(q.id)}">Tolak</button><button class="btn primary" type="button" data-apv="${esc(q.id)}" data-yes="1">Setujui</button></div></div>`).join('')}</div>`;
   if (fresh) toast('Ada permintaan persetujuan dari kasir');
 }
