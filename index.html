@@ -996,6 +996,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
       <div class="cl-ph"><h1 class="ltitle" id="clTitle">Mulai kasir</h1>
         <label class="cl-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="clDateTxt">Hari ini</span><input id="clDate" type="date" aria-label="Tanggal tutup kasir"></label></div>
       <div id="clBadge"></div>
+      <div id="clLate"></div>
       <div id="clBody"></div>
       <div class="cl-sec">Riwayat tutup kasir</div>
       <div class="cl-more cl-hist" id="clHistory"></div>
@@ -2120,6 +2121,7 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
+  let byName = null; // a saved customer found only by the typed name: ask whether it is the same person
   let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0;
   const phKey = v => { // same rule as normPhone on the server
     let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
@@ -2137,7 +2139,7 @@ function openPaySheet(o) {
       const c = (r || []).filter(x => (ph ? phKey(x.phone) : String(x.name).toLowerCase()) === key).pop(); // the oldest one, as the server picks
       if (!c || tyKey !== key || S.customerId || !body.isConnected) return;
       const amt0 = getAmt(), due0 = due;
-      S.customerId = c.id;
+      S.customerId = c.id; byName = ph ? null : c;
       await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier);
       if (amt0 !== due0 && method !== 'Hutang') { setAmt(amt0); change(); } // keep the cash amount already typed
     }).catch(() => { tyKey = ''; });
@@ -2192,7 +2194,7 @@ function openPaySheet(o) {
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
-      S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
+      S.customerId = ''; tyKey = ''; byName = null; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
       if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
     }));
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
@@ -2213,7 +2215,7 @@ function openPaySheet(o) {
     });
     const pick = c => {
       $('#pName', body).value = c.name; $('#pPhone', body).value = c.phone;
-      S.customerId = c.id;
+      S.customerId = c.id; byName = null;
       applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null);
       checkDebt({ customerId: c.id, phone: c.phone });
     };
@@ -2235,8 +2237,15 @@ function openPaySheet(o) {
       const was = due, look = findTyped();
       if (look) { btn.disabled = true; await Promise.race([look, new Promise(r => setTimeout(r, 4000))]); btn.disabled = false; }
       if (!body.isConnected) return;
-      if (due !== was) return toast('Pelanggan terdaftar, harga berubah jadi ' + money(due) + '. Periksa lalu bayar.');
+      if (byName) {
+        const same = await askConfirm(byName.name + ' sudah terdaftar', (byName.phone ? 'No. HP ' + byName.phone + '. ' : 'Tanpa no. HP. ') + 'Orang yang sama? Kalau orang lain, pesanan dan hutangnya dicatat terpisah.', 'Orang yang sama', false, 'Orang lain');
+        if (same === null || !body.isConnected) return;
+        byName = null;
+        if (!same) { S.customerId = ''; await applyCtx('', 'Guest', 0); }
+      }
+      if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
+      if (!cust.id && !cust.phone) cust.isNew = true; // the server then never joins people by name alone
     }
     const debt = payM() === 'Hutang', received = getAmt(), need = base();
     if (method === 'Saldo' && !split() && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
@@ -2292,19 +2301,21 @@ function openCustPicker(q0, onPick, fixed) {
   if (String(q0 || '').trim()) setTimeout(() => { try { input.focus(); } catch (x) {} }, 80);
 }
 /* Our own confirm dialog (replaces the browser confirm). Returns a promise: true = OK, false = cancel. */
-function askConfirm(title, text, okLabel, danger) {
+/** noLabel: a second answer (false); closing the dialog is then no answer (null). */
+function askConfirm(title, text, okLabel, danger, noLabel) {
+  const none = noLabel ? null : false;
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
     ov.innerHTML = '<div class="cbox" role="alertdialog"><h3>' + esc(title) + '</h3>' + (text ? '<p>' + esc(text) + '</p>' : '') +
-      '<div class="btnrow"><button class="btn" id="cfNo" type="button">Kembali</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes" type="button">' + esc(okLabel || 'Ya') + '</button></div></div>';
+      '<div class="btnrow"><button class="btn" id="cfNo" type="button">' + esc(noLabel || 'Kembali') + '</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes" type="button">' + esc(okLabel || 'Ya') + '</button></div></div>';
     document.body.appendChild(ov);
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); done(none); } };
     const done = v => { document.removeEventListener('keydown', key, true); ov.remove(); res(v); };
     document.addEventListener('keydown', key, true);
     $('#cfNo', ov).onclick = () => done(false);
     $('#cfYes', ov).onclick = () => done(true);
-    ov.addEventListener('click', e => { if (e.target === ov) done(false); });
+    ov.addEventListener('click', e => { if (e.target === ov) done(none); });
   });
 }
 /* The bonus the server will add to a top-up of v rupiah (bonusFor there). */
@@ -2860,7 +2871,7 @@ function orderSig(o) { return [o.status, o.paid, o.total, (o.items || []).map(i 
 const STEPS = [['Received', 'Diterima'], ['Washing', 'Diproses'], ['Ready', 'Siap'], ['Picked Up', 'Diambil']];
 function renderDetail(o) {
   const editable = o.status !== 'Picked Up' && o.status !== 'Void';
-  const canEdit = editable && isBoss(); // only admin may change item quantities
+  const canEdit = editable; // a cashier asks for approval in Back Office
   const idx = STATUS.indexOf(o.status);
   const body = openSheet(`
     <div class="between"><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3><span class="badge ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
@@ -2873,7 +2884,7 @@ function renderDetail(o) {
       ? `<div class="item-row"><span style="flex:1">${esc(i.name)}<br><small class="muted">${i.free ? 'Gratis' : money(i.price)}${i.promo ? ' \u00b7 ' + esc(i.promo.name) : ''}</small></span>
          <input style="width:90px;margin:0;text-align:center" type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(i.qty)}" data-eq="${k}"${i.free ? ' disabled' : ''}></div>`
       : `<div class="kv"><span>${esc(i.name)} \u00b7 ${qtyId(i.qty)}</span><span>${i.free ? 'Gratis' : money(i.total)}</span></div>`).join('')}
-    ${canEdit ? '<button class="btn block" id="saveItems" hidden>Simpan perubahan berat / jumlah</button>' : ''}
+    ${canEdit ? '<button class="btn block" id="saveItems" hidden>' + (isBoss() ? 'Simpan perubahan berat / jumlah' : 'Minta persetujuan perubahan') + '</button>' : ''}
     <hr>
     <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
     ${o.discount ? `<div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
@@ -2892,7 +2903,16 @@ function renderDetail(o) {
   const si = $('#saveItems', body);
   if (si) si.onclick = async () => {
     si.disabled = true;
-    try { const r = await rpc('updateItems', o.orderNo, $$('[data-eq]', body).map(i => parseFloat(i.value) || 0)); toast('Pesanan diperbarui'); renderDetail(r); }
+    try {
+      const qtys = $$('[data-eq]', body).map(i => parseFloat(i.value) || 0);
+      const tok = isBoss() ? '' : await askApproval('Ubah berat atau jumlah ' + o.orderNo + '.', { kind: 'edit', ref: o.orderNo, qtys });
+      if (!isBoss() && !tok) { si.disabled = false; return; }
+      const r = await rpc('updateItems', o.orderNo, qtys, tok); toast('Pesanan diperbarui'); renderDetail(r);
+      const back = r.payments.filter(p => p.amount < 0 && !o.payments.some(q => q.date === p.date && q.method === p.method && q.amount === p.amount));
+      if (o.paid > r.paid && back.length) { // paid too much: the cashier must know what to give back
+        askConfirm('Kembalikan ' + money(o.paid - r.paid), back.map(p => p.method + ' ' + money(-p.amount)).join(', ') + '. Total baru ' + money(r.total) + '.', 'Mengerti'); $('#cfNo').remove();
+      }
+    }
     catch (e) { fail(e); si.disabled = false; }
   };
   $('#dCust', body).onclick = () => openHistory(o);
@@ -3444,7 +3464,7 @@ let shiftAt = 0;
 async function refreshShift(force) {
   if (!force && Date.now() - shiftAt < 60000) return; // at most once a minute
   shiftAt = Date.now();
-  try { const c = await rpcQ('getClosing', ymd(new Date())); shiftLabels(c); autoOpenShift(c); autoCloseShift(c); } catch (e) { /* label stays as is */ }
+  try { const c = await rpcQ('getClosing', ymd(new Date())); shiftLabels(c); autoOpenShift(c); autoCloseShift(c); lateAsk(c); } catch (e) { /* label stays as is */ }
 }
 $('#clDate').addEventListener('change', loadClosing);
 $('#clDate').addEventListener('click', e => { try { e.target.showPicker(); } catch (_) {} });
@@ -3459,9 +3479,48 @@ function clStatus(cls, icon, title, sub) {
   $('#clBadge').innerHTML = `<div class="cl-st ${cls}">${CL_IC[icon]}<div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
   $('#clDateTxt').textContent = S.cl.date === ymd(new Date()) ? 'Hari ini' : fmtD(S.cl.date);
 }
+/* The last day nobody counted the drawer (never closed, or closed by the clock): asked once when the POS opens, and a card in Tutup kasir until it is done. */
+let lateAsked = '';
+const lateTxt = l => 'Kas ' + fmtD(l.date) + (l.auto ? ' ditutup otomatis dan belum dihitung.' : ' belum ditutup.');
+async function lateAsk(c) {
+  if (!c || !c.late || lateAsked === c.date || !$('#lock').hidden || !$('#overlay').hidden || $('#cfOv') || S.cart.length) return; // never in the middle of a sale
+  lateAsked = c.date;
+  if (await askConfirm('Hitung kas dulu', lateTxt(c.late) + ' Hitung uang cash di laci sekarang.', 'Hitung kas', false, 'Nanti')) lateSheet(c);
+}
+function lateCard(c) {
+  $('#clLate').innerHTML = c.late ? `<div class="cl-diff bad"><span>${esc(lateTxt(c.late))}</span><button class="btn" type="button" id="clLateGo">Hitung kas</button></div>` : '';
+  if (c.late) $('#clLateGo').onclick = () => lateSheet(c);
+}
+function lateSheet(c) {
+  const l = c.late, exp = l.expected + c.cash;
+  const b = openSheet(`<h3>Hitung kas ${esc(fmtD(l.date))}</h3>
+    <div class="small muted" style="margin-bottom:10px">Hitung semua uang cash di laci sekarang.${c.cash ? ' Cash hari ini ' + money(c.cash) + ' dikurangi otomatis.' : ''}</div>
+    <div class="kv"><span>Seharusnya di laci sekarang</span><span>${money(exp)}</span></div>
+    <input id="ltCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Uang di laci" aria-label="Uang cash di laci sekarang">
+    <div class="cl-diff" id="ltBox"><span>Selisih</span><b id="ltDiff">\u2013</b></div>
+    <input id="ltNote" class="cl-note" type="text" maxlength="300" placeholder="Catatan (opsional)" aria-label="Catatan">
+    <div class="btnrow"><button class="btn" id="ltNo" type="button">Batal</button><button class="btn primary" id="ltOk" type="button">Simpan</button></div>`, true);
+  const inp = $('#ltCount', b), go = $('#ltOk', b);
+  inp.addEventListener('input', () => {
+    curInput(inp);
+    const d = curVal(inp.value) - exp, no = inp.value === '';
+    $('#ltDiff', b).textContent = no ? '\u2013' : d === 0 ? 'Pas \u2713' : money(Math.abs(d)) + (d > 0 ? ' lebih' : ' kurang');
+    $('#ltBox', b).className = 'cl-diff' + (no ? '' : d === 0 ? ' ok' : ' bad');
+  });
+  $('#ltNo', b).onclick = closeSheet;
+  go.onclick = async () => {
+    if (inp.value === '') return fieldErr(inp, 'Isi jumlah kas yang dihitung');
+    go.disabled = true;
+    try {
+      await rpc('saveClosing', { date: l.date, late: true, counted: curVal(inp.value), notes: $('#ltNote', b).value.trim(), cashier: S.staff });
+      closeSheet(); toast('Kas ' + fmtD(l.date) + ' tersimpan');
+      if (document.body.dataset.tab === 'close') loadClosing(); else refreshShift(true);
+    } catch (e) { fail(e); go.disabled = false; }
+  };
+}
 function renderStart() {
   const c = S.cl;
-  shiftLabels(c);
+  shiftLabels(c); lateCard(c);
   if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), 'Membuka lagi akan tercatat di Log aktivitas');
   else clStatus('', 'clock', 'Kasir belum dimulai', 'Hitung modal di laci, lalu mulai');
   const Q = [100000, 200000, 300000, 500000];
@@ -3497,6 +3556,7 @@ function renderClosing() {
   const c = S.cl;
   const shut = clShut(c), auto = c.closedBy === 'Otomatis';
   if (c.date === ymd(new Date()) && !c.started && !shut) return renderStart(); // today, shift not open: Mulai Kasir
+  lateCard(c);
   const roPast = shut || (c.date !== ymd(new Date()) && !isMgrUp());
   shiftLabels(c);
   const today = c.date === ymd(new Date()), editOpen = !c.started && !roPast;

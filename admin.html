@@ -2058,6 +2058,13 @@ async function checkAlerts() {
 }
 /* Cashier requests waiting for an answer. Asked every 8 s while the page is visible; drawn again only when the list changes, so the buttons stay still. */
 const APV = { list: [], busy: false };
+/* Title and details of one request. */
+function apvTxt(q) {
+  if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
+  if (q.kind === 'topup') return ['Batalkan top-up \u00b7 ' + money(q.disc), [q.name, q.method]];
+  if (q.kind === 'edit') return ['Ubah berat atau jumlah' + (q.disc ? ' \u00b7 uang kembali ' + money(q.disc) : ''), [q.order, q.name, q.text.replace(/->/g, '\u2192').replace(/removed/g, 'dihapus'), 'total ' + money(q.was) + ' jadi ' + money(q.sub)]];
+  return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ' \u00b7 ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
+}
 function paintApv(list) {
   const fresh = list.some(q => !APV.list.some(o => o.id === q.id));
   if (!fresh && list.length === APV.list.length) return;
@@ -2066,8 +2073,8 @@ function paintApv(list) {
   list = list.slice().sort((a, b) => (ol ? pos(a) - pos(b) : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)); // by outlet, then oldest first; one outlet: oldest first
   const w = $('#apvWrap'); w.hidden = !list.length;
   w.innerHTML = !list.length ? '' : `<div class="card"><div class="apv-h"><h3>Perlu persetujuan</h3><span class="badge b-Void">${list.length}</span></div>
-    ${list.map((q, i) => (ol && (!i || list[i - 1].out !== q.out) ? `<h4 class="apv-o">${esc(olName(q.out))}</h4>` : '') + `<div class="apv"><div><b>${q.kind === 'reopen' ? 'Buka lagi kasir hari ini' : (q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')) + ' \u00b7 ' + money(q.disc)}</b>
-      <div class="small muted">${esc((q.kind === 'reopen' ? ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')] : [q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')]).filter(Boolean).join(' \u00b7 '))}<br>${esc(q.by + ' \u00b7 ' + String(q.at).slice(11, 16))}</div></div>
+    ${list.map((q, i) => (ol && (!i || list[i - 1].out !== q.out) ? `<h4 class="apv-o">${esc(olName(q.out))}</h4>` : '') + `<div class="apv"><div><b>${esc(apvTxt(q)[0])}</b>
+      <div class="small muted">${esc(apvTxt(q)[1].filter(Boolean).join(' \u00b7 '))}<br>${esc(q.by + ' \u00b7 ' + String(q.at).slice(11, 16))}</div></div>
       <div class="apv-b"><button class="btn" type="button" data-apv="${esc(q.id)}">Tolak</button><button class="btn primary" type="button" data-apv="${esc(q.id)}" data-yes="1">Setujui</button></div></div>`).join('')}</div>`;
   if (fresh) toast('Ada permintaan persetujuan dari kasir');
 }
@@ -2564,6 +2571,7 @@ async function vOverview() {
         <div class="cl-row"><span>Omset</span><b>${money(c.received)}</b></div>
         <div class="cl-row"><span>Selisih kas</span><b class="${c.closedBy === 'Otomatis' ? 'muted' : c.difference === 0 ? 'ok' : 'bad'}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div>
         <button class="btn" type="button" id="ovClGo">Semua tutup kasir</button>` : '<div class="empty">Belum ada tutup kasir</div>');
+      const warn = closeWarn(all.open || [], all.counted, c); if (warn) box.querySelector('h2').insertAdjacentHTML('afterend', '<div class="small neg" style="margin-bottom:8px">' + warn + '</div>');
       const go = $('#ovClGo'); if (go) go.onclick = () => show('closings');
     }).catch(() => { const box = $('#ovClose'); if (box) box.hidden = true; });
     A.peak.seq++;
@@ -3425,10 +3433,19 @@ function exportCsv() {
 
 /* ======================= CLOSINGS ======================= */
 A.clPage = 0;
+/* What Tutup kasir is missing: days never closed, and since when nobody counted the cash. */
+function closeWarn(open, counted, last, long) {
+  const days = open.map(o => esc(fmtD(o.date)) + (multiOl() ? ' (' + esc(olName(o.outlet)) + ')' : '')), t = [];
+  if (days.length) t.push('<b>' + days.length + ' hari belum ditutup' + (long ? ':</b> ' + days.slice(0, 10).join(' \u00b7 ') + (days.length > 10 ? ' \u2026' : '') + '. Admin atau manager menutupnya di aplikasi kasir: Tutup kasir, lalu pilih tanggalnya.' : '</b>'));
+  if (last && last.closedBy === 'Otomatis') t.push('<b>Kas belum dihitung' + (counted ? ' sejak ' + esc(fmtD(counted)) : '') + '</b>' + (long ? '. Kasir bisa menghitung hari terakhir di Tutup kasir.' : ''));
+  return t.join('<br>');
+}
 async function vClosings() {
   $('#view').innerHTML = head('Tutup kasir', 'Rekap kas akhir hari: seharusnya vs dihitung, dan selisihnya.') + '<div class="card flush" id="clCard">' + SK.rows(8) + '</div>';
   try {
-    const rows = await rpc('closings'); if (A.tab !== 'closings') return;
+    const { rows, open, counted } = await rpc('closings', true); if (A.tab !== 'closings') return;
+    const warn = closeWarn(open, counted, rows[0], true);
+    if (warn) $('#clCard').insertAdjacentHTML('beforebegin', '<div class="alrt" style="margin-bottom:12px"><span>' + warn + '</span></div>');
     const lim = alertsOn() ? (Number(A.settings.CashAlertAmt) || 0) : 0;
     if (!rows.length) {
       $('#clCard').innerHTML = '<div class="empty">Belum ada tutup kasir. Pegawai menutup hari dari POS.</div>';
