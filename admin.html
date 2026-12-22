@@ -776,7 +776,8 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 #pickOv .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 #pickOv .x{border:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:20px;line-height:1;width:34px;height:34px;border-radius:var(--r-sm);cursor:pointer;display:grid;place-items:center}
-#pickOv #pkQ{width:100%;margin:var(--s-3) 0 var(--s-2)}
+#pickOv .sbox{flex:none;width:100%;height:42px;margin:var(--s-3) 0 var(--s-2)} /* flex:none: a long list must not squash it */
+#pickOv .sbox input:placeholder-shown~.sbox-clr{display:none}
 #pickOv .pklist{flex:1;min-height:0;overflow-y:auto}
 .pkrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:100%;text-align:left;border:0;background:none;font:inherit;color:var(--ink);padding:var(--s-2);border-bottom:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer}
 .pkrow:hover{background:var(--fill)}
@@ -2180,8 +2181,9 @@ function initSearchBoxes(root) {
     inp.style.minWidth = ''; inp.style.width = '';
     const mTop = inp.style.marginTop || '', mBot = inp.style.marginBottom || '';
     inp.style.marginTop = ''; inp.style.marginBottom = '';
-    const w = document.createElement('div');
-    w.className = 'sbox' + (inp.value && inp.value.trim() ? ' open' : '');
+    const w = document.createElement('div'), keep = !!inp.closest('#pickOv'); // the customer picker keeps its search bar open
+    const shut = () => { if (!keep) w.classList.remove('open'); };
+    w.className = 'sbox' + (keep || inp.value && inp.value.trim() ? ' open' : '');
     if (mTop) w.style.marginTop = mTop;
     if (mBot) w.style.marginBottom = mBot;
     const btn = document.createElement('button');
@@ -2196,7 +2198,7 @@ function initSearchBoxes(root) {
     inp.parentNode.insertBefore(w, inp);
     w.appendChild(btn); w.appendChild(inp); w.appendChild(clr);
     const open = () => { w.classList.add('open'); setTimeout(() => { try { inp.focus(); } catch (x) {} }, 10); };
-    const sync = () => { if (document.activeElement !== inp && !inp.value.trim()) w.classList.remove('open'); };
+    const sync = () => { if (document.activeElement !== inp && !inp.value.trim()) shut(); };
     btn.addEventListener('click', e => { e.stopPropagation(); if (!w.classList.contains('open')) open(); else inp.focus(); });
     clr.addEventListener('mousedown', e => e.preventDefault());
     clr.addEventListener('click', e => {
@@ -2204,14 +2206,14 @@ function initSearchBoxes(root) {
       const had = inp.value !== '';
       inp.value = '';
       if (had) inp.dispatchEvent(new Event('input', { bubbles: true }));
-      inp.blur(); w.classList.remove('open');
+      inp.blur(); shut();
     });
     inp.addEventListener('focus', () => w.classList.add('open'));
     inp.addEventListener('blur', () => setTimeout(sync, 120));
     inp.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         if (inp.value) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
-        inp.blur(); w.classList.remove('open');
+        inp.blur(); shut();
       }
     });
   });
