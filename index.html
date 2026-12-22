@@ -2494,9 +2494,9 @@ function footerWith(s, day) {
   for (let i = L.length - 1; i >= 0; i--) if (/^\s*\{ucapan\}\s*$/i.test(L[i])) L.splice(i, L[i + 1] !== undefined && !L[i + 1].trim() && (!i || !L[i - 1].trim()) ? 2 : 1);
   return L.join('\n').replace(tag, '').trimEnd();
 }
-/* From October: holidays whose date moves every year and that have no date yet for next year. */
+/* After 25 December: holidays whose date moves every year and that have no date yet for next year. */
 function grMissing(list, day) {
-  const y = +day.slice(0, 4) + (day.slice(5, 7) >= '10' ? 1 : 0);
+  const y = +day.slice(0, 4) + (day.slice(5) > '12-25' ? 1 : 0);
   return list.filter(g => g.on && !g.yearly && !/^c\d/.test(g.id) && +g.start.slice(0, 4) < y && grAdd(g.end || g.start, g.after) < day);
 }
 /* greeting:end */

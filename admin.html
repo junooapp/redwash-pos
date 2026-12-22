@@ -282,6 +282,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .gr-it summary::-webkit-details-marker{display:none}
 .gr-it summary b{font-size:14.5px}.gr-it summary small{flex:1 1 100%;order:1;color:var(--muted);font-size:12.5px}
 .gr-ed{padding:var(--s-1) 0 var(--s-2);margin-right:calc(-44px - var(--s-3))} /* under the switch too */
+.gr-auto{margin-bottom:var(--s-3)}.gr-auto[hidden]{display:none}
 .gr-own{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-2)}
 #grList{margin-bottom:var(--s-3);border-bottom:1px solid var(--line)}
 .pay-row{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) 44px 36px;gap:var(--s-3);align-items:center;padding:var(--s-2) 0;border-top:1px solid var(--line);background:var(--card)}
@@ -3689,9 +3690,9 @@ function footerWith(s, day) {
   for (let i = L.length - 1; i >= 0; i--) if (/^\s*\{ucapan\}\s*$/i.test(L[i])) L.splice(i, L[i + 1] !== undefined && !L[i + 1].trim() && (!i || !L[i - 1].trim()) ? 2 : 1);
   return L.join('\n').replace(tag, '').trimEnd();
 }
-/* From October: holidays whose date moves every year and that have no date yet for next year. */
+/* After 25 December: holidays whose date moves every year and that have no date yet for next year. */
 function grMissing(list, day) {
-  const y = +day.slice(0, 4) + (day.slice(5, 7) >= '10' ? 1 : 0);
+  const y = +day.slice(0, 4) + (day.slice(5) > '12-25' ? 1 : 0);
   return list.filter(g => g.on && !g.yearly && !/^c\d/.test(g.id) && +g.start.slice(0, 4) < y && grAdd(g.end || g.start, g.after) < day);
 }
 /* greeting:end */
@@ -4524,28 +4525,37 @@ function grInsert(t) {
   t.value = a + pre + tag + post + b;
   t.focus(); t.selectionStart = t.selectionEnd = (a + pre + tag).length;
 }
+/* The last nightly holiday check (worker/src/holidays.js): at = when, dates = first and last day per holiday in Google's calendar. */
+const grAuto = () => { try { const a = JSON.parse(A.settings.GreetAuto || '{}'); return { at: a.at || '', dates: a.dates || {} }; } catch (e) { return { at: '', dates: {} }; } };
+/* A coming date that is over 7 days away from Google's: the nightly check leaves it for a person to decide. */
+const grOdd = (g, day) => { const d = grAuto().dates[g.id]; return !!d && g.on && !g.yearly && !g.manual && grAdd(g.end || g.start, g.after) >= day && Math.abs(grGap(g.start, d[0])) > 7; };
 function editGreets(done) {
-  const G = grList(A.settings), now = ymd(new Date()), noDate = new Set(grMissing(G, now).map(g => g.id));
+  const G = grList(A.settings), now = ymd(new Date()), GA = grAuto(), own = g => /^c\d/.test(g.id);
   const dm = d => +d.slice(8, 10) + ' ' + MON3[+d.slice(5, 7) - 1];
   const when = g => { if (!g.start) return 'Belum ada tanggal'; const a = grAdd(g.start, -g.before), b = grAdd(g.end || g.start, g.after); return 'Tampil ' + (a === b ? dm(a) : dm(a) + ' – ' + dm(b)) + (g.yearly ? ', tiap tahun' : ' ' + b.slice(0, 4)); };
   const m = openModal(`<h3>Atur ucapan hari raya</h3>
-    <p class="hint" style="margin:0 0 var(--s-3)">Ketuk nama untuk mengubah tanggal dan teks. Hari raya tanpa tanda "tiap tahun" perlu tanggal baru setiap tahun, sesuai SKB 3 Menteri.</p>
+    <p class="hint" style="margin:0 0 var(--s-3)">Ketuk nama untuk mengubah tanggal dan teks. Tanggal bertanda Otomatis dicek tiap malam dari kalender hari libur Google. ${GA.at ? 'Terakhir dicek ' + esc(fmtDT(GA.at)) + '.' : 'Belum pernah dicek.'}</p>
     <div id="grList"></div>
     <button class="btn sm" id="grAdd" type="button">+ Tambah ucapan</button>
     <div class="acts"><button class="btn" id="grNo" type="button">Batal</button><button class="btn primary" id="grOk" type="button">Simpan ucapan</button></div>`);
-  const row = (g, i) => { const own = /^c\d/.test(g.id); return `<div class="gr-it" data-i="${i}">
-      <details><summary><b>${esc(g.name || 'Ucapan baru')}</b><small>${esc(when(g))}</small>${noDate.has(g.id) ? '<span class="badge b-Partial">Isi tanggal baru</span>' : ''}</summary>
+  const badges = g => grMissing([g], now).length ? '<span class="badge b-Partial">Isi tanggal baru</span>' : grOdd(g, now) ? '<span class="badge b-Partial">Cek tanggal</span>'
+    : own(g) || g.yearly ? '' : g.manual ? '<span class="badge b-Received">Manual</span>' : '<span class="badge b-Live">Otomatis</span>';
+  const canAuto = g => !own(g) && !g.yearly && (g.manual || grOdd(g, now));
+  const autoTxt = g => 'Pakai tanggal otomatis' + (GA.dates[g.id] ? ' (' + dm(GA.dates[g.id][0]) + ' ' + GA.dates[g.id][0].slice(0, 4) + ')' : '');
+  const row = (g, i) => `<div class="gr-it" data-i="${i}">
+      <details><summary><b>${esc(g.name || 'Ucapan baru')}</b><small>${esc(when(g))}</small><span class="gr-bd">${badges(g)}</span></summary>
         <div class="gr-ed">
-          ${own ? `<label class="field"><span>Nama</span><input data-k="name" maxlength="40" value="${esc(g.name)}" placeholder="mis. Ulang tahun toko"></label>` : ''}
+          ${own(g) ? `<label class="field"><span>Nama</span><input data-k="name" maxlength="40" value="${esc(g.name)}" placeholder="mis. Ulang tahun toko"></label>` : ''}
           <div class="two"><label class="field"><span>Hari raya mulai</span><input data-k="start" type="date" value="${esc(g.start)}"></label>
           <label class="field"><span>Sampai</span><input data-k="end" type="date" value="${esc(g.end)}"></label>
           <label class="field"><span>Tampil sebelumnya (hari)</span><input data-k="before" inputmode="numeric" maxlength="2" value="${esc(g.before)}"></label>
           <label class="field"><span>Tampil sesudahnya (hari)</span><input data-k="after" inputmode="numeric" maxlength="2" value="${esc(g.after)}"></label></div>
+          <button class="btn sm gr-auto" data-auto type="button"${canAuto(g) ? '' : ' hidden'}>${esc(autoTxt(g))}</button>
           <label class="field"><span>Teks ucapan</span><textarea data-k="text" rows="2" maxlength="200">${esc(g.text)}</textarea></label>
           <div class="hint">{tahun} diisi otomatis dengan tahun hari raya itu. Jangan pakai emoji: printer struk tidak bisa mencetaknya.</div>
-          ${own ? `<div class="gr-own"><label class="chk"><input data-k="yearly" type="checkbox"${g.yearly ? ' checked' : ''}>Tiap tahun</label><button class="btn sm danger" data-rm type="button">Hapus</button></div>` : ''}
+          ${own(g) ? `<div class="gr-own"><label class="chk"><input data-k="yearly" type="checkbox"${g.yearly ? ' checked' : ''}>Tiap tahun</label><button class="btn sm danger" data-rm type="button">Hapus</button></div>` : ''}
         </div></details>
-      <label class="sw"><input data-k="on" type="checkbox"${g.on ? ' checked' : ''} aria-label="Aktifkan ${esc(g.name || 'ucapan baru')}"><span></span></label></div>`; };
+      <label class="sw"><input data-k="on" type="checkbox"${g.on ? ' checked' : ''} aria-label="Aktifkan ${esc(g.name || 'ucapan baru')}"><span></span></label></div>`;
   const box = $('#grList', m);
   const paint = open => { box.innerHTML = G.map(row).join(''); if (open != null) { const d = $('[data-i="' + open + '"] details', box); d.open = true; d.scrollIntoView({ block: 'nearest' }); const f = $('input', d); if (f) f.focus(); } };
   box.oninput = e => {
@@ -4557,10 +4567,17 @@ function editGreets(done) {
     if (k === 'start' && g.start) { // the last day moves along with the first
       g.end = was && g.end ? grAdd(g.start, Math.max(0, grGap(was, g.end))) : g.start; $('[data-k="end"]', r).value = g.end;
     }
+    if ((k === 'start' || k === 'end') && !own(g) && !g.yearly) g.manual = true; // the nightly check leaves this date alone
     $('summary b', r).textContent = g.name || 'Ucapan baru'; $('summary small', r).textContent = when(g);
-    const bd = $('summary .badge', r); if (bd) bd.hidden = !grMissing([g], now).length;
+    $('.gr-bd', r).innerHTML = badges(g); $('.gr-auto', r).hidden = !canAuto(g);
   };
-  box.onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { G.splice(+b.closest('[data-i]').dataset.i, 1); paint(); } };
+  box.onclick = e => {
+    const b = e.target.closest('[data-rm],[data-auto]'); if (!b) return;
+    const i = +b.closest('[data-i]').dataset.i, g = G[i];
+    if (b.matches('[data-rm]')) { G.splice(i, 1); return paint(); }
+    delete g.manual; if (GA.dates[g.id]) [g.start, g.end] = GA.dates[g.id]; // without a check yet, tonight's sets it
+    paint(i);
+  };
   $('#grAdd', m).onclick = () => { if (G.length >= 30) return toast('Maksimal 30 ucapan', true); G.push({ id: 'c' + Date.now(), name: '', on: true, yearly: true, start: now, end: now, before: 0, after: 0, text: '' }); paint(G.length - 1); };
   $('#grNo', m).onclick = closeModal;
   $('#grOk', m).onclick = async ev => {
@@ -4803,11 +4820,12 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     if (!$('#sGrOn')) return;
     const st = grS(), now = ymd(new Date()); let day = now, n = 0;
     while (n < 366 && !greetFor(st, day)) day = addDays(++n);
-    const has = n < 366, miss = grMissing(grList(st), now), w = $('#sGrWarn');
+    const has = n < 366, miss = grMissing(grList(st), now), odd = grList(st).filter(g => grOdd(g, now)), w = $('#sGrWarn');
     $('#sGrDay').textContent = !has ? 'Belum ada ucapan yang akan tampil.' : (n ? 'Hari ini tidak ada ucapan. Berikutnya mulai ' + fmtD(day) + ':' : 'Di struk hari ini:');
     $('#sGrPrev').textContent = footerWith(st, has ? day : now);
-    w.hidden = !miss.length;
-    if (miss.length) w.textContent = 'Tanggal ' + (+now.slice(0, 4) + (now.slice(5, 7) >= '10' ? 1 : 0)) + ' belum diisi: ' + miss.map(g => g.name).join(', ') + '. Tekan Atur ucapan.';
+    w.hidden = !miss.length && !odd.length;
+    w.textContent = (!miss.length ? '' : 'Tanggal ' + (+now.slice(0, 4) + (now.slice(5) > '12-25' ? 1 : 0)) + ' belum diisi: ' + miss.map(g => g.name).join(', ') + '. ') +
+      (!odd.length ? '' : 'Tanggal di kalender Google jauh berbeda: ' + odd.map(g => g.name + ' ' + fmtD(grAuto().dates[g.id][0])).join(', ') + '. ') + 'Tekan Atur ucapan.';
   };
   const grSw = bindSw('#sGrOn', '#sGrTxt', null, 'Aktif. Muncul otomatis sesuai tanggal.', 'Mati. Ucapan tidak dicetak.');
   $('#sGrOn').onchange = () => {
