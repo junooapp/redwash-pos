@@ -389,7 +389,7 @@ input,select,textarea{
   font:inherit;font-size:14px;background:var(--fill);color:var(--ink);
   -webkit-appearance:none;appearance:none;min-width:0;
 }
-.toolbar input,.toolbar select{background:var(--card);color:var(--ink);height:36px;padding:0 var(--s-3)}
+.toolbar input,.toolbar select{background-color:var(--card);color:var(--ink);height:36px;padding:0 var(--s-3)}
 .toolbar input[type=date]{min-width:124px}
 .dpill{
   position:relative;display:inline-flex;align-items:center;gap:var(--s-2);height:36px;
@@ -692,11 +692,10 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 
 /* Pengaturan: one top-up package per row */
 .bn-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:var(--s-2);align-items:end;margin-bottom:var(--s-2)}
-#sBnP .bn-row .field{margin:0}
 #view #sDpBox [data-bn] .hint{margin-top:var(--s-2)}
 .bn-real{display:grid;gap:var(--s-1);min-width:76px;padding-bottom:var(--s-2)}
 .bn-real small{font-size:12px;color:var(--muted)}
-@media (max-width:560px){.bn-row{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:var(--s-3);border-bottom:1px solid var(--line)}.bn-row .btn{justify-self:end}}
+@media (max-width:1100px){.bn-row{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:var(--s-3);border-bottom:1px solid var(--line)}.bn-row .btn{justify-self:end}}
 /* Top-up report: per method and per cashier side by side */
 .tu-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);margin-bottom:var(--s-3)}
 .tu-two .card{margin:0}
@@ -899,7 +898,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   .heat span{font-size:10px}
   .heat b{font-size:10px}
   .heat i{border-radius:2px}
-  #clCard.card.flush{background:none;border:0;overflow:visible}
+  #clCard.card.flush:not(:has(>.empty)){background:none;border:0;overflow:visible}
   .cl-desk{display:none}
   .cl-mob{display:block}
   .cl-card{padding:var(--s-3);margin-bottom:var(--s-2);border-radius:var(--r-md)}
@@ -1167,7 +1166,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>div>.btn,
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.tr-grid,.pay-add){margin-bottom:var(--s-3)}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) textarea{vertical-align:top;display:block}
-#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.two,.tr-grid) .field{margin-bottom:0}
+#view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) :is(.two,.tr-grid,.bn-row) .field{margin-bottom:0}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box) .two{margin-bottom:var(--s-3)}
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>:last-child,
 #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card:not(.ol-box)>div>:last-child{margin-bottom:0}
@@ -1664,7 +1663,7 @@ body.ops-on #view{max-width:none;padding:0}
       <button type="button" class="sbg" aria-expanded="true">Pelanggan<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="sglist">
         <button data-v="customers" class="sbit has-sub" aria-expanded="false" title="Pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Pelanggan</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <div class="sbsub" data-for="customers" hidden><button type="button" data-sub="customers" data-k="all"><span class="lbl">Semua</span></button><button type="button" data-sub="customers" data-k="quiet"><span class="lbl">Member sepi</span></button><button type="button" data-sub="customers" data-k="insights"><span class="lbl">Insight</span></button></div>
+        <div class="sbsub" data-for="customers" hidden><button type="button" data-sub="customers" data-k="all"><span class="lbl">Semua</span></button><button type="button" data-sub="customers" data-k="quiet"><span class="lbl">Jarang datang</span></button><button type="button" data-sub="customers" data-k="insights"><span class="lbl">Wawasan</span></button></div>
         <button data-v="debts" class="sbit" title="Hutang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"/></svg><span class="lbl">Hutang</span></button>
         <button data-v="topups" class="sbit" title="Top-up saldo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Top-up saldo</span></button>
       </div>
@@ -2409,7 +2408,7 @@ function omsetChart(daily) {
   const lbl = (x, k) => { const dt = parseD(x.date), dd = dt.getDate(); return n <= 10 || k === 0 || k === n - 1 || (dd % 5 === 0 && k > 1 && k < n - 2) ? (k === 0 || dd === 1 ? dd + ' ' + MON3[dt.getMonth()] : String(dd)) : ''; };
   return `<div class="oc-hd"><h2>Omset Harian</h2><div class="oc-sum"><b>${esc(money(total))}</b><span><i class="oc-key" aria-hidden="true"></i>rata-rata ${esc(money(avg))} / hari</span></div></div>
     <div class="oc" style="--n:${n}">
-      <div class="oc-y" aria-hidden="true">${[0, 1, 2, 3, 4].map(t => `<span style="bottom:${t * 25}%">${t ? shortRp(top * t / 4) : '0'}</span>`).join('')}</div>
+      <div class="oc-y" aria-hidden="true">${[0, 1, 2, 3, 4].map(t => `<span style="bottom:${t * 25}%">${t ? (total ? shortRp(top * t / 4) : '') : '0'}</span>`).join('')}</div>
       <div class="oc-plot" role="img" aria-label="Omset harian, ${esc(fmtDS(daily[0].date))} sampai ${esc(fmtDS(daily[n - 1].date))}: total ${esc(money(total))}, rata-rata ${esc(money(avg))} per hari, hari terbaik ${esc(fmtDS(daily[pk].date))} dengan ${esc(money(vals[pk]))}">
         <div class="oc-avg" style="bottom:${(avg / top * 100).toFixed(2)}%"></div>
         <svg class="oc-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ocFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset="1" class="s1"/></linearGradient></defs>${ocPaths(vals.map((v, k) => [(k + 0.5) / n * 100, 100 - v / top * 100]))}</svg>
@@ -2811,7 +2810,7 @@ function promoSvcTxt(p) {
 }
 function offerTxt(p) { const t = offerBase(p); const m = p.maxOff && p.type !== 'free' ? t + ' (max ' + money(p.maxOff) + ')' : t; return p.stackTier ? m + ' + Tier' : m; }
 function offerBase(p) {
-  if (p.type === 'percent') return p.value + '% off';
+  if (p.type === 'percent') return 'Diskon ' + p.value + '%';
   if (p.type === 'amount') return 'Potong ' + money(p.value) + ' per unit';
   if (p.type === 'free') return 'Gratis ' + qtyTxt(p.value) + ' x ' + svcName(p.freeId);
   return 'Harga khusus ' + money(p.value) + ' per unit';
@@ -3457,8 +3456,8 @@ async function vCustomers() {
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   if (C.sel) return vCustomer(C.sel);
   $('#view').innerHTML = head('Pelanggan', 'Daftar pelanggan, status Member, saldo, poin, dan wawasan.',
-    (A.role === 'supervisor' ? '' : '<button class="btn" id="cDup">Cari duplikat</button>') + (isMgr() ? '' : ' <button class="btn" id="cImp">Import</button> <button class="btn" id="cExp">Export</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
-    <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">Semua pelanggan</button><button data-m="quiet">Member yang jarang datang</button><button data-m="insights">Wawasan</button></div></div>
+    (A.role === 'supervisor' ? '' : '<button class="btn" id="cDup">Cari duplikat</button>') + (isMgr() ? '' : ' <button class="btn" id="cImp">Impor</button> <button class="btn" id="cExp">Ekspor</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
+    <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">Semua pelanggan</button><button data-m="quiet">Jarang datang</button><button data-m="insights">Wawasan</button></div></div>
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Cari nama atau HP" value="${esc(C.q)}" style="min-width:230px">
       <select id="cCat"><option value="">Semua kategori</option><option${C.cat === 'Member' ? ' selected' : ''}>Member</option><option${C.cat === 'Guest' ? ' selected' : ''}>Guest</option></select>
@@ -3572,7 +3571,7 @@ async function vCustomer(id) {
     '<button class="btn" id="cEdit">Ubah</button> <button class="btn" id="cMerge">Gabung duplikat</button> <button class="btn" id="cBack">Kembali ke pelanggan</button>') + `
     <div class="card"><div class="swrow" style="margin:0"><div><b>Kategori</b><small id="cCatTxt">${c.category === 'Member' ? 'Member' + (tierOfA(c.tierNow, c.tier) ? ' · ' + tierOfA(c.tierNow, c.tier).name + (c.tier && tierOfA(c.tierNow, c.tier).name.toLowerCase() === String(c.tier).toLowerCase() ? ' (diatur admin, diskon ' : ' (diskon ') + tierOfA(c.tierNow, c.tier).pct + '%)' : '') : 'Guest'}</small></div><label class="sw"><input id="cSw" type="checkbox"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></div>
       ${c.category === 'Member' && /^(true|1|on|yes)$/i.test(String(A.settings.TierOn || '')) && tiersOfA().length ? `<div class="field" style="margin:12px 0 0"><span>Tier member</span><select id="cTier"><option value="">Otomatis (dari belanja)</option>${tiersOfA().map(t => `<option value="${esc(t.name)}"${String(c.tier || '').toLowerCase() === t.name.toLowerCase() ? ' selected' : ''}>${esc(t.name)} (diskon ${t.pct}%)</option>`).join('')}</select><div class="hint">Otomatis mengikuti aturan belanja tahunan (lihat Pengaturan). Memilih tier mengaturnya manual, apa pun belanjanya.</div></div>` : ''}
-      ${c.category === 'Member' && tierOfA(c.tierNow, c.tier) && tierOfA(c.tierNow, c.tier).benefit ? '<div class="small" style="margin-top:8px">Keuntungan: ' + esc(tierOfA(c.tierNow, c.tier).benefit) + '</div>' : ''}${c.category === 'Member' && c.tierNow && c.tierNow.until ? '<div class="small muted" style="margin-top:8px">Tier aktif sampai 31 Des ' + c.tierNow.until + ' · belanja tahun ini ' + money(c.yearSpent || 0) + '</div>' : ''}<div class="hint" style="margin-top:8px">Mati = Guest, aktif = Member. Promo Member hanya untuk Member. Guest dan pembeli tanpa nama mendapat promo Semua dan Guest.</div>
+      ${c.category === 'Member' && tierOfA(c.tierNow, c.tier) && tierOfA(c.tierNow, c.tier).benefit ? '<div class="small" style="margin-top:8px">Keuntungan: ' + esc(tierOfA(c.tierNow, c.tier).benefit) + '</div>' : ''}${c.category === 'Member' && c.tierNow && c.tierNow.until ? '<div class="small muted" style="margin-top:8px">Tier aktif sampai 31 Des ' + c.tierNow.until + ' · belanja tahun ini ' + money(c.yearSpent || 0) + '</div>' : ''}<div class="hint" style="margin-top:8px">Off = Guest, aktif = Member. Promo Member hanya untuk Member. Guest dan pembeli tanpa nama mendapat promo Semua dan Guest.</div>
       ${c.address ? `<div class="small" style="margin-top:10px">Alamat: ${esc(c.address)}</div>` : ''}${c.birthday ? `<div class="small" style="margin-top:6px">Ulang tahun: ${esc(bdTxt(c.birthday))}</div>` : ''}</div>
     <div class="card"><h3>Catatan</h3>
       <textarea id="cNoteBox" rows="3" maxlength="500" placeholder="Tambah catatan tentang pelanggan ini" style="width:100%">${esc(c.note)}</textarea>
@@ -5594,9 +5593,9 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .crange[hidden]{display:none}
 .crange .inp{min-height:40px}
 .list{display:grid;padding:4px 8px 8px;min-width:0}
-.gh{display:flex;gap:8px;align-items:baseline;min-width:0;padding:12px 6px 4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute);white-space:nowrap}
+.gh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;padding:12px 6px 4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute);white-space:nowrap}
 .gh>span:first-child{flex:none;color:var(--pine)}
-.gh>span:last-child{display:flex;gap:8px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.gh>span:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 .gh>span:last-child::-webkit-scrollbar{display:none}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 8px;border-radius:var(--r-in);cursor:pointer;position:relative;transition:background .15s,transform .14s var(--ease)}
 .item+.item::after{content:"";position:absolute;top:0;left:8px;right:8px;height:1px;background:var(--line)}

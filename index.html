@@ -521,7 +521,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .om{flex:1;min-width:0}
 .order .nmrow{display:flex;align-items:center;gap:var(--s-1);flex-wrap:nowrap;min-width:0}
 .order .nmrow>*{flex:0 0 auto}
-.order .cn{flex:0 1 auto;min-width:0;font:600 15px/1.3 var(--font-display);white-space:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.order .cn{flex:0 1 auto;min-width:0;font:600 15px/1.3 var(--font-display);white-space:nowrap;text-overflow:ellipsis;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .order .cn::-webkit-scrollbar{display:none}
 .order .meta{margin-top:var(--s-h);font-size:12.5px;line-height:1.4;color:var(--muted)}
 .order .meta span{display:block}
@@ -671,9 +671,10 @@ a.srow,button.srow{cursor:pointer}
 #sheet h3{margin:0 0 var(--s-1);font:800 19px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 .big{font:800 32px/1.1 var(--font-display);letter-spacing:-0.03em;margin:var(--s-1) 0 var(--s-3);color:var(--acc)}
 .pcard{background:none;color:var(--ink);border:0;border-radius:0;padding:0;margin:var(--s-3) 0}
-.pcard input{background:var(--card);color:var(--ink);border-color:var(--line-strong);min-height:46px;margin-bottom:var(--s-2)}
+.pcard input,.co-more input{background:var(--card);color:var(--ink);border-color:var(--line-strong);min-height:46px;margin-bottom:var(--s-2)}
 .pcard .nm{display:flex;gap:var(--s-2);margin-bottom:var(--s-2);align-items:center}
 .pcard .nm input{margin:0;flex:1;min-width:0}
+.pcard .nm .btn{min-height:46px}
 .pcard .btn.icon{background:var(--card);color:var(--ink)}
 .pcard .chip{background:var(--card);color:var(--ink);border-color:var(--line-strong)}.pcard .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .pcard .chip.debt{background:var(--bad-soft);border-color:var(--bad-rule);color:var(--bad)}
@@ -745,7 +746,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 }
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 #pickOv .sbox{flex:none;width:100%;height:42px;margin:var(--s-3) 0 var(--s-2)} /* flex:none: a long list must not squash it */
-#pickOv .sbox input:placeholder-shown~.sbox-clr{display:none}
+:is(#pickOv,#sheet) .sbox input:placeholder-shown~.sbox-clr{display:none}
 #pickOv .pklist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .pkrow{
   display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:100%;text-align:left;
@@ -1197,7 +1198,7 @@ function initSearchBoxes(root) {
     inp.style.minWidth = ''; inp.style.width = '';
     const mTop = inp.style.marginTop || '', mBot = inp.style.marginBottom || '';
     inp.style.marginTop = ''; inp.style.marginBottom = '';
-    const w = document.createElement('div'), keep = !!inp.closest('#pickOv'); // the customer picker keeps its search bar open
+    const w = document.createElement('div'), keep = !!inp.closest('#pickOv,#sheet'); // the customer picker and the Hutang list keep their search bar open
     const shut = () => { if (!keep) w.classList.remove('open'); };
     w.className = 'sbox' + (keep || inp.value && inp.value.trim() ? ' open' : '');
     if (mTop) w.style.marginTop = mTop;
@@ -1731,7 +1732,7 @@ function promoPills(svc) { // first promo (name + offer) plus a "+N" pill when t
   const l = S.promos.filter(x => promoHas(x, svc.id) && !(x.customerIds || []).length && !x.audience);
   if (!l.length) return '';
   const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
-  const t = p.type === 'percent' ? p.value + '% off' : (p.type === 'amount' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
+  const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
   return '<div class="pills"><span class="tag">' + esc(p.name) + ' \u00b7 ' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + '</span>' +
     (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
 }
@@ -1961,12 +1962,12 @@ function openPaySheet(o) {
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
     ${o.customer ? `<div class="pcard">
-      <span class="lbl">Customer</span>
+      <span class="lbl">Pelanggan</span>
       <div class="nm">
         <input id="pName" placeholder="Nama pelanggan (wajib)" autocomplete="off" maxlength="60">
         <button class="btn icon" id="pFind" type="button" aria-label="Cari customer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       </div>
-      <input id="pPhone" type="tel" inputmode="tel" placeholder="No. Hp (opsional)" autocomplete="off">
+      <input id="pPhone" type="tel" inputmode="tel" placeholder="No. HP (opsional)" autocomplete="off">
       <div id="pPts"></div>
       <div id="pDebt"></div>
       ${promoOn() ? `<div class="nm" style="margin-top:8px"><input id="pCoupon" placeholder="Kode kupon (opsional)" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn icon" id="pCouponScan" type="button" aria-label="Scan QR kupon" style="flex:0 0 44px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="btn" id="pCouponGo" type="button">Pakai</button></div>
@@ -2734,7 +2735,7 @@ function paintOrders(list, d) {
       <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<span class="badge sm ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
       <div class="meta"><span class="idrow"><span>${esc(o.orderNo)}</span><b>${esc(shortDT(o.createdAt))}</b></span>${o.dueDate ? `<span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span>` : ''}${o.status !== 'Void' && o.payStatus !== 'Paid' ? `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa' : 'Hutang'} ${money(o.balance > 0 ? o.balance : o.total)}</span>` : ''}</div></div>
       <div class="oa"><b class="tot">${money(o.total)}</b>${advBtn(o)}</div>
-    </div>`).join('') : '<div class="empty">No orders found</div>';
+    </div>`).join('') : '<div class="empty">Tidak ada pesanan</div>';
 }
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -3626,11 +3627,11 @@ async function findChar(server) {
   return null;
 }
 async function connectPrinter() {
-  if (!navigator.bluetooth) throw new Error('Bluetooth not supported. Use Chrome on Android.');
+  if (!navigator.bluetooth) throw new Error('Bluetooth tidak didukung. Pakai Chrome di Android.');
   const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
   const server = await dev.gatt.connect();
   const ch = await findChar(server);
-  if (!ch) throw new Error('No writable printer channel found');
+  if (!ch) throw new Error('Printer ini tidak bisa menerima data cetak');
   dev.addEventListener('gattserverdisconnected', () => { PR.ch = null; if ($('#prState')) printerState(); });
   PR.dev = dev; PR.ch = ch; PR.name = dev.name || 'Printer'; lsSet('printerName', PR.name);
 }
