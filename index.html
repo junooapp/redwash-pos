@@ -2059,7 +2059,28 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
-  let cSeq = 0;
+  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0;
+  const phKey = v => { // same rule as normPhone on the server
+    let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d;
+    return d;
+  };
+  /* A saved customer typed by hand (phone, or the exact name without a phone) is priced like one picked from the list. */
+  const findTyped = () => {
+    const ph = phKey($('#pPhone', body).value), key = ph || $('#pName', body).value.trim().toLowerCase();
+    if (!o.getDue || S.customerId || key === tyKey) return tyRun;
+    tyKey = key; tyRun = null;
+    if (key.length < 2 || !navigator.onLine) { tyKey = ''; return null; }
+    return tyRun = rpcQ('searchCustomers', key).then(async r => {
+      const c = (r || []).filter(x => (ph ? phKey(x.phone) : String(x.name).toLowerCase()) === key).pop(); // the oldest one, as the server picks
+      if (!c || tyKey !== key || S.customerId || !body.isConnected) return;
+      const amt0 = getAmt(), due0 = due;
+      S.customerId = c.id;
+      await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier);
+      if (amt0 !== due0 && method !== 'Hutang') { setAmt(amt0); change(); } // keep the cash amount already typed
+    }).catch(() => { tyKey = ''; });
+  };
  const applyCtx = async (id, cat, pts, dep, tier) => {
     if (!o.getDue) return;
     const my = ++cSeq; let used = [];
@@ -2108,7 +2129,10 @@ function openPaySheet(o) {
   });
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
-    ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => { S.customerId = ''; if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0); }));
+    ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
+      S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
+      if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
+    }));
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
     let dSeq = 0, dTm = 0;
     const checkDebt = async q => {
@@ -2146,6 +2170,10 @@ function openPaySheet(o) {
     if (o.customer) {
       const name = $('#pName', body).value.trim();
       if (!name) return fieldErr($('#pName', body), 'Nama wajib diisi');
+      const was = due, look = findTyped();
+      if (look) { btn.disabled = true; await Promise.race([look, new Promise(r => setTimeout(r, 4000))]); btn.disabled = false; }
+      if (!body.isConnected) return;
+      if (due !== was) return toast('Pelanggan terdaftar, harga berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
     }
     const debt = method === 'Hutang', received = getAmt();
