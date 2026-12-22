@@ -273,6 +273,17 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 /* Metode pembayaran: a list with one header row; each row = drag handle, name, MDR %, MDR limit, switch, remove */
 #sPay{column-span:all;grid-column:1/-1;margin-top:var(--s-4)} /* the list needs the full width for its columns */
 .pay-cnt{float:right;font-size:12px;font-weight:600;color:var(--muted)}
+.gr-acts{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-2)}
+.gr-warn{background:var(--warn-soft);color:var(--warn);border-radius:var(--r-md);padding:var(--s-2) var(--s-3);font-size:13px;font-weight:600;margin-bottom:var(--s-3)}
+.gr-prev{margin:0 0 var(--s-3);padding:var(--s-3);border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--fill);color:var(--ink);font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.gr-it{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:var(--s-3);align-items:start;border-top:1px solid var(--line)}
+.gr-it>.sw{margin-top:13px}
+.gr-it summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s-2);min-height:52px;padding:var(--s-2) 0;cursor:pointer;list-style:none}
+.gr-it summary::-webkit-details-marker{display:none}
+.gr-it summary b{font-size:14.5px}.gr-it summary small{flex:1 1 100%;order:1;color:var(--muted);font-size:12.5px}
+.gr-ed{padding:var(--s-1) 0 var(--s-2);margin-right:calc(-44px - var(--s-3))} /* under the switch too */
+.gr-own{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-2)}
+#grList{margin-bottom:var(--s-3);border-bottom:1px solid var(--line)}
 .pay-row{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) 44px 36px;gap:var(--s-3);align-items:center;padding:var(--s-2) 0;border-top:1px solid var(--line);background:var(--card)}
 .pay-list.nomdr .pay-row{grid-template-columns:28px minmax(0,1fr) 44px 36px}
 .pay-list.nomdr :is(.pay-p,.pay-m){display:none}
@@ -1520,7 +1531,7 @@ body.ops-on #view{max-width:none;padding:0}
   .mgr #sToko{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s-3);align-content:start}
   .mgr #sToko>h3,.mgr #sToko>.field:has(#sAddr,#sFooter){grid-column:1/-1}
   .mgr #sToko>.field:has(#sName){order:1}.mgr #sToko>.field:has(#sPhone){order:2}.mgr #sToko>.field:has(#sAddr){order:3}
-  .mgr #sToko>.field:has(#sFooter){order:4}.mgr #sToko>.field:has(#sPaper){order:5;margin-bottom:0}.mgr #sToko>.field:has(#sCC){order:6}
+  .mgr #sToko>.gr-box{grid-column:1/-1}.mgr #sToko>:is(.field:has(#sFooter),.gr-box){order:4}.mgr #sToko>.field:has(#sPaper){order:5;margin-bottom:0}.mgr #sToko>.field:has(#sCC){order:6}
   .mgr>.card.b-span,.mgr>#sWaCard{column-span:all;margin-top:var(--s-4)}
   .mgr #sWaBox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4)}
   .mgr #sWaBox .wa-col>:last-child{margin-bottom:0}
@@ -3645,6 +3656,45 @@ const shopName = () => (A.settings && A.settings.ShopName) || '';
 const quietMsg = c => 'Halo ' + plainName(c.name) + ', sudah ' + c.daysAgo + ' hari kami tidak melihat Anda di ' + shopName() + '. Cucian menumpuk? Kami siap membantu. Terima kasih!';
 /* Fill a WhatsApp text. A line whose placeholders are all empty is dropped, and so are empty brackets and a comma left before
    the end of a sentence, so a missing outlet or address never leaves "()" or ", ." behind. */
+/* greeting:start (the same block is in index.html and admin.html; worker/test/greet.test.mjs compares them) */
+/* Holiday greetings: Greets is the list from Pengaturan, {ucapan} in the footer is where the greeting goes. Days are 'yyyy-MM-dd'. */
+const grAdd = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const grGap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const grList = s => { try { const a = JSON.parse(s.Greets || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+/* {tahun}: the year of that holiday's own calendar; in December the Natal greeting names the coming year. */
+function grYear(id, start) {
+  const y = +start.slice(0, 4);
+  if (/^(idulfitri|iduladha|muharram)$/.test(id)) return parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', timeZone: 'UTC' }).format(new Date(grAdd(start, 10) + 'T12:00:00Z')), 10); // 10 days on: safe when the calendars differ by a day
+  return y + ({ natal: 1, imlek: 551, nyepi: -78, waisak: 544 }[id] || 0);
+}
+function greetFor(s, day) {
+  if (!/^true$/i.test(String(s.GreetOn || ''))) return '';
+  let best = '', near = 1e9;
+  grList(s).forEach(g => {
+    if (!g.on || !g.start || !g.text) return;
+    const len = grGap(g.start, g.end || g.start), y = +day.slice(0, 4);
+    (g.yearly ? [y - 1, y, y + 1].map(v => v + g.start.slice(4)) : [g.start]).forEach(st => {
+      const en = grAdd(st, len), off = day < st ? grGap(day, st) : day > en ? grGap(en, day) : 0;
+      if (off > (day < st ? g.before : g.after) || off >= near) return;
+      near = off; best = g.text.replace(/\{tahun\}/gi, () => grYear(g.id, st));
+    });
+  });
+  return best;
+}
+function footerWith(s, day) {
+  const f = String(s.Footer || ''), g = greetFor(s, day), tag = /\{ucapan\}/gi;
+  if (!tag.test(f)) return g ? (f ? f + '\n\n' + g : g) : f;
+  if (g) return f.replace(tag, () => g);
+  const L = f.split('\n'); // no holiday: the tag goes, and one of the two blank lines around it
+  for (let i = L.length - 1; i >= 0; i--) if (/^\s*\{ucapan\}\s*$/i.test(L[i])) L.splice(i, L[i + 1] !== undefined && !L[i + 1].trim() && (!i || !L[i - 1].trim()) ? 2 : 1);
+  return L.join('\n').replace(tag, '').trimEnd();
+}
+/* From October: holidays whose date moves every year and that have no date yet for next year. */
+function grMissing(list, day) {
+  const y = +day.slice(0, 4) + (day.slice(5, 7) >= '10' ? 1 : 0);
+  return list.filter(g => g.on && !g.yearly && !/^c\d/.test(g.id) && +g.start.slice(0, 4) < y && grAdd(g.end || g.start, g.after) < day);
+}
+/* greeting:end */
 const fillTpl = (t, v) => String(t).split('\n').map(line => {
   let had = 0, full = 0;
   const out = line.replace(/\{(\w+)\}/g, (m, k) => { if (v[k] == null) return m; had++; if (String(v[k]).trim()) full++; return v[k]; });
@@ -4409,10 +4459,13 @@ function editOutlet(o) {
     <label class="field"><span>Alamat (di struk)</span><input id="oAddr" value="${esc(d.address || '')}"></label>
     <label class="field"><span>No. HP (di struk)</span><input id="oPhone" value="${esc(d.phone || '')}" inputmode="tel"></label>
     <label class="field"><span>Catatan bawah struk</span><textarea id="oFoot" rows="3">${esc(d.footer || '')}</textarea>
-      <div class="hint">Kosongkan alamat, No. HP, atau catatan untuk memakai yang di Toko &amp; struk.</div></label>
+      <button class="btn sm" id="oGrIns" type="button" style="margin-top:var(--s-2)">Sisipkan ucapan</button>
+      <div class="hint">{ucapan} = tempat ucapan hari raya. Tanpa itu, ucapan dicetak paling bawah. Kosongkan alamat, No. HP, atau catatan untuk memakai yang di Toko &amp; struk.</div></label>
     ${o && !isFirst ? `<div class="swrow"><div><b>Outlet aktif</b><small>Outlet nonaktif tetap ada di laporan. Pindahkan kasirnya ke outlet lain di Pengguna.</small></div><label class="sw"><input id="oAct" type="checkbox"${o.active ? ' checked' : ''} aria-label="Outlet aktif"><span></span></label></div>` : ''}
     <div class="acts"><button class="btn" id="oCancel" type="button">Batal</button><button class="btn primary" id="oSave" type="button">${o ? 'Simpan' : 'Tambah outlet'}</button></div>`);
   $('#oCancel', m).onclick = closeModal;
+  $('#oFoot', m).onfocus = e => { e.target.used = true; };
+  $('#oGrIns', m).onclick = () => grInsert($('#oFoot', m));
   $('#oCode', m).oninput = () => { codeTyped = true; };
   $('#oName', m).oninput = e => { if (!codeTyped) $('#oCode', m).value = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(); };
   setTimeout(() => $('#oName', m).focus(), 50);
@@ -4451,6 +4504,75 @@ function opsMoveNote(from, to, msg) {
   };
 }
 
+/* ======================= UCAPAN HARI RAYA ======================= */
+/* {ucapan} above the Instagram line, or at the end. */
+function grPlace(v) {
+  const L = v.split('\n'), i = L.findIndex(l => /instagram/i.test(l));
+  if (i < 0) return (v.trimEnd() + '\n\n{ucapan}').trim();
+  L.splice(i, 0, '{ucapan}', ''); return L.join('\n');
+}
+/* Puts {ucapan} at the cursor, on its own line; a tag that is already there moves. t.used: the box has been clicked, so it has a cursor. */
+function grInsert(t) {
+  if (!t.used) {
+    if (/\{ucapan\}/i.test(t.value)) return toast('Ketuk dulu tempatnya di kotak catatan', true);
+    t.value = grPlace(t.value); return;
+  }
+  const at = t.selectionStart, tag = '{ucapan}', old = t.value.indexOf(tag);
+  if (old >= 0 && at >= old && at <= old + tag.length) return t.focus(); // already here
+  const [a, b] = (t.value.slice(0, at) + '\0' + t.value.slice(at)).replace(/(^|\n\n)\{ucapan\}\n\n|\{ucapan\}\n?/i, '$1').split('\0'); // \0 marks the cursor while the old tag and its blank line go
+  const pre = a && !a.endsWith('\n') ? '\n' : '', post = b && !b.startsWith('\n') ? '\n' : '';
+  t.value = a + pre + tag + post + b;
+  t.focus(); t.selectionStart = t.selectionEnd = (a + pre + tag).length;
+}
+function editGreets(done) {
+  const G = grList(A.settings), now = ymd(new Date()), noDate = new Set(grMissing(G, now).map(g => g.id));
+  const dm = d => +d.slice(8, 10) + ' ' + MON3[+d.slice(5, 7) - 1];
+  const when = g => { if (!g.start) return 'Belum ada tanggal'; const a = grAdd(g.start, -g.before), b = grAdd(g.end || g.start, g.after); return 'Tampil ' + (a === b ? dm(a) : dm(a) + ' – ' + dm(b)) + (g.yearly ? ', tiap tahun' : ' ' + b.slice(0, 4)); };
+  const m = openModal(`<h3>Atur ucapan hari raya</h3>
+    <p class="hint" style="margin:0 0 var(--s-3)">Ketuk nama untuk mengubah tanggal dan teks. Hari raya tanpa tanda "tiap tahun" perlu tanggal baru setiap tahun, sesuai SKB 3 Menteri.</p>
+    <div id="grList"></div>
+    <button class="btn sm" id="grAdd" type="button">+ Tambah ucapan</button>
+    <div class="acts"><button class="btn" id="grNo" type="button">Batal</button><button class="btn primary" id="grOk" type="button">Simpan ucapan</button></div>`);
+  const row = (g, i) => { const own = /^c\d/.test(g.id); return `<div class="gr-it" data-i="${i}">
+      <details><summary><b>${esc(g.name || 'Ucapan baru')}</b><small>${esc(when(g))}</small>${noDate.has(g.id) ? '<span class="badge b-Partial">Isi tanggal baru</span>' : ''}</summary>
+        <div class="gr-ed">
+          ${own ? `<label class="field"><span>Nama</span><input data-k="name" maxlength="40" value="${esc(g.name)}" placeholder="mis. Ulang tahun toko"></label>` : ''}
+          <div class="two"><label class="field"><span>Hari raya mulai</span><input data-k="start" type="date" value="${esc(g.start)}"></label>
+          <label class="field"><span>Sampai</span><input data-k="end" type="date" value="${esc(g.end)}"></label>
+          <label class="field"><span>Tampil sebelumnya (hari)</span><input data-k="before" inputmode="numeric" maxlength="2" value="${esc(g.before)}"></label>
+          <label class="field"><span>Tampil sesudahnya (hari)</span><input data-k="after" inputmode="numeric" maxlength="2" value="${esc(g.after)}"></label></div>
+          <label class="field"><span>Teks ucapan</span><textarea data-k="text" rows="2" maxlength="200">${esc(g.text)}</textarea></label>
+          <div class="hint">{tahun} diisi otomatis dengan tahun hari raya itu. Jangan pakai emoji: printer struk tidak bisa mencetaknya.</div>
+          ${own ? `<div class="gr-own"><label class="chk"><input data-k="yearly" type="checkbox"${g.yearly ? ' checked' : ''}>Tiap tahun</label><button class="btn sm danger" data-rm type="button">Hapus</button></div>` : ''}
+        </div></details>
+      <label class="sw"><input data-k="on" type="checkbox"${g.on ? ' checked' : ''} aria-label="Aktifkan ${esc(g.name || 'ucapan baru')}"><span></span></label></div>`; };
+  const box = $('#grList', m);
+  const paint = open => { box.innerHTML = G.map(row).join(''); if (open != null) { const d = $('[data-i="' + open + '"] details', box); d.open = true; d.scrollIntoView({ block: 'nearest' }); const f = $('input', d); if (f) f.focus(); } };
+  box.oninput = e => {
+    const r = e.target.closest('[data-i]'), k = e.target.dataset.k; if (!r || !k) return;
+    const g = G[+r.dataset.i], was = g.start;
+    if (k === 'on' || k === 'yearly') g[k] = e.target.checked;
+    else if (k === 'before' || k === 'after') g[k] = Math.min(+(e.target.value = e.target.value.replace(/\D/g, '')) || 0, 30);
+    else g[k] = e.target.value;
+    if (k === 'start' && g.start) { // the last day moves along with the first
+      g.end = was && g.end ? grAdd(g.start, Math.max(0, grGap(was, g.end))) : g.start; $('[data-k="end"]', r).value = g.end;
+    }
+    $('summary b', r).textContent = g.name || 'Ucapan baru'; $('summary small', r).textContent = when(g);
+    const bd = $('summary .badge', r); if (bd) bd.hidden = !grMissing([g], now).length;
+  };
+  box.onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { G.splice(+b.closest('[data-i]').dataset.i, 1); paint(); } };
+  $('#grAdd', m).onclick = () => { if (G.length >= 30) return toast('Maksimal 30 ucapan', true); G.push({ id: 'c' + Date.now(), name: '', on: true, yearly: true, start: now, end: now, before: 0, after: 0, text: '' }); paint(G.length - 1); };
+  $('#grNo', m).onclick = closeModal;
+  $('#grOk', m).onclick = async ev => {
+    const b = ev.currentTarget, bad = G.findIndex(g => !String(g.name).trim() || !g.start || (g.end && g.end < g.start) || (g.on && !String(g.text).trim()));
+    if (bad >= 0) { const d = $('[data-i="' + bad + '"] details', box); d.open = true; d.scrollIntoView({ block: 'center' }); return toast('Lengkapi nama, tanggal, dan teks ' + (G[bad].name || 'ucapan baru'), true); }
+    b.disabled = true;
+    try { A.settings = await rpc('saveSettings', { Greets: JSON.stringify(G) }); closeModal(); toast('Ucapan disimpan'); done(); } // only the list: other unsaved changes on the page stay
+    catch (e) { fail(e); b.disabled = false; }
+  };
+  paint();
+}
+
 /* ======================= SETTINGS ======================= */
 function vSettings() {
   const s = A.settings;
@@ -4464,7 +4586,16 @@ function vSettings() {
         <label class="field"><span>Nama toko</span><input id="sName" value="${esc(s.ShopName)}"></label>
         <label class="field"><span>Alamat</span><input id="sAddr" value="${esc(s.Address)}"></label>
         <label class="field"><span>No. HP</span><input id="sPhone" value="${esc(s.Phone)}"></label>
-        <label class="field"><span>Catatan bawah struk</span><textarea id="sFooter" rows="3">${esc(s.Footer)}</textarea></label>
+        <label class="field"><span>Catatan bawah struk</span><textarea id="sFooter" rows="6">${esc(s.Footer)}</textarea></label>
+        <div class="gr-box">
+          <div class="swrow"><div><b>Ucapan hari raya</b><small id="sGrTxt"></small></div><label class="sw"><input id="sGrOn" type="checkbox"${/^true$/i.test(String(s.GreetOn || '')) ? ' checked' : ''} aria-label="Ucapan hari raya"><span></span></label></div>
+          <div id="sGrBox">
+            <div class="gr-acts"><button class="btn sm" id="sGrIns" type="button">Sisipkan ucapan</button><button class="btn sm" id="sGrEdit" type="button">Atur ucapan</button></div>
+            <div class="gr-warn" id="sGrWarn" hidden></div>
+            <div class="hint" id="sGrDay"></div>
+            <pre class="gr-prev" id="sGrPrev"></pre>
+          </div>
+        </div>
         <label class="field"><span>Kertas struk</span><select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select></label>
         <label class="field"><span>Kode negara (untuk WhatsApp)</span><input id="sCC" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
       </div>
@@ -4666,6 +4797,30 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     return paint;
   };
   bindSw('#sLgOn', '#sLgTxt', '#sLgBox', 'Aktif. Logo dicetak di struk dan bisa diubah dari POS.', 'Mati. Logo tidak tampil di struk dan POS. Gambar tetap tersimpan.');
+  /* Ucapan hari raya: {ucapan} in the footer is replaced on the receipt. The list has its own dialog (editGreets). */
+  const grS = () => ({ GreetOn: String($('#sGrOn').checked), Greets: A.settings.Greets, Footer: $('#sFooter').value });
+  const paintGr = () => {
+    if (!$('#sGrOn')) return;
+    const st = grS(), now = ymd(new Date()); let day = now, n = 0;
+    while (n < 366 && !greetFor(st, day)) day = addDays(++n);
+    const has = n < 366, miss = grMissing(grList(st), now), w = $('#sGrWarn');
+    $('#sGrDay').textContent = !has ? 'Belum ada ucapan yang akan tampil.' : (n ? 'Hari ini tidak ada ucapan. Berikutnya mulai ' + fmtD(day) + ':' : 'Di struk hari ini:');
+    $('#sGrPrev').textContent = footerWith(st, has ? day : now);
+    w.hidden = !miss.length;
+    if (miss.length) w.textContent = 'Tanggal ' + (+now.slice(0, 4) + (now.slice(5, 7) >= '10' ? 1 : 0)) + ' belum diisi: ' + miss.map(g => g.name).join(', ') + '. Tekan Atur ucapan.';
+  };
+  const grSw = bindSw('#sGrOn', '#sGrTxt', null, 'Aktif. Muncul otomatis sesuai tanggal.', 'Mati. Ucapan tidak dicetak.');
+  $('#sGrOn').onchange = () => {
+    const f = $('#sFooter'), on = $('#sGrOn').checked;
+    if (on && !/\{ucapan\}/i.test(f.value)) f.value = grPlace(f.value);
+    grSw(); $('#sGrBox').hidden = !on; paintGr();
+  };
+  $('#sGrBox').hidden = !$('#sGrOn').checked;
+  $('#sFooter').addEventListener('input', paintGr);
+  $('#sFooter').onfocus = e => { e.target.used = true; };
+  $('#sGrIns').onclick = () => { grInsert($('#sFooter')); paintGr(); };
+  $('#sGrEdit').onclick = () => editGreets(paintGr);
+  paintGr();
   bindSw('#sWaOn', '#sWaTxt', '#sWaBox', 'Aktif. Tombol WhatsApp tampil di POS dan Back Office.', 'Mati. Tombol WhatsApp disembunyikan di POS dan Back Office.');
   bindSw('#sAlOn', '#sAlTxt', '#sAlBox', 'Aktif. Batas diskon kasir, catatan selisih kas, dan banner berlaku.', 'Mati. Batas dan banner peringatan dijeda. Angka batas tetap tersimpan.');
   bindSw('#sDiOn', '#sDiTxt', null, 'Aktif. Kasir bisa memberi diskon manual di keranjang POS.', 'Mati. Kotak Diskon disembunyikan di keranjang POS.');
@@ -4800,7 +4955,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   if ($('#lgDel')) $('#lgDel').onclick = () => askConfirm('Hapus logo?', 'Logo tidak akan dicetak lagi di struk.', 'Hapus', true).then(ok => { if (ok) lgSave(''); });
   const save = async (extra) => {
     const p = {
-      ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value, Footer: $('#sFooter').value,
+      ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value, Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
       PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayList: JSON.stringify(PL.map(x => ({ name: x.name, on: x.on }))),
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
       WaOn: $('#sWaOn').checked ? 'true' : 'false', WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,

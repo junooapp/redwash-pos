@@ -2411,7 +2411,7 @@ function receiptHtml(o) {
     ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">Belum Bayar</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
-    <hr><div class="c" style="white-space:pre-line">${esc(s.Footer)}</div>
+    <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
     <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c">${esc(o.orderNo)}</div></div>
   </div>`;
 }
@@ -2461,6 +2461,45 @@ function waLink(phone, text) {
 }
 /* Fill a WhatsApp text. A line whose placeholders are all empty is dropped, and so are empty brackets and a comma left before
    the end of a sentence, so a missing outlet or address never leaves "()" or ", ." behind. */
+/* greeting:start (the same block is in index.html and admin.html; worker/test/greet.test.mjs compares them) */
+/* Holiday greetings: Greets is the list from Pengaturan, {ucapan} in the footer is where the greeting goes. Days are 'yyyy-MM-dd'. */
+const grAdd = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const grGap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const grList = s => { try { const a = JSON.parse(s.Greets || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+/* {tahun}: the year of that holiday's own calendar; in December the Natal greeting names the coming year. */
+function grYear(id, start) {
+  const y = +start.slice(0, 4);
+  if (/^(idulfitri|iduladha|muharram)$/.test(id)) return parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', timeZone: 'UTC' }).format(new Date(grAdd(start, 10) + 'T12:00:00Z')), 10); // 10 days on: safe when the calendars differ by a day
+  return y + ({ natal: 1, imlek: 551, nyepi: -78, waisak: 544 }[id] || 0);
+}
+function greetFor(s, day) {
+  if (!/^true$/i.test(String(s.GreetOn || ''))) return '';
+  let best = '', near = 1e9;
+  grList(s).forEach(g => {
+    if (!g.on || !g.start || !g.text) return;
+    const len = grGap(g.start, g.end || g.start), y = +day.slice(0, 4);
+    (g.yearly ? [y - 1, y, y + 1].map(v => v + g.start.slice(4)) : [g.start]).forEach(st => {
+      const en = grAdd(st, len), off = day < st ? grGap(day, st) : day > en ? grGap(en, day) : 0;
+      if (off > (day < st ? g.before : g.after) || off >= near) return;
+      near = off; best = g.text.replace(/\{tahun\}/gi, () => grYear(g.id, st));
+    });
+  });
+  return best;
+}
+function footerWith(s, day) {
+  const f = String(s.Footer || ''), g = greetFor(s, day), tag = /\{ucapan\}/gi;
+  if (!tag.test(f)) return g ? (f ? f + '\n\n' + g : g) : f;
+  if (g) return f.replace(tag, () => g);
+  const L = f.split('\n'); // no holiday: the tag goes, and one of the two blank lines around it
+  for (let i = L.length - 1; i >= 0; i--) if (/^\s*\{ucapan\}\s*$/i.test(L[i])) L.splice(i, L[i + 1] !== undefined && !L[i + 1].trim() && (!i || !L[i - 1].trim()) ? 2 : 1);
+  return L.join('\n').replace(tag, '').trimEnd();
+}
+/* From October: holidays whose date moves every year and that have no date yet for next year. */
+function grMissing(list, day) {
+  const y = +day.slice(0, 4) + (day.slice(5, 7) >= '10' ? 1 : 0);
+  return list.filter(g => g.on && !g.yearly && !/^c\d/.test(g.id) && +g.start.slice(0, 4) < y && grAdd(g.end || g.start, g.after) < day);
+}
+/* greeting:end */
 const fillTpl = (t, v) => String(t).split('\n').map(line => {
   let had = 0, full = 0;
   const out = line.replace(/\{(\w+)\}/g, (m, k) => { if (v[k] == null) return m; had++; if (String(v[k]).trim()) full++; return v[k]; });
@@ -2478,7 +2517,7 @@ function waText(o) {
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
     status: o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS',
-    due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: s.Footer || '' });
+    due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: footerWith(s, ymd(new Date())) });
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -2504,7 +2543,7 @@ async function receiptCanvas(o) {
   L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance));
   { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'Belum Bayar' : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: st === 'Belum Bayar' }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
-  HR(); String(s.Footer || '').split('\n').forEach(l => { if (l.trim()) C(l); });
+  HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
   y += 8;
   const svg = qrSvg(qrPayload(o.orderNo)), q = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http:/' + '/www.w3.org/2000/svg" width="300" height="300" '))) : null;
   const qs = Math.round(W * .52);
@@ -3539,7 +3578,8 @@ function receiptText(o) {
   if (o.balance > 0) L.push(ln('SISA', money(o.balance)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
   { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push('Catatan: ' + np.text); }
-  if (s.Footer) L.push(hr, ...String(s.Footer).split(/\r?\n/).map(ctr));
+  { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
+    if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => l.length > w ? l.match(new RegExp('\\S.{0,' + (w - 1) + '}(?=\\s|$)|\\S{' + w + '}', 'g')) || [l] : [l]).map(ctr)); }
   return L.join('\n').replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
 }
 /* Text -> bytes, turning the \x01 / \x02 markers into ESC E 1 / ESC E 0 (bold on / off). */
