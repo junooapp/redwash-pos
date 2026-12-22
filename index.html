@@ -2239,7 +2239,9 @@ function openCustPicker(q0, onPick, fixed) {
   document.body.appendChild(ov);
   initSearchBoxes(ov);
   const input = $('#pkQ', ov), list = $('#pkList', ov);
-  let rows = [], seq = 0, tm = 0;
+  let rows = [], seq = 0, tm = 0, full = null; // full: the last search whose answer held every match (the server sends at most 30)
+  const dig = q => q.replace(/\D/g, '');
+  const pick = (cs, q) => { const l = q.toLowerCase(), d = dig(q); return cs.filter(c => !l || String(c.name).toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d))); }; // the same rule as searchCustomers
   const close = () => { clearTimeout(tm); seq++; ov.remove(); };
   const paint = () => {
     list.innerHTML = rows.length ? rows.map((c, i) => {
@@ -2249,11 +2251,13 @@ function openCustPicker(q0, onPick, fixed) {
   };
   const load = async q => {
     const my = ++seq;
-    if (fixed) { const l = q.toLowerCase(), d = q.replace(/\D/g, ''); rows = fixed.filter(c => !l || c.name.toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d))); return paint(); }
+    if (fixed) { rows = pick(fixed, q); return paint(); }
+    // more letters after a full answer: filter it here, no database read (not when the phone search only starts now: that can match others)
+    if (full && q.toLowerCase().startsWith(full.q) && (dig(q).length >= 2) === (dig(full.q).length >= 2)) { rows = pick(full.rows, q); return paint(); }
     try {
       const r = await rpcQ('searchCustomers', q.length >= 2 ? q : '');
       if (my !== seq) return;
-      rows = r || []; paint();
+      rows = r || []; full = q.length >= 2 && rows.length < 30 ? { q: q.toLowerCase(), rows } : null; paint();
     } catch (e) {
       if (e && e.message === 'AUTH') return close();
       if (my === seq) list.innerHTML = '<div class="empty">Gagal memuat.<br><span class="small">' + esc((e && e.message) || 'Periksa internet.') + '</span></div>';
