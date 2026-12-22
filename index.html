@@ -2657,7 +2657,7 @@ function showReceipt(o, extra) {
   const body = openSheet(`
     ${o.offline ? '<div class="offnote">Mode offline: nomor sementara. Pesanan dikirim otomatis saat internet kembali.</div>' : ''}
     ${o.pending ? '<div class="offnote" id="rcPend">Menyimpan pesanan\u2026 nomor muncul sebentar lagi. Silakan lanjut melayani.</div>' : ''}
-    ${extra && extra.change > 0 ? `<div class="note">Change: <b>${money(extra.change)}</b></div>` : ''}
+    ${extra && extra.change > 0 ? `<div class="note">Kembalian: <b>${money(extra.change)}</b></div>` : ''}
     <div class="rc-wrap" id="rcWrap" data-ref="${esc(o.orderNo)}" style="width:${paperMM()}mm">${receiptHtml(o.pending ? Object.assign({}, o, { orderNo: 'Menyimpan\u2026' }) : o)}</div>
     <div class="btnrow"><button class="btn" id="rcPrint"${o.pending ? ' disabled title="Menunggu nomor pesanan"' : ''}>${extra && extra.loads > 1 ? 'Cetak + ' + (extra.loads - 1) + ' label' : 'Cetak'}</button>${waOn() ? '<button class="btn" id="rcWa">WhatsApp</button>' : ''}</div>
     <button class="btn block" id="rcImg" type="button">Kirim struk sebagai gambar</button>
