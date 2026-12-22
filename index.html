@@ -1539,7 +1539,7 @@ async function refreshView() {
   refreshShift();
   if (tab === 'orders' && !typing()) loadOrders(true);
   const opTyped = $('#clOpen') && $('#clOpen').type === 'text' && S.cl && $('#clOpen').value !== curFmt(S.cl.opening); // unsaved Kas awal
-  if (tab === 'close' && !typing() && !opTyped && !($('#clCount') && $('#clCount').value) && !($('#clNotes') && $('#clNotes').value)) {
+  if (tab === 'close' && !typing() && !opTyped && !clBusy()) {
     try { S.cl = await rpcQ('getClosing', $('#clDate').value || ymd(new Date())); renderClosing(); } catch (e) { /* next tick */ }
   }
   if (S.open && !$('#overlay').hidden && !typing()) { // an order card is open: show a change made on another device
@@ -1859,7 +1859,7 @@ async function askApproval(text, what) {
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
-    ov.innerHTML = '<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="apT"><div aria-live="polite"><h3 id="apT">Menunggu persetujuan</h3><p id="apTx">' + esc(text) + ' Minta supervisor, manager, atau admin menjawab di Back Office.</p></div>' +
+    ov.innerHTML = '<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="apT"><div aria-live="polite"><h3 id="apT">Menunggu persetujuan</h3><p id="apTx">' + esc(text) + (what.kind === 'reopen' ? ' Minta manager atau admin menjawab di Back Office.' : ' Minta supervisor, manager, atau admin menjawab di Back Office.') + '</p></div>' +
       '<div class="apwait"><span>Menunggu</span><span id="apSec">0:00</span></div>' +
       '<div class="btnrow"><button class="btn" id="apNo" type="button">Batalkan permintaan</button></div></div>';
     document.body.appendChild(ov);
@@ -3370,9 +3370,11 @@ async function loadClosing() {
   if (!$('#clBody').children.length) $('#clBody').innerHTML = SK.card();
   try { S.cl = await rpc('getClosing', d); renderClosing(); } catch (e) { fail(e); }
 }
+const clBusy = () => ['#clCount', '#clNotes'].some(s => { const e = $(s); return e && !e.readOnly && e.value; }); // a count or note is being typed: do not draw over it
+const clShut = c => c.closed && c.date === ymd(new Date()) && !isMgrUp(); // closed today: only an admin or manager may open it again
 /* One nav button, two jobs: "Mulai Kasir" (enter Kas Awal) until the shift is started, then "Tutup Kasir" until it is closed. */
 function shiftLabels(c) {
-  if (c && c.date === ymd(new Date())) S.shiftOpen = !!c.started;
+  if (c && c.date === ymd(new Date())) S.shiftOpen = !!c.started || clShut(c);
   const t = S.shiftOpen ? 'Tutup kasir' : 'Mulai kasir';
   const a = $('#tabCloseLbl'); if (a) a.textContent = t;
   const b = $('#clTitle'); if (b) b.textContent = (S.cl && S.cl.date !== ymd(new Date())) ? 'Tutup kasir' : t;
@@ -3438,14 +3440,14 @@ function clStatus(cls, icon, title, sub) {
 function renderStart() {
   const c = S.cl;
   shiftLabels(c);
-  if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), 'Memulai kasir lagi akan membuka kembali hari ini');
+  if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), 'Membuka lagi akan tercatat di Log aktivitas');
   else clStatus('', 'clock', 'Kasir belum dimulai', 'Hitung modal di laci, lalu mulai');
   const Q = [100000, 200000, 300000, 500000];
   $('#clBody').innerHTML = `
     <div class="cl-sec">Kas awal (modal laci)</div>
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">
     <div class="cl-q" id="clQ">${Q.map(v => `<button type="button" data-v="${v}" class="${v === c.opening ? 'on' : ''}">${money(v)}</button>`).join('')}</div>
-    <div class="cl-btns"><button class="btn primary" id="clStart">Mulai kasir</button></div>`;
+    <div class="cl-btns"><button class="btn primary" id="clStart">${c.closed ? 'Buka lagi kasir' : 'Mulai kasir'}</button></div>`;
   $('#clHistory').innerHTML = histHtml(c);
   const qOn = () => { const v = curVal($('#clOpen').value); $('#clQ').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); };
   $('#clOpen').addEventListener('input', e => { curInput(e.target); qOn(); });
@@ -3471,8 +3473,9 @@ function methodSplit(c) { // per method: order payments vs top-up
 }
 function renderClosing() {
   const c = S.cl;
-  if (c.date === ymd(new Date()) && !c.started) return renderStart(); // today, shift not open: Mulai Kasir
-  const roPast = c.date !== ymd(new Date()) && !isMgrUp();
+  const shut = clShut(c), auto = c.closedBy === 'Otomatis';
+  if (c.date === ymd(new Date()) && !c.started && !shut) return renderStart(); // today, shift not open: Mulai Kasir
+  const roPast = shut || (c.date !== ymd(new Date()) && !isMgrUp());
   shiftLabels(c);
   const today = c.date === ymd(new Date()), editOpen = !c.started && !roPast;
   if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), c.closedBy ? 'Oleh ' + esc(c.closedBy) : '');
@@ -3499,8 +3502,8 @@ function renderClosing() {
     ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
     ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan ${today ? 'hari ini' : 'hari itu'}</span><span>${money(c.unpaid)}</span></div>` : ''}
     </details>
-    ${roPast ? '<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.</div>' : ''}
-    <div class="cl-btns">${roPast ? '' : `<button class="btn primary" id="clSave">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir ' + (today ? 'hari ini' : fmtD(c.date))}</button>`}
+    ${roPast ? `<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.' : auto ? 'Ditutup otomatis, kas belum dihitung. Kas awal tetap.' : 'Membuka lagi perlu persetujuan admin atau manager di Back Office. Kas awal tetap.'}</div>` : ''}
+    <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir ' + (today ? 'hari ini' : fmtD(c.date))}</button>`}
     <button class="btn" id="clPrint">Cetak ringkasan</button></div>`;
   $('#clHistory').innerHTML = histHtml(c);
   calcClosing();
@@ -3509,7 +3512,16 @@ function renderClosing() {
     $('#clNotes').addEventListener('input', e => e.target.removeAttribute('aria-invalid'));
     if ($('#clSave')) $('#clSave').onclick = saveClosing;
   }
+  if (shut) $('#clAgain').onclick = reopenShift;
   $('#clPrint').onclick = () => printClosing();
+}
+async function reopenShift() {
+  const btn = $('#clAgain'), c = S.cl; btn.disabled = true;
+  try {
+    const tk = c.closedBy === 'Otomatis' ? '' : await askApproval('Buka lagi kasir hari ini.', { kind: 'reopen' });
+    if (tk || c.closedBy === 'Otomatis') { S.cl = await rpc('startShift', { date: c.date, approveToken: tk }); toast('Kasir dibuka lagi'); renderClosing(); return; }
+  } catch (e) { fail(e); }
+  btn.disabled = false;
 }
 const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAlertAmt || '').replace(/\D/g, '')) || 0) : 0;
 function calcClosing() {
@@ -3518,6 +3530,7 @@ function calcClosing() {
   $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
+  if (S.cl.closedBy === 'Otomatis' && $('#clCount').readOnly) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
   const diff = curVal(raw) - exp;
   el.textContent = diff === 0 ? 'Pas \u2713' : (diff > 0 ? '+' : '\u2212') + money(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang');
   box.className = 'cl-diff ' + (diff === 0 ? 'ok' : 'bad');
@@ -3921,7 +3934,7 @@ const showToday = () => {
     curDay = d;
     if (S.pin && $('#lock').hidden) {
       refreshShift();
-      if (document.body.dataset.tab === 'close' && !($('#clCount') && $('#clCount').value)) loadClosing();
+      if (document.body.dataset.tab === 'close' && !clBusy()) loadClosing();
     }
   }
 };

@@ -948,7 +948,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   table.rc tfoot td{background:none;border:0} /* no desktop footer fill behind each label */
   table.rc td,table.rc td.num{display:block;padding:0;border:0;min-width:0;text-align:left;white-space:normal;font-size:13.5px}
   table.rc td.trunc{max-width:none;overflow:visible}
-  table.rc td:first-child,table.rc td[colspan],table.rc td:last-child:not([data-label]){grid-column:1/-1}
+  table.rc td:first-child,table.rc td[colspan],table.rc td:last-child:not([data-label]),#auCard table.rc td:last-child{grid-column:1/-1}
   table.rc td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:var(--s-h)}
   .lb{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:var(--s-h)}
   table.rc.cx-c td.hd{display:none}
@@ -1745,7 +1745,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const parseD = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
 const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const DAYC = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYID = { Mon: 'Senin', Tue: 'Selasa', Wed: 'Rabu', Thu: 'Kamis', Fri: 'Jumat', Sat: 'Sabtu', Sun: 'Minggu' }; // promo days are stored as English codes
-const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Sudah Diambil', Void: 'Void', Paid: 'Lunas', Partial: 'Sebagian', Unpaid: 'Hutang', Payment: 'Pembayaran', Refund: 'Refund', Topup: 'Top-up', Approval: 'Persetujuan' }; // stored status -> label
+const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Sudah Diambil', Void: 'Void', Paid: 'Lunas', Partial: 'Sebagian', Unpaid: 'Hutang', Payment: 'Pembayaran', Refund: 'Refund', Topup: 'Top-up', Approval: 'Persetujuan', Closing: 'Tutup kasir' }; // stored status -> label
 // ddd, dd mmm yyyy
 const fmtD = s => { if (!s) return ''; const d = parseD(s); return DAY3[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON3[d.getMonth()] + ' ' + d.getFullYear(); };
 const fmtDS = fmtD;
@@ -2063,8 +2063,8 @@ function paintApv(list) {
   list = list.slice().sort((a, b) => (ol ? pos(a) - pos(b) : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)); // by outlet, then oldest first; one outlet: oldest first
   const w = $('#apvWrap'); w.hidden = !list.length;
   w.innerHTML = !list.length ? '' : `<div class="card"><div class="apv-h"><h3>Perlu persetujuan</h3><span class="badge b-Void">${list.length}</span></div>
-    ${list.map((q, i) => (ol && (!i || list[i - 1].out !== q.out) ? `<h4 class="apv-o">${esc(olName(q.out))}</h4>` : '') + `<div class="apv"><div><b>${q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')} \u00b7 ${money(q.disc)}</b>
-      <div class="small muted">${esc([q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')].filter(Boolean).join(' \u00b7 '))}<br>${esc(q.by + ' \u00b7 ' + String(q.at).slice(11, 16))}</div></div>
+    ${list.map((q, i) => (ol && (!i || list[i - 1].out !== q.out) ? `<h4 class="apv-o">${esc(olName(q.out))}</h4>` : '') + `<div class="apv"><div><b>${q.kind === 'reopen' ? 'Buka lagi kasir hari ini' : (q.kind === 'topup' ? 'Batalkan top-up' : 'Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '')) + ' \u00b7 ' + money(q.disc)}</b>
+      <div class="small muted">${esc((q.kind === 'reopen' ? ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')] : [q.kind === 'topup' ? '' : 'Batas ' + q.limit + '%', q.name, q.kind === 'topup' ? q.method : (q.sub ? 'total jadi ' + money(q.sub - q.disc) : '')]).filter(Boolean).join(' \u00b7 '))}<br>${esc(q.by + ' \u00b7 ' + String(q.at).slice(11, 16))}</div></div>
       <div class="apv-b"><button class="btn" type="button" data-apv="${esc(q.id)}">Tolak</button><button class="btn primary" type="button" data-apv="${esc(q.id)}" data-yes="1">Setujui</button></div></div>`).join('')}</div>`;
   if (fresh) toast('Ada permintaan persetujuan dari kasir');
 }
@@ -4231,9 +4231,9 @@ function auDetail(x) {
 async function vAudit() {
   const T = A.audit;
   const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas pegawai: void, ubah item, diskon, persetujuan, dan login.') + `
+  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas pegawai: void, ubah item, diskon, persetujuan, kasir dibuka lagi, dan login.') + `
     <div class="toolbar" id="auBar">
-      ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
+      ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Closing', 'Kasir'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Cari pengguna, pesanan, detail" value="${esc(T.q)}" style="min-width:220px">
       <div class="dgrp">
         <label class="dpill${T.from ? '' : ' none'}" for="auFrom">${dIco}<span>${T.from ? esc(fmtD(T.from)) : 'Dari tanggal'}</span><input type="date" id="auFrom" value="${esc(T.from)}" aria-label="Dari tanggal"></label>
@@ -4249,7 +4249,7 @@ async function vAudit() {
     $('#auCount').textContent = rows.length + ' catatan';
     $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
       ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}</td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
-      </tbody></table></div>` : '<div class="empty">Belum ada catatan. Catatan muncul saat pesanan di-void, jumlah diubah, atau diskon diberikan.</div>';
+      </tbody></table></div>` : '<div class="empty">Belum ada catatan. Catatan muncul saat pesanan di-void, jumlah diubah, diskon diberikan, atau kasir dibuka lagi.</div>';
     $('#auCard').onclick = e => { const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no) orderDetail(tr.dataset.no); };
   };
   $('#auBar').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; T.f = b.dataset.f; $$('#auBar [data-f]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
