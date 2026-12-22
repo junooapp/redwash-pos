@@ -1842,6 +1842,13 @@ function rpc(method) {
   }
   return Promise.resolve(JSON.parse(hit.j));
 }
+/* A money action sent again after a lost answer carries the same id, so the server records it once.
+   what: everything that makes it this action, with the balance shown on screen, so a real second payment gets its own id. */
+const PAYREF = {};
+async function payOnce(what, send) {
+  const k = what.join('|'), id = PAYREF[k] = PAYREF[k] || 'PAY-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  const r = await send(id); delete PAYREF[k]; return r;
+}
 function rpcRaw(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   busy(1);
@@ -3425,7 +3432,7 @@ async function vCustomers() {
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   if (C.sel) return vCustomer(C.sel);
   $('#view').innerHTML = head('Pelanggan', 'Daftar pelanggan, status Member, saldo, poin, dan wawasan.',
-    '<button class="btn" id="cDup">Cari duplikat</button>' + (isMgr() ? '' : ' <button class="btn" id="cImp">Import</button> <button class="btn" id="cExp">Export</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
+    (A.role === 'supervisor' ? '' : '<button class="btn" id="cDup">Cari duplikat</button>') + (isMgr() ? '' : ' <button class="btn" id="cImp">Import</button> <button class="btn" id="cExp">Export</button>') + ' <button class="btn primary" id="cAdd">+ Baru</button>') + `
     <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">Semua pelanggan</button><button data-m="quiet">Member yang jarang datang</button><button data-m="insights">Wawasan</button></div></div>
     <div class="toolbar" id="cBarAll">
       <input type="search" id="cQ" placeholder="Cari nama atau HP" value="${esc(C.q)}" style="min-width:230px">
@@ -3443,7 +3450,7 @@ async function vCustomers() {
   $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
   $('#cSort').onchange = e => { const [k, dir] = e.target.value.split(':'); C.sort = { k, dir: +dir }; C.page = 0; paintCustomers(); };
   $('#cDays').onchange = e => { C.days = Number(e.target.value) || 30; loadQuiet(); };
-  $('#cDup').onclick = openDupes;
+  if ($('#cDup')) $('#cDup').onclick = openDupes;
   $('#cAdd').onclick = addCustomer;
   if ($('#cImp')) $('#cImp').onclick = importCustomers;
   if ($('#cExp')) $('#cExp').onclick = exportCustomers;
@@ -3561,6 +3568,7 @@ async function vCustomer(id) {
         <td class="num">${money(o.total)}</td><td class="num">${money(o.paid)}</td><td class="num${o.balance > 0 ? ' neg' : ''}">${money(o.balance)}</td><td>${badge(o.payStatus)}</td><td>${badge(o.status)}</td></tr>`).join('')}
       </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px 0 0">Menampilkan 300 pesanan terbaru.</div>' : ''}</div>` : '<div class="muted small">Belum ada transaksi.</div>'}</div>`;
   if (!loyaltyOn() && $('#cPts')) $('#cPts').remove();
+  if (A.role === 'supervisor') $('#cMerge').remove();
   if (isMgr()) ['#cAdj', '#cDepAdj'].forEach(q => { const b = $(q); if (b) b.remove(); });
   $$('.acc-hd', $('#view')).forEach(btn => {
     btn.onclick = () => {
@@ -3572,7 +3580,7 @@ async function vCustomer(id) {
   });
   $('#cBack').onclick = () => { C.sel = null; vCustomers(); };
   $('#cEdit').onclick = () => editCustomer(c);
-  $('#cMerge').onclick = () => mergeInto(c);
+  if ($('#cMerge')) $('#cMerge').onclick = () => mergeInto(c);
   $('#cNoteSave').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true;
     try { await rpc('updateCustomer', { id: c.id, noteOnly: true, note: $('#cNoteBox').value }); toast('Catatan disimpan'); }
@@ -3589,7 +3597,7 @@ async function vCustomer(id) {
     $('#adjOk', m).onclick = async () => {
       const pts = parseInt(String($('#adjN', m).value).replace(/[^\d-]/g, ''), 10);
       if (!pts) return toast('Isi poin yang ditambah atau dikurangi', true);
-      try { await rpc('adjustPoints', { customerId: c.id, points: pts, note: $('#adjNote', m).value }); closeModal(); toast('Poin diperbarui'); vCustomer(id); } catch (err) { fail(err); }
+      try { await payOnce(['points', c.id, r.points, pts], ref => rpc('adjustPoints', { customerId: c.id, points: pts, note: $('#adjNote', m).value, ref: ref })); closeModal(); toast('Poin diperbarui'); vCustomer(id); } catch (err) { fail(err); }
     };
   };
   if ($('#cDepAdj')) $('#cDepAdj').onclick = () => {
@@ -3601,7 +3609,7 @@ async function vCustomer(id) {
     $('#dpOk', m).onclick = async () => {
       const amt = parseInt(String($('#dpN', m).value).replace(/[^\d-]/g, ''), 10);
       if (!amt) return toast('Isi jumlah yang ditambah atau dikurangi', true);
-      try { await rpc('adjustDeposit', { customerId: c.id, amount: amt, note: $('#dpNote', m).value }); closeModal(); toast('Saldo diperbarui'); vCustomer(id); } catch (err) { fail(err); }
+      try { await payOnce(['saldo', c.id, r.deposit, amt], ref => rpc('adjustDeposit', { customerId: c.id, amount: amt, note: $('#dpNote', m).value, ref: ref })); closeModal(); toast('Saldo diperbarui'); vCustomer(id); } catch (err) { fail(err); }
     };
   };
   if ($('#cTier')) $('#cTier').onchange = async e => {
@@ -4238,7 +4246,7 @@ function openTopup() {
     if (multiOl() && !tuOl) return toast('Pilih outlet yang menerima uang', true);
     const b = ev.currentTarget; b.disabled = true;
     try {
-      const r = await rpc('topup', { customerId: cust.id, amount: v, method: method, outlet: tuOl });
+      const r = await payOnce(['topup', cust.id, cust.deposit, v, method, tuOl], ref => rpc('topup', { customerId: cust.id, amount: v, method: method, outlet: tuOl, ref: ref }));
       A.cust.list = null; closeModal(); toast('Top-up disimpan. Saldo: ' + money(r.balance)); vTopups();
     } catch (e) { fail(e); b.disabled = false; }
   };

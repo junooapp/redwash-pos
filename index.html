@@ -1125,6 +1125,13 @@ const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Something
 
 function rpc(method) { return rpcCore(false, method, Array.prototype.slice.call(arguments, 1)); }
 function rpcQ(method) { return rpcCore(true, method, Array.prototype.slice.call(arguments, 1)); } // quiet: background sync, no progress bar
+/* A money action sent again after a lost answer carries the same id, so the server records it once.
+   what: everything that makes it this action, with the balance shown on screen, so a real second payment gets its own id. */
+const PAYREF = {};
+async function payOnce(what, send) {
+  const k = what.join('|'), id = PAYREF[k] = PAYREF[k] || 'PAY-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  const r = await send(id); delete PAYREF[k]; return r;
+}
 function rpcCore(quiet, method, args) {
   const busy = quiet ? () => {} : busyBar;
   busy(1);
@@ -1413,7 +1420,7 @@ async function flushQueue(manual) {
         // Items with clientRef are deduplicated atomically on the server; fall back to offFindDup only for legacy queued items without clientRef.
         let real = (it.state === 'unsure' && !(it.payload && it.payload.clientRef)) ? await offFindDup(it) : '';
         let got = null;
-        if (!real) { got = await rpcQ('createOrder', it.payload); real = got.orderNo; }
+        if (!real) { got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t }, it.payload)); real = got.orderNo; }
         offMapSet(it.ref, real); offRemove(it.ref); if (it.bg) bgDone++; else sent++;
         if (BGW[it.ref]) { BGW[it.ref].res(got || { orderNo: real }); delete BGW[it.ref]; }
       } catch (e) {
@@ -1838,7 +1845,7 @@ const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // 
 const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* The owner types the admin PIN on this phone. Resolves with an approval token, or '' when cancelled. */
-function askAdminPin(text) {
+function askAdminPin(text, what) {
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
@@ -1855,7 +1862,7 @@ function askAdminPin(text) {
       if (!u) { usr.focus(); return; }
       if (!p) { pin.focus(); return; }
       ok.disabled = true;
-      try { const r = await rpc('approve', u, p); done(r.token); }
+      try { const r = await rpc('approve', u, p, what); done(r.token); }
       catch (e) { fail(e); ok.disabled = false; pin.value = ''; pin.focus(); }
     };
     ok.onclick = go;
@@ -2236,7 +2243,7 @@ function openTopup() {
     const v = curVal(amt.value); if (!(v > 0)) return fieldErr(amt, 'Isi jumlah top-up');
     const btn = ev.currentTarget; btn.disabled = true;
     try {
-      const r = await rpc('topup', { customerId: cust.id, amount: v, method: method, cashier: S.staff });
+      const r = await payOnce(['topup', cust.id, cust.deposit, v, method], ref => rpc('topup', { customerId: cust.id, amount: v, method: method, cashier: S.staff, ref: ref }));
       closeSheet(); toast('Top-up ' + money(v) + ' berhasil. Saldo: ' + money(r.balance));
     } catch (e) { fail(e); btn.disabled = false; }
   };
@@ -2282,13 +2289,13 @@ function startPay() {
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
       if (method === 'Saldo' && !navigator.onLine) throw new Error('Bayar dengan saldo butuh internet');
+      const clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       let tok = '';
       if (needApprove(t)) { // cashier discount above the limit: the owner types the admin PIN
         if (!navigator.onLine) throw new Error('Diskon di atas batas butuh PIN admin dan internet');
-        tok = await askAdminPin('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%. Minta admin atau manager memasukkan username dan PIN.');
+        tok = await askAdminPin('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%. Minta admin atau manager memasukkan username dan PIN.', { ref: clientRef, disc: t.disc });
         if (!tok) throw new Error('AUTH'); // cancelled: stays silent
       }
-      const clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       const payload = {
         clientRef: clientRef,
         customer: cust, items: S.cart.map(i => i.custom ? { custom: true, name: i.name, price: i.price, qty: Number(i.qty) } : { serviceId: i.serviceId, qty: Number(i.qty) }),
@@ -2780,7 +2787,7 @@ function renderDebtor(g, d) {
       saldo: dep, title: 'Terima pembayaran', due: g.unpaid,
       onCancel: () => renderDebtor(g, d),
       onSubmit: async (method, amount, change) => {
-        const r = await rpc('collectDebt', { key: g.key, method: method, amount: amount, cashier: S.staff });
+        const r = await payOnce(['debt', g.key, g.unpaid, amount, method], ref => rpc('collectDebt', { key: g.key, method: method, amount: amount, cashier: S.staff, ref: ref }));
         toast('Pembayaran ' + money(r.applied) + ' tersimpan' + (r.debtor ? '' : ' \u00b7 lunas') + (change > 0 ? ' \u00b7 kembalian ' + money(change) : ''));
         if (document.body.dataset.tab === 'orders') loadOrders(true);
         let nd; try { nd = await rpc('debtors'); } catch (e) { closeSheet(); return; } // paid already: never let Bayar run twice
@@ -2799,7 +2806,7 @@ async function collect(o, thenPickup, fromList) {
     saldo: dep, title: thenPickup ? 'Pelunasan' : 'Terima pembayaran', due: o.balance, allowLater: false,
     onCancel: () => fromList ? closeSheet() : renderDetail(o),
     onSubmit: async (method, amount, change) => {
-      let r = await rpc('addPayment', o.orderNo, amount, method, S.staff);
+      let r = await payOnce(['pay', o.orderNo, o.paid, amount, method], ref => rpc('addPayment', o.orderNo, amount, method, S.staff, ref));
       if (thenPickup && r.balance <= 0) r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff); // paid in full: now mark picked up
       toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
       if (fromList) closeSheet(); else renderDetail(r);
@@ -3654,7 +3661,7 @@ function renderMore() {
       <div class="srow${autoPrintOn() ? '' : ' off'}" id="cpRow"><div class="m"><b>Jumlah cetak</b><small>Untuk struk otomatis</small></div>
         <div class="set-seg" id="sCopies" role="group" aria-label="Jumlah cetak">${[1, 2].map(v => `<button type="button" data-cp="${v}" aria-pressed="${v === printCopies()}"${autoPrintOn() ? '' : ' disabled'}>${v}\u00d7</button>`).join('')}</div></div>
     </div>
-    ${admin && logoOn() ? `<div class="cl-sec">Struk</div>
+    ${isMgrUp() && logoOn() ? `<div class="cl-sec">Struk</div>
     <div class="set-card"><div class="srow">
       <span class="set-logo">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo struk">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20 16l-5-5-9 9"/></svg>'}</span>
       <div class="m"><b>Logo struk</b><small>${s.Logo ? 'Dicetak di atas nama toko' : 'Belum ada logo'}</small></div>
