@@ -2025,10 +2025,10 @@ function openPaySheet(o) {
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
-  if (o.cart && $('#ldN', body)) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
+  if (o.cart && $('#ldN', body)) { // loads after the first get a printed tag (load 1 needs none)
     const ln = $('#ldN', body), ldMax = () => maxTagsFor(tagUnits({ items: S.cart }).length);
     const atMax = () => { $('#ldHint', body).textContent = 'Maksimal ' + ldMax() + ' label (' + (tagMode() === 'one' ? '1 item 1 tag tas' : 'Daftar item di tag tas') + ')'; };
-    ldSet = v => { v = Math.max(0, Math.min(ldMax(), parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup 2 struk'; }; // counter shows tags = loads - 1
+    ldSet = v => { v = Math.max(0, Math.min(ldMax(), parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup ' + printCopies() + ' struk'; }; // counter shows tags = loads - 1
     $('#ldDec', body).onclick = () => { ldMan = true; ldSet(+ln.value - 1); };
     $('#ldInc', body).onclick = () => { ldMan = true; if (+ln.value >= ldMax()) return atMax(); ldSet(+ln.value + 1); };
     ln.addEventListener('change', () => { ldMan = true; ldSet(ln.value); });
