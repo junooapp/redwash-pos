@@ -2066,6 +2066,7 @@ function apvTxt(q) {
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
   if (q.kind === 'topup') return ['Batalkan top-up \u00b7 ' + money(q.disc), [q.name, q.method]];
   if (q.kind === 'edit') return ['Ubah berat atau jumlah' + (q.disc ? ' \u00b7 uang kembali ' + money(q.disc) : ''), [q.order, q.name, q.text.replace(/->/g, '\u2192').replace(/removed/g, 'dihapus'), 'total ' + money(q.was) + ' jadi ' + money(q.sub)]];
+  if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ' \u00b7 uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
   return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ' \u00b7 ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
 }
 function paintApv(list) {
@@ -3507,7 +3508,7 @@ async function vClosings() {
       if (c.difference === 0) return '<span class="badge b-Paid">Cocok</span>';
       return '<span class="badge b-Void">' + (c.difference > 0 ? '+' : '-') + money(Math.abs(c.difference)) + '</span>';
     };
-    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Modal awal</th><th class="num">Cash (pesanan)</th><th class="num">QRIS (pesanan)</th><th class="num">Transfer &amp; lainnya (pesanan)</th><th class="num">Saldo Deposit (pesanan)</th><th class="num">Top-up saldo</th><th class="num">Total diterima</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
+    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Kas awal</th><th class="num">Cash (pesanan)</th><th class="num">QRIS (pesanan)</th><th class="num">Transfer &amp; lainnya (pesanan)</th><th class="num">Saldo Deposit (pesanan)</th><th class="num">Top-up saldo</th><th class="num">Total diterima</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th>Catatan</th></tr></thead><tbody>
       ${rows.map(c => `<tr><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num">${money(c.opening)}</td><td class="num">${money(c.cash - c.topCash)}</td><td class="num">${money(c.qris - c.topQris)}</td><td class="num">${money(c.transfer - (c.topup - c.topCash - c.topQris))}</td><td class="num">${c.saldo ? money(c.saldo) : '-'}</td><td class="num">${c.topup ? money(c.topup) : '-'}</td>
         <td class="num"><b>${money(c.received)}</b></td><td class="num">${money(c.expected)}</td><td class="num">${money(c.counted)}</td>
         <td class="num ${c.closedBy === 'Otomatis' ? 'muted' : (c.difference === 0 ? 'pos' : 'neg')}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : (c.difference === 0 ? 'Cocok' : money(c.difference))}${lim > 0 && Math.abs(c.difference) > lim ? ' <span class="badge b-Void">Peringatan</span>' : ''}</td><td class="small">${esc(c.closedBy)}</td><td class="small">${esc(c.notes)}</td></tr>`).join('')}
@@ -3529,7 +3530,7 @@ async function vClosings() {
             <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya ${money(c.expected)}</em></div>
           </div>
           <div class="cl-grid">
-            <div class="cl-cell"><span>Modal awal</span><strong>${money(c.opening)}</strong></div>
+            <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
             <div class="cl-cell"><span>Cash pesanan</span><strong>${money(cashOrd)}</strong></div>
             <div class="cl-cell"><span>QRIS pesanan</span><strong>${money(qrisOrd)}</strong></div>
             <div class="cl-cell"><span>Transfer</span><strong>${money(trfOrd)}</strong></div>
@@ -4956,9 +4957,9 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
         <div class="swrow"><div><b>Buka shift otomatis</b><small id="sAoTxt"></small></div><label class="sw"><input class="add-sw" id="sAoOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoOpenOn || '')) ? ' checked' : ''} aria-label="Auto Buka Kasir"><span></span></label></div>
         <div id="sAoBox"><div class="two">
           <label class="field"><span>Buka jam</span><input id="sAoTime" type="time" value="${esc(s.AutoOpenTime || '08:00')}"></label>
-          <label class="field"><span>Modal awal (Rp)</span><input id="sAoCash" value="${esc(s.AutoOpenCash || '0')}" inputmode="numeric"></label>
+          <label class="field"><span>Kas awal (Rp)</span><input id="sAoCash" value="${num(s.AutoOpenCash)}" inputmode="numeric"></label>
         </div>
-        <div class="hint">Setelah jam ini, POS pertama yang dibuka memulai shift hari ini dengan modal awal ini, kecuali sudah dimulai atau ditutup.</div></div>
+        <div class="hint">Setelah jam ini, POS pertama yang dibuka memulai shift hari ini dengan kas awal ini, kecuali sudah dimulai atau ditutup.</div></div>
       </div>
 
       <div class="card set-card"><h3>Auto Tutup Kasir</h3>
@@ -5106,7 +5107,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   };
   $('#sBnT').onchange = $('#sBnPct').oninput = paintBn; paintBn();
   bindSw('#sSdB', '#sSdBTxt', null, 'Aktif. Diskon saldo ditambah di atas promo, tier, dan diskon manual.', 'Off. Diskon terbesar yang dipakai, bukan keduanya.');
-  ['#sTuMax', '#sSdMax', '#sTuAsk', '#sTuMem', '#sBnMin'].forEach(q => { $(q).oninput = e => { e.target.value = num(e.target.value.replace(/\D/g, '')); }; });
+  ['#sTuMax', '#sSdMax', '#sTuAsk', '#sTuMem', '#sBnMin', '#sAoCash'].forEach(q => { $(q).oninput = e => { e.target.value = num(e.target.value.replace(/\D/g, '')); }; });
   bindSw('#sDpOn', '#sDpTxt', '#sDpBox', 'Aktif. Kasir bisa top-up saldo dan pelanggan bisa bayar dengannya.', 'Off. Menu Top-up dan saldo di POS disembunyikan. Saldo tetap tersimpan.');
   const paintTr = bindSw('#sTrOn', '#sTrTxt', '#sTrBox', 'Aktif. Member dapat diskon otomatis sesuai tier.', 'Off. Tidak ada diskon tier otomatis.');
   bindSw('#sAoOn', '#sAoTxt', '#sAoBox', 'Aktif. Shift dimulai otomatis pada jam di bawah.', 'Off. Kasir memulai shift manual.');

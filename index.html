@@ -2943,17 +2943,21 @@ function renderDetail(o) {
   const vd = $('#dVoid', body);
   if (vd) vd.onclick = () => {
     const vb = openSheet(`<h3>Batalkan pesanan</h3>
-      <div class="small muted" style="margin-bottom:10px">${esc(o.orderNo)} \u00b7 ${esc(o.customer)} \u00b7 ${money(o.total)}<br>Pembayaran akan dikembalikan di tutup kasir hari ini.</div>
+      <div class="small muted" style="margin-bottom:10px">${esc(o.orderNo)} \u00b7 ${esc(o.customer)} \u00b7 ${money(o.total)}<br>Pembayaran akan dikembalikan di tutup kasir hari ini.${isBoss() ? '' : '<br>Perlu persetujuan dari Back Office.'}</div>
       <span class="lbl">Alasan pembatalan (wajib)</span>
       <input id="vNote" type="text" maxlength="120" placeholder="Contoh: salah input, pelanggan batal" autocomplete="off">
-      <div class="btnrow"><button class="btn" id="vNo" type="button">Kembali</button><button class="btn danger" id="vGo" type="button">Batalkan Pesanan</button></div>`, true);
+      <div class="btnrow"><button class="btn" id="vNo" type="button">Kembali</button><button class="btn danger" id="vGo" type="button">${isBoss() ? 'Batalkan Pesanan' : 'Minta persetujuan'}</button></div>`, true);
     const vn = $('#vNote', vb), go = $('#vGo', vb);
     $('#vNo', vb).onclick = () => renderDetail(o);
     const run = async () => {
       const reason = vn.value.replace(/\s+/g, ' ').trim();
       if (!reason) return fieldErr(vn, 'Alasan wajib diisi');
       go.disabled = true;
-      try { renderDetail(await rpc('voidOrder', o.orderNo, S.staff, reason)); toast('Pesanan di-void'); }
+      try {
+        const tok = isBoss() ? '' : await askApproval('Batalkan pesanan ' + o.orderNo + '. Alasan: ' + reason + '.', { kind: 'void', ref: o.orderNo, reason });
+        if (!isBoss() && !tok) { go.disabled = false; return; }
+        renderDetail(await rpc('voidOrder', o.orderNo, S.staff, reason, tok)); toast('Pesanan dibatalkan');
+      }
       catch (e) { fail(e); go.disabled = false; }
     };
     go.onclick = run;
