@@ -2497,7 +2497,7 @@ function startPay() {
         if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
       resetPctx(true); clearForm(); showReceipt(order, { change, loads });
-      if (autoPrintOn() && PR.dev) autoPrintClose(order, loads);
+      if (autoPrintOn() && (PR.dev || ethOn())) autoPrintClose(order, loads);
     }
   });
 }
@@ -3773,9 +3773,10 @@ function closingText(rows) {
   return L.join('\n').replace(/[^\x20-\x7E\n]/g, '?');
 }
 async function printClosing(rows) { // rows: another slip drawn the same way (top-up)
-  if (PR.dev && await ensurePrinter()) {
+  if (ethOn() || (PR.dev && await ensurePrinter())) {
     try {
-      await sendBytes(Uint8Array.from([0x1B, 0x40, ...new TextEncoder().encode(closingText(rows) + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]));
+      const slip = Uint8Array.from([0x1B, 0x40, ...new TextEncoder().encode(closingText(rows) + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+      if (ethOn()) sendEth(slip); else await sendBytes(slip);
       return;
     } catch (e) { toast('Printer gagal. Memakai cetak browser.', true); }
   }
@@ -3821,6 +3822,15 @@ const sendBytes = bytes => sendQ = sendQ.catch(() => {}).then(async () => {
     else await PR.ch.writeValueWithoutResponse(part);
   }
 });
+/* Ethernet printer (Android): Chrome hands the bytes to the ReQue Ethernet app on this device, which prints them with no print screen.
+   Chrome opens an app only just after a tap; false = too late, the cashier taps Cetak. */
+const ethOn = () => lsGet('ethPrinter') === '1';
+function sendEth(bytes) {
+  if (navigator.userActivation && !navigator.userActivation.isActive) { toast('Ketuk Cetak untuk mencetak struk', true); return false; }
+  let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); });
+  location.href = 'intent:/' + '/print#Intent;scheme=requeprint;package=com.reque.printer;S.d=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + ';end';
+  return true;
+}
 const statusLabel = o => o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'BELUM BAYAR' : 'LUNAS');
 /* Plain receipt text for the thermal printer. \x01 and \x02 mark where bold starts and ends (see encBold). */
 function receiptText(o) {
@@ -3897,7 +3907,7 @@ function logoBytes() {
 async function printOrder(o, loads, copies) {
   let left = copies || 1; // receipts still to print
   const n = Math.max(1, Math.min(20, loads || 1, maxTagsFor(tagUnits(o).length) + 1)); // reprints follow today's tag setting
-  if (PR.dev && await ensurePrinter()) {
+  if (ethOn() || (PR.dev && await ensurePrinter())) {
     try {
       const te = new TextEncoder();
       const w = S.settings.PaperMM === '80' ? 48 : 32;
@@ -3922,6 +3932,8 @@ async function printOrder(o, loads, copies) {
          0x0A, 0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
       ];
       const join = () => { const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; }); return out; };
+      const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
+      if (ethOn()) for (; left > 1; left--) more.push(join());
       for (; left > 1; left--) { await sendBytes(join()); await new Promise(res => setTimeout(res, 1500)); } // time to print it: a small printer memory cannot hold two receipts
       const asc = t => te.encode(String(t).replace(/[^\x20-\x7E\n]/g, '?'));
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
@@ -3934,6 +3946,8 @@ async function printOrder(o, loads, copies) {
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
       }
+      parts.unshift(...more);
+      if (ethOn()) return sendEth(join());
       await sendBytes(join()); return true;
     } catch (e) { toast('Printer gagal. Mencetak lewat browser.', true); }
   }
@@ -4003,6 +4017,8 @@ function renderMore() {
       <div class="srow"><span class="set-ico" id="prIco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span>
         <div class="m"><b>Printer Bluetooth</b><small id="prState"></small></div>
         <button class="btn primary" id="prConnect" type="button">Hubungkan</button><button class="btn" id="prDisc" type="button">Putuskan</button></div>
+      ${/Android/.test(navigator.userAgent) ? `<div class="srow"><div class="m"><b>Printer Ethernet</b><small>Langsung cetak lewat aplikasi ReQue Ethernet</small></div>
+        <button class="set-sw" id="sEth" type="button" role="switch" aria-checked="${ethOn()}" aria-label="Printer Ethernet"></button></div>` : ''}
       <div class="srow"><div class="m"><b>Cetak otomatis</b><small>Struk keluar setelah pembayaran</small></div>
         <button class="set-sw" id="sAuto" type="button" role="switch" aria-checked="${autoPrintOn()}" aria-label="Cetak otomatis"></button></div>
       <div class="srow"><div class="m"><b>Jumlah cetak</b><small>Struk setelah pembayaran</small></div>
@@ -4052,6 +4068,11 @@ $('#tab-more').addEventListener('click', async e => {
     printerState();
   } else if (e.target.closest('#prDisc')) { disconnectPrinter(); printerState(); }
   else if (e.target.closest('#pinChg')) { openChangePin(); }
+  else if (e.target.closest('#sEth')) {
+    const b = e.target.closest('#sEth'), on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', on); lsSet('ethPrinter', on ? '1' : '0');
+    toast('Printer Ethernet ' + (on ? 'aktif' : 'off'));
+  }
   else if (e.target.closest('#sAuto')) {
     const b = e.target.closest('#sAuto'), on = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0');
