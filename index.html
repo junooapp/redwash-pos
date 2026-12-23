@@ -3431,7 +3431,7 @@ async function loadClosing() {
   if (!$('#clBody').children.length) $('#clBody').innerHTML = SK.card();
   try { S.cl = await rpc('getClosing', d); renderClosing(); } catch (e) { fail(e); }
 }
-const clBusy = () => ['#clCount', '#clNotes'].some(s => { const e = $(s); return e && !e.readOnly && e.value; }); // a count or note is being typed: do not draw over it
+const clBusy = () => ['#clCount', '#clNotes'].some(s => { const e = $(s); return e && !e.readOnly && e.value && !e.dataset.auto; }); // a count or note is being typed: do not draw over it
 const clShut = c => c.closed && c.date === ymd(new Date()) && !isMgrUp(); // closed today: only an admin or manager may open it again
 /* One nav button, two jobs: "Mulai Kasir" (enter Kas Awal) until the shift is started, then "Tutup Kasir" until it is closed. */
 function shiftLabels(c) {
@@ -3471,7 +3471,7 @@ async function autoCloseShift(c) {
   if (!c.started) return;
   const st = String(c.startedAt || '').slice(11, 16).split(':');
   if (st.length === 2 && (+st[0]) * 60 + (+st[1]) >= lim) return; // the shift was started after the close time
-  if (document.body.dataset.tab === 'close' && $('#clCount') && $('#clCount').value) return; // the cashier is counting cash right now
+  if (document.body.dataset.tab === 'close' && $('#clCount') && $('#clCount').value && !$('#clCount').dataset.auto) return; // the cashier is counting cash right now
   acNext = Date.now() + 60000;
   try {
     S.cl = await rpcQ('saveClosing', { date: day, auto: true, cashier: S.staff });
@@ -3588,7 +3588,7 @@ function renderClosing() {
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
       : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
     <div class="cl-sec">Uang cash yang dihitung</div>
-    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
+    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : c.counted === '' ? ' data-auto="1"' : ''}>
     <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
     <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
     <details class="cl-more"><summary>Rincian ${today ? 'hari ini' : 'hari itu'}<span>${c.orders} pesanan${CL_IC.down}</span></summary>
@@ -3609,7 +3609,7 @@ function renderClosing() {
   $('#clHistory').innerHTML = histHtml(c);
   calcClosing();
   if (!roPast) {
-    ['#clOpen', '#clCount'].forEach(s => $(s).addEventListener('input', e => { curInput(e.target); calcClosing(); }));
+    ['#clOpen', '#clCount'].forEach(s => $(s).addEventListener('input', e => { curInput(e.target); delete e.target.dataset.auto; calcClosing(); }));
     $('#clNotes').addEventListener('input', e => e.target.removeAttribute('aria-invalid'));
     if ($('#clSave')) $('#clSave').onclick = saveClosing;
   }
@@ -3629,6 +3629,7 @@ function calcClosing() {
   const op = curVal($('#clOpen').value), exp = op + S.cl.cash, tc = (S.cl.topup && S.cl.topup.methods && S.cl.topup.methods.Cash) || 0;
   $('#clExp').textContent = money(exp);
   $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
+  if ($('#clCount').dataset.auto) $('#clCount').value = exp < 0 ? '' : curFmt(exp); // follows the expected cash until the cashier types
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
   if (S.cl.closedBy === 'Otomatis' && $('#clCount').readOnly) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
