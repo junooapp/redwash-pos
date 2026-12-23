@@ -3436,15 +3436,61 @@ A.clPage = 0;
 /* What Tutup kasir is missing: days never closed, and since when nobody counted the cash. */
 function closeWarn(open, counted, last, long) {
   const days = open.map(o => esc(fmtD(o.date)) + (multiOl() ? ' (' + esc(olName(o.outlet)) + ')' : '')), t = [];
-  if (days.length) t.push('<b>' + days.length + ' hari belum ditutup' + (long ? ':</b> ' + days.slice(0, 10).join(' \u00b7 ') + (days.length > 10 ? ' \u2026' : '') + '. Admin atau manager menutupnya di aplikasi kasir: Tutup kasir, lalu pilih tanggalnya.' : '</b>'));
+  if (days.length) t.push('<b>' + days.length + ' hari belum ditutup' + (long ? ':</b> ' + days.slice(0, 10).join(' \u00b7 ') + (days.length > 10 ? ' \u2026' : '') + '. Admin atau manager bisa menutupnya di halaman ini.' : '</b>'));
   if (last && last.closedBy === 'Otomatis') t.push('<b>Kas belum dihitung' + (counted ? ' sejak ' + esc(fmtD(counted)) : '') + '</b>' + (long ? '. Kasir bisa menghitung hari terakhir di Tutup kasir.' : ''));
   return t.join('<br>');
+}
+/* Days a person can still close or count, each with its button. */
+const TC_TXT = { today: 'Hari ini, masih buka', auto: 'Ditutup otomatis, kas belum dihitung', open: 'Belum ditutup' };
+function paintToClose(todo, counted) {
+  $('#clCard').insertAdjacentHTML('beforebegin', `<div class="card" id="clTodo"><h2>Belum ditutup</h2>
+    ${counted ? `<div class="small muted">Kas terakhir dihitung ${esc(fmtD(counted))}</div>` : ''}
+    ${todo.map((d, i) => `<div class="apv"><div><b>${esc(fmtD(d.date))}</b>${olTag(d.outlet)}<div class="small muted">${TC_TXT[d.kind]}</div></div><button class="btn" type="button" data-tc="${i}">${d.kind === 'auto' ? 'Hitung kas' : 'Tutup kasir'}</button></div>`).join('')}</div>`);
+  $('#clTodo').onclick = async e => {
+    const b = e.target.closest('[data-tc]'); if (!b) return;
+    b.disabled = true;
+    try { closeDayForm(await rpc('dayToClose', todo[b.dataset.tc].date, todo[b.dataset.tc].outlet), todo[b.dataset.tc]); } catch (err) { fail(err); }
+    b.disabled = false;
+  };
+}
+function closeDayForm(d, t) {
+  const kv = (a, b) => `<div class="kv" style="margin-bottom:6px"><span>${a}</span><b>${b}</b></div>`;
+  const m = openModal(`<div class="mhd"><h3>${t.kind === 'auto' ? 'Hitung kas' : 'Tutup kasir'} ${esc(fmtD(d.date))}</h3><button class="xbtn" id="tcX" type="button" aria-label="Tutup">&times;</button></div>
+    ${multiOl() ? `<div class="muted small" style="margin-bottom:12px">Outlet ${esc(olName(t.outlet))}</div>` : ''}
+    ${d.today ? '<div class="muted small" style="margin-bottom:12px">Kasir masih buka. Setelah ditutup, kasir perlu persetujuan untuk membukanya lagi.</div>' : ''}
+    ${d.late ? '<div class="muted small" style="margin-bottom:12px">Hitung semua uang cash di laci sekarang. Cash hari ini dikurangi otomatis.</div>' : ''}
+    ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${d.extra ? kv('Cash hari ini', money(d.extra)) : ''}${kv(d.today || d.late ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
+    <label class="field"><span>Kas dihitung</span><input id="tcN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0"></label>
+    ${kv('Selisih', '<span id="tcD">-</span>')}
+    <label class="field"><span>Catatan (opsional)</span><input id="tcNote" maxlength="300" autocomplete="off"></label>
+    <div class="acts"><button class="btn" id="tcNo" type="button">Batal</button>${d.today || d.late ? '' : '<button class="btn" id="tcBlind" type="button">Tutup tanpa hitung</button>'}<button class="btn primary" id="tcOk" type="button">Simpan</button></div>`);
+  const inp = $('#tcN', m), val = () => inp.value.replace(/\D/g, '');
+  inp.oninput = () => {
+    const v = val(), x = Number(v) - d.expected, o = $('#tcD', m);
+    inp.value = v === '' ? '' : money(Number(v));
+    o.textContent = v === '' ? '-' : x === 0 ? 'Cocok' : money(Math.abs(x)) + (x < 0 ? ' kurang' : ' lebih');
+    o.className = v === '' ? '' : x === 0 ? 'pos' : 'neg';
+  };
+  $('#tcX', m).onclick = $('#tcNo', m).onclick = closeModal;
+  const send = blind => async () => {
+    if (!blind && val() === '') { inp.focus(); return toast('Isi kas yang dihitung', true); }
+    const bs = $$('.acts .btn', m); bs.forEach(b => { b.disabled = true; });
+    try {
+      await rpc('closeDay', { date: d.date, outlet: t.outlet, counted: Number(val()), notes: $('#tcNote', m).value.trim(), blind });
+      closeModal(); toast('Kasir ' + fmtD(d.date) + (blind ? ' ditutup tanpa hitung' : ' tersimpan')); if (A.tab === 'closings') vClosings();
+    } catch (err) { fail(err); bs.forEach(b => { b.disabled = false; }); }
+  };
+  $('#tcOk', m).onclick = send(false);
+  if ($('#tcBlind', m)) $('#tcBlind', m).onclick = send(true);
+  setTimeout(() => inp.focus(), 50);
 }
 async function vClosings() {
   $('#view').innerHTML = head('Tutup kasir', 'Rekap kas akhir hari: seharusnya vs dihitung, dan selisihnya.') + '<div class="card flush" id="clCard">' + SK.rows(8) + '</div>';
   try {
-    const { rows, open, counted } = await rpc('closings', true); if (A.tab !== 'closings') return;
-    const warn = closeWarn(open, counted, rows[0], true);
+    const { rows, open, counted, todo } = await rpc('closings', true); if (A.tab !== 'closings') return;
+    const mayClose = A.role !== 'supervisor';
+    if (mayClose && todo && todo.length) paintToClose(todo, counted);
+    const warn = mayClose ? '' : closeWarn(open, counted, rows[0], true);
     if (warn) $('#clCard').insertAdjacentHTML('beforebegin', '<div class="alrt" style="margin-bottom:12px"><span>' + warn + '</span></div>');
     const lim = alertsOn() ? (Number(A.settings.CashAlertAmt) || 0) : 0;
     if (!rows.length) {

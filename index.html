@@ -2121,7 +2121,6 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
-  let byName = null; // a saved customer found only by the typed name: ask whether it is the same person
   let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0;
   const phKey = v => { // same rule as normPhone on the server
     let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
@@ -2139,7 +2138,7 @@ function openPaySheet(o) {
       const c = (r || []).filter(x => (ph ? phKey(x.phone) : String(x.name).toLowerCase()) === key).pop(); // the oldest one, as the server picks
       if (!c || tyKey !== key || S.customerId || !body.isConnected) return;
       const amt0 = getAmt(), due0 = due;
-      S.customerId = c.id; byName = ph ? null : c;
+      S.customerId = c.id;
       await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier);
       if (amt0 !== due0 && method !== 'Hutang') { setAmt(amt0); change(); } // keep the cash amount already typed
     }).catch(() => { tyKey = ''; });
@@ -2194,7 +2193,7 @@ function openPaySheet(o) {
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
-      S.customerId = ''; tyKey = ''; byName = null; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
+      S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
       if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
     }));
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
@@ -2215,7 +2214,7 @@ function openPaySheet(o) {
     });
     const pick = c => {
       $('#pName', body).value = c.name; $('#pPhone', body).value = c.phone;
-      S.customerId = c.id; byName = null;
+      S.customerId = c.id;
       applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null);
       checkDebt({ customerId: c.id, phone: c.phone });
     };
@@ -2237,15 +2236,8 @@ function openPaySheet(o) {
       const was = due, look = findTyped();
       if (look) { btn.disabled = true; await Promise.race([look, new Promise(r => setTimeout(r, 4000))]); btn.disabled = false; }
       if (!body.isConnected) return;
-      if (byName) {
-        const same = await askConfirm(byName.name + ' sudah terdaftar', (byName.phone ? 'No. HP ' + byName.phone + '. ' : 'Tanpa no. HP. ') + 'Orang yang sama? Kalau orang lain, pesanan dan hutangnya dicatat terpisah.', 'Orang yang sama', false, 'Orang lain');
-        if (same === null || !body.isConnected) return;
-        byName = null;
-        if (!same) { S.customerId = ''; await applyCtx('', 'Guest', 0); }
-      }
       if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
-      if (!cust.id && !cust.phone) cust.isNew = true; // the server then never joins people by name alone
     }
     const debt = payM() === 'Hutang', received = getAmt(), need = base();
     if (method === 'Saldo' && !split() && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
