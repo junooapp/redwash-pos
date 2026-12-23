@@ -768,7 +768,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   border:1px solid var(--line-strong);padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease);
 }
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
-#cfOv p{margin:0 0 var(--s-1);font-size:13.5px;line-height:1.45;color:var(--muted)}
+#cfOv p{white-space:pre-line;margin:0 0 var(--s-1);font-size:13.5px;line-height:1.45;color:var(--muted)}
 #cfOv .btnrow{margin-top:var(--s-4)}
 #cfOv .apwait{display:flex;justify-content:space-between;margin-top:var(--s-4);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 
@@ -3061,7 +3061,7 @@ async function collect(o, thenPickup, fromList) {
 
 /* ======================= SCAN QR ======================= */
 /* Scan QR opens the scanner in a new window by default (the camera works there). If the browser blocks the
-   pop-up, the in-page scanner sheet opens instead. Scanning only opens the order detail; it never changes the status. */
+   pop-up, the in-page scanner sheet opens instead. What a scan opens: showScanned. */
 let scanCtl = null, scanBusy = false, scanWin = null;
 function stopScan() { if (scanCtl) { try { scanCtl.stop(); } catch (e) {} scanCtl = null; } }
 
@@ -3275,29 +3275,32 @@ function decodePhoto(file) {
   img.onerror = () => { URL.revokeObjectURL(url); toast('Gagal membaca foto', true); };
   img.src = url;
 }
-async function pickupScanned(o) {
+/* Every scan ends here. Unpaid: the order detail, with the amount and the Bayar button. Paid: a small box with the current status. */
+async function showScanned(o) {
   if (!$('#overlay').hidden) closeSheet(); // close the scanner sheet if it is open
   if (o.status === 'Void') return toast('Order ' + o.orderNo + ' dibatalkan', true);
-  if (o.status === 'Picked Up') return toast(o.customer + ' (' + o.orderNo + '): sudah diambil sebelumnya', true);
-  const title = o.status === 'Ready' ? 'Tandai sudah diambil?' : 'Belum siap diambil';
-  const msg = o.status === 'Ready'
-    ? o.customer + ' (' + o.orderNo + ')' + (o.balance > 0 ? ' · sisa ' + money(o.balance) : ' · Lunas') + '. Lanjutkan pengambilan?'
-    : o.customer + ' (' + o.orderNo + ') masih ' + slabel(o.status) + '. Tandai sudah diambil?';
-  if (!await askConfirm(title, msg, o.balance > 0 ? 'Bayar & ambil' : 'Sudah diambil')) { renderDetail(o); return; }
-  if (o.balance > 0) return collect(o, true, true); // unpaid: take payment first, then it is marked picked up
-  await rpc('setStatus', o.orderNo, 'Picked Up', S.staff);
-  toast('Sudah diambil: ' + o.customer + ' \u00b7 ' + o.orderNo);
-  if (document.body.dataset.tab === 'orders') loadOrders(true);
+  if (o.balance > 0) return renderDetail(o);
+  const out = o.status === 'Picked Up', title = 'Lunas \u00b7 ' + slabel(o.status);
+  const text = o.customer + ' \u00b7 ' + o.orderNo + '\nTotal ' + money(o.total) + (out && o.pickedAt ? '\nDiambil ' + fmtDT(o.pickedAt) + (o.pickedBy ? ' \u00b7 ' + o.pickedBy : '') : '');
+  const yes = await (out ? askConfirm(title, text, 'Lihat detail', false, 'Tutup') : askConfirm(title, text, 'Sudah diambil', false, 'Lihat detail'));
+  if (yes === null || (out && !yes)) return focusScan();
+  if (out || !yes) return renderDetail(o);
+  try {
+    await rpc('setStatus', o.orderNo, 'Picked Up', S.staff);
+    toast('Sudah diambil: ' + o.customer + ' \u00b7 ' + o.orderNo);
+    if (document.body.dataset.tab === 'orders') loadOrders(true);
+  } catch (e) { fail(e); }
+  focusScan();
 }
 async function handleScan(code, fromPopup) {
   if (scanBusy) return;
   code = orderFromCode(code);
   scanBusy = true; stopScan();
-  try {
-    const o = await rpc('getOrder', code);
-    await pickupScanned(o); return;
-  } catch (e) { fail(e); if (!fromPopup && (!e || e.message !== 'AUTH')) openScanSheet(); }
+  let o;
+  try { o = await rpc('getOrder', code); }
+  catch (e) { fail(e); if (!fromPopup && (!e || e.message !== 'AUTH')) openScanSheet(); return; }
   finally { scanBusy = false; }
+  showScanned(o);
 }
 
 /* ---------- Scanner in its own top-level window ----------
@@ -3406,7 +3409,7 @@ function openScan() { scanCb = null; openScannerWindow(true); } // default: new 
 $('#btnScan').addEventListener('click', openScan);
 
 /* ---------- hardware scanner (USB / Bluetooth keyboard-style) ----------
-   The field on the Pesanan tab keeps focus. The scanner types the code and presses Enter; the order detail opens.
+   The field on the Pesanan tab keeps focus. The scanner types the code and presses Enter; showScanned does the rest.
    inputmode="none" keeps the on-screen keyboard from popping up. */
 function focusScan() {
   const el = $('#scanIn');
@@ -3417,12 +3420,8 @@ function focusScan() {
   try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
 }
 async function openScanned(code) {
-  try {
-    const o = await rpc('getOrder', code);
-    if (o.status === 'Void') toast('Order ' + o.orderNo + ' dibatalkan', true);
-    else if (o.status === 'Picked Up') toast('Sudah diambil sebelumnya');
-    renderDetail(o);
-  } catch (e) { fail(e); focusScan(); }
+  try { showScanned(await rpc('getOrder', code)); }
+  catch (e) { fail(e); focusScan(); }
 }
 $('#scanIn').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== 'Tab') return;
