@@ -1905,7 +1905,7 @@ function rpcRaw(method) {
   const load = method === 'approvals' ? () => {} : busy; // asked every 8 s: no progress bar
   load(1);
   return new Promise((res, rej) => {
-    if (HOSTED && !API_URL) { load(-1); return rej(new Error('API_URL is empty in config.js (Apps Script web app URL)')); }
+    if (HOSTED && !API_URL) { load(-1); return rej(new Error('Alamat server tidak terbaca. Periksa internet, lalu muat ulang halaman.')); }
     const ok = r => {
       load(-1);
       if (r && r.ok) return res(r.data);
@@ -3003,7 +3003,7 @@ function editService(v) {
       <input type="search" id="fCustQ" data-sbox="1" placeholder="Cari nama atau nomor HP pelanggan">
       <div class="mspanel" id="fCustList"></div>
     </div>
-    <div class="swrow"><div><b>Tampil di POS</b><small>Jika mati, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
+    <div class="swrow"><div><b>Tampil di POS</b><small>Jika off, layanan tetap di sini tapi tidak terlihat oleh kasir.</small></div>
       <label class="sw"><input id="fActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="fCancel" type="button">Batal</button><button class="btn primary" id="fSave" type="button">Simpan</button></div>`);
   // Berlaku untuk pelanggan: same picker as the promo form
@@ -3130,7 +3130,7 @@ function vPromos() {
     const p = A.promos.find(x => x.id === id); if (!p) return;
     try {
       A.promos = await rpc('savePromo', Object.assign({}, p, { serviceIds: promoSvcIds(p), active: e.target.checked }));
-      toast(e.target.checked ? 'Promo aktif' : 'Promo mati'); vPromos();
+      toast(e.target.checked ? 'Promo aktif' : 'Promo off'); vPromos();
     } catch (err) { fail(err); vPromos(); }
   };
 }
@@ -3209,8 +3209,8 @@ function editPromo(v) {
       <button type="button" class="msbtn" id="pOlBtn"><span id="pOlTxt"></span>${chev}</button>
       <div class="mspanel" id="pOls" hidden>${olAll ? '<label class="mrow"><input type="checkbox" value="ALL"><b>Semua outlet</b></label>' : ''}${olList().map(o => `<label class="mrow"><input type="checkbox" value="${esc(o.code)}"><span>${esc(o.name)}</span></label>`).join('')}</div>
       <div class="hint" id="pOlHint"></div></div>` : ''}
-    <div class="swrow" style="margin-top:12px"><div><b>Gabung dengan diskon member</b><small>Aktif: diskon % tier member ikut berlaku di atas promo ini. Mati: diskon terbesar yang dipakai.</small></div><label class="sw"><input id="pStack" type="checkbox"${v && v.stackTier ? ' checked' : ''}><span></span></label></div>
-    <div class="swrow" style="margin-top:12px"><div><b>Aktif</b><small>Jika mati, promo dijeda.</small></div><label class="sw"><input id="pActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
+    <div class="swrow" style="margin-top:12px"><div><b>Gabung dengan diskon member</b><small>Aktif: diskon % tier member ikut berlaku di atas promo ini. Off: diskon terbesar yang dipakai.</small></div><label class="sw"><input id="pStack" type="checkbox"${v && v.stackTier ? ' checked' : ''}><span></span></label></div>
+    <div class="swrow" style="margin-top:12px"><div><b>Aktif</b><small>Jika off, promo dijeda.</small></div><label class="sw"><input id="pActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
     <div class="acts"><button class="btn" id="pCancel">Batal</button><button class="btn primary" id="pSave">Simpan</button></div>`);
 
   /* applies-to: multi-select combo */
@@ -3250,7 +3250,7 @@ function editPromo(v) {
     if (sg) { sg.hidden = who !== 'code'; if (who !== 'code' && limit === 'single') { limit = 'none'; $$('#pLimit button', m).forEach(b => b.classList.toggle('on', b.dataset.l === limit)); } }
     fitToggles($('#pLimit', m).parentNode);
     $('#pLimitHint', m).textContent = limit === 'single' ? 'Kode hanya bisa dipakai satu kali, oleh siapa saja. Setelah dipakai, kode pindah ke bagian Terpakai dan tidak berlaku lagi. Pesanan yang di-void membebaskannya kembali.' : limit === 'once'
-      ? 'Tiap pelanggan tersimpan mendapat promo ini untuk satu pesanan saja (pesanan void tidak dihitung). Butuh pelanggan tersimpan, jadi tidak berlaku untuk pembeli tanpa nama.'
+      ? 'Tiap pelanggan tersimpan mendapat promo ini untuk satu pesanan saja (pesanan void tidak dihitung).'
       : 'Pelanggan boleh memakai promo ini berkali-kali.';
   };
   $('#pLimit', m).onclick = e => { const b = e.target.closest('button'); if (b) { limit = b.dataset.l; paintLimit(); } };
@@ -3296,7 +3296,7 @@ function editPromo(v) {
     $('#pCustBox', m).hidden = who !== 'some'; $('#pCodeBox', m).hidden = who !== 'code';
     paintLimit();
     if (who === 'code' && !$('#pCode', m).value.trim()) $('#pCode', m).value = genCode();
-    $('#pWhoHint', m).textContent = { all: 'Semua pelanggan, termasuk pembeli tanpa nama.', guest: 'Pelanggan yang bukan Member, termasuk pembeli tanpa nama.', member: 'Hanya pelanggan yang ditandai Member di POS.', some: 'Hanya pelanggan yang dipilih di bawah.', code: 'Siapa pun yang menyebutkan kode ini ke kasir. Tidak pernah otomatis.' }[who];
+    $('#pWhoHint', m).textContent = { all: 'Semua pelanggan.', guest: 'Pelanggan yang bukan Member.', member: 'Hanya pelanggan yang ditandai Member di POS.', some: 'Hanya pelanggan yang dipilih di bawah.', code: 'Siapa pun yang menyebutkan kode ini ke kasir. Tidak pernah otomatis.' }[who];
     if (who === 'some') { paintCus(); await loadCus(); paintCus(); }
   };
   $('#pWho', m).onclick = e => { const b = e.target.closest('button'); if (b) { who = b.dataset.w; paintWho(); } };
@@ -3528,7 +3528,7 @@ async function vClosings() {
     if (warn) $('#clCard').insertAdjacentHTML('beforebegin', '<div class="alrt" style="margin-bottom:12px"><span>' + warn + '</span></div>');
     const lim = alertsOn() ? (Number(A.settings.CashAlertAmt) || 0) : 0;
     if (!rows.length) {
-      $('#clCard').innerHTML = '<div class="empty">Belum ada tutup kasir. Pegawai menutup hari dari POS.</div>';
+      $('#clCard').innerHTML = '<div class="empty">Belum ada tutup kasir. Kasir ditutup dari POS, dari halaman ini, atau otomatis.</div>';
       return;
     }
     const diffBadge = c => {
@@ -3578,7 +3578,7 @@ async function vClosings() {
       if ($('#clNext')) $('#clNext').onclick = () => { A.clPage++; paintMob(); window.scrollTo(0, 0); };
     };
     $('#clCard').innerHTML = deskTable + '<div class="cl-mob" id="clMobHost"></div>' +
-      '<div class="muted small cl-note-bar">Total diterima termasuk top-up, tanpa pembayaran Saldo Deposit (kolom sendiri). Seharusnya hanya menghitung cash dan top-up cash.</div>';
+      '<div class="muted small cl-note-bar">Total diterima termasuk top-up, tanpa pembayaran Saldo Deposit (kolom sendiri). Seharusnya = kas awal + cash + top-up cash.</div>';
     paintMob();
   } catch (e) { fail(e); }
 }
@@ -3688,7 +3688,7 @@ function paintCustomers() {
     ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 ? '' : ' hd'}">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}</td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
      ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
     </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span><span><button class="btn sm" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>` : '')
-    : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan saat kasir membuat pesanan dengan nama atau nomor HP.</div>';
+    : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan otomatis saat kasir membuat pesanan.</div>';
   $('#cCard').onclick = e => {
     if (e.target.closest('.sw')) return;
     const sk = e.target.closest('[data-sk]');
@@ -3726,7 +3726,7 @@ async function vCustomer(id) {
     '<button class="btn" id="cEdit">Ubah</button> <button class="btn" id="cMerge">Gabung duplikat</button> <button class="btn" id="cBack">Kembali ke pelanggan</button>') + `
     <div class="card"><div class="swrow" style="margin:0"><div><b>Kategori</b><small id="cCatTxt">${c.category === 'Member' ? 'Member' + (tierOfA(c.tierNow, c.tier) ? ' · ' + tierOfA(c.tierNow, c.tier).name + (c.tier && tierOfA(c.tierNow, c.tier).name.toLowerCase() === String(c.tier).toLowerCase() ? ' (diatur admin, diskon ' : ' (diskon ') + tierOfA(c.tierNow, c.tier).pct + '%)' : '') : 'Guest'}</small></div><label class="sw"><input id="cSw" type="checkbox"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></div>
       ${c.category === 'Member' && /^(true|1|on|yes)$/i.test(String(A.settings.TierOn || '')) && tiersOfA().length ? `<div class="field" style="margin:12px 0 0"><span>Tier member</span><select id="cTier"><option value="">Otomatis (dari belanja)</option>${tiersOfA().map(t => `<option value="${esc(t.name)}"${String(c.tier || '').toLowerCase() === t.name.toLowerCase() ? ' selected' : ''}>${esc(t.name)} (diskon ${t.pct}%)</option>`).join('')}</select><div class="hint">Otomatis mengikuti aturan belanja tahunan (lihat Pengaturan). Memilih tier mengaturnya manual, apa pun belanjanya.</div></div>` : ''}
-      ${c.category === 'Member' && tierOfA(c.tierNow, c.tier) && tierOfA(c.tierNow, c.tier).benefit ? '<div class="small" style="margin-top:8px">Keuntungan: ' + esc(tierOfA(c.tierNow, c.tier).benefit) + '</div>' : ''}${c.category === 'Member' && c.tierNow && c.tierNow.until ? '<div class="small muted" style="margin-top:8px">Tier aktif sampai 31 Des ' + c.tierNow.until + ' · belanja tahun ini ' + money(c.yearSpent || 0) + '</div>' : ''}<div class="hint" style="margin-top:8px">Off = Guest, aktif = Member. Promo Member hanya untuk Member. Guest dan pembeli tanpa nama mendapat promo Semua dan Guest.</div>
+      ${c.category === 'Member' && tierOfA(c.tierNow, c.tier) && tierOfA(c.tierNow, c.tier).benefit ? '<div class="small" style="margin-top:8px">Keuntungan: ' + esc(tierOfA(c.tierNow, c.tier).benefit) + '</div>' : ''}${c.category === 'Member' && c.tierNow && c.tierNow.until ? '<div class="small muted" style="margin-top:8px">Tier aktif sampai 31 Des ' + c.tierNow.until + ' · belanja tahun ini ' + money(c.yearSpent || 0) + '</div>' : ''}<div class="hint" style="margin-top:8px">Off = Guest, aktif = Member. Promo Member hanya untuk Member. Guest mendapat promo Semua dan Guest.</div>
       ${c.address ? `<div class="small" style="margin-top:10px">Alamat: ${esc(c.address)}</div>` : ''}${c.birthday ? `<div class="small" style="margin-top:6px">Ulang tahun: ${esc(bdTxt(c.birthday))}</div>` : ''}</div>
     <div class="card"><h3>Catatan</h3>
       <textarea id="cNoteBox" rows="3" maxlength="500" placeholder="Tambah catatan tentang pelanggan ini" style="width:100%">${esc(c.note)}</textarea>
@@ -3917,7 +3917,7 @@ function paintInsights(data) {
       ${top.map((c, i) => `<tr class="click" data-id="${esc(c.id)}"><td><b>${i + 1}. ${esc(c.name)}</b>${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="num">${c.orders}</td><td class="num">${money(c.spent)}</td><td class="small">${c.lastVisit ? esc(fmtD(c.lastVisit)) : '-'}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">Belum ada belanja</div>') +
     `<div style="padding:16px 16px 4px;border-top:1px solid var(--line)"><h2>Pelanggan baru vs kembali</h2>
-      <div class="small muted">Baru = pesanan pertama kali di bulan itu. Kembali = pernah pesan sebelumnya. Pembeli tanpa nama tidak dihitung.</div></div>` +
+      <div class="small muted">Baru = pesanan pertama kali di bulan itu. Kembali = pernah pesan sebelumnya.</div></div>` +
     (ms.length ? `<div class="tbl"><table><thead><tr><th>Bulan</th><th class="num">Baru</th><th class="num">Kembali</th><th class="num">Aktif</th><th class="num">Porsi kembali</th></tr></thead><tbody>
       ${ms.map(m => `<tr><td><b>${esc(monthLbl(m.month))}</b></td><td class="num">${m.nw}</td><td class="num">${m.rt}</td><td class="num">${m.nw + m.rt}</td><td class="num">${pct(m.rt, m.nw + m.rt)}%</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">Belum ada pesanan</div>');
@@ -4359,7 +4359,7 @@ function auDetail(x) {
 async function vAudit() {
   const T = A.audit;
   const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas pegawai: void, ubah item, diskon, persetujuan, kasir dibuka lagi, dan login.') + `
+  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas: pesanan, void, ubah item, diskon, persetujuan, tutup kasir, saldo, login dan pengguna, outlet, impor, dan reset.') + `
     <div class="toolbar" id="auBar">
       ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Closing', 'Kasir'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Cari pengguna, pesanan, detail" value="${esc(T.q)}" style="min-width:220px">
@@ -4377,7 +4377,7 @@ async function vAudit() {
     $('#auCount').textContent = rows.length + ' catatan';
     $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
       ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}</td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
-      </tbody></table></div>` : '<div class="empty">Belum ada catatan. Catatan muncul saat pesanan di-void, jumlah diubah, diskon diberikan, atau kasir dibuka lagi.</div>';
+      </tbody></table></div>` : '<div class="empty">Belum ada catatan. Catatan muncul saat ada aktivitas seperti void, diskon, perubahan saldo, atau login.</div>';
     $('#auCard').onclick = e => { const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no) orderDetail(tr.dataset.no); };
   };
   $('#auBar').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; T.f = b.dataset.f; $$('#auBar [data-f]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
@@ -4387,7 +4387,7 @@ async function vAudit() {
   $('#auClr').onclick = () => { T.from = ''; T.to = ''; vAudit(); };
   const my = ++auSeq;
   try { const r = await rpc('auditLog', { from: T.from, to: T.to }); if (my !== auSeq || A.tab !== 'audit') return; T.rows = r.rows || []; paint(); }
-  catch (e) { if (my !== auSeq || !$('#auCard')) return; fail(e); $('#auCard').innerHTML = '<div class="empty">Gagal memuat log aktivitas.<br><span class="small">Tambahkan fungsi audit ke Code.gs lalu deploy ulang.</span></div>'; }
+  catch (e) { if (my !== auSeq || !$('#auCard')) return; fail(e); $('#auCard').innerHTML = '<div class="empty">Gagal memuat log aktivitas.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
 }
 //* ======================= TOP-UP (saldo ledger) ======================= */
 A.tu = { p: 'month', f: { from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), type: '', q: '' }, last: null };
@@ -4460,7 +4460,7 @@ async function loadTopups() {
     const r = await rpc('topups', T.f);
     if (seq !== tuSeq || A.tab !== 'topups') return;
     T.last = r; paintTopups();
-  } catch (e) { fail(e); const c = $('#tuCard'); if (c) c.innerHTML = '<div class="empty">Gagal memuat top-up.<br><span class="small">Perbarui fungsi top-up di Code.gs lalu deploy ulang.</span></div>'; }
+  } catch (e) { fail(e); const c = $('#tuCard'); if (c) c.innerHTML = '<div class="empty">Gagal memuat top-up.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
 }
 function paintTopups() {
   const r = A.tu.last, c = $('#tuCard'); if (!r || !c) return;
@@ -4603,7 +4603,7 @@ async function vUsers() {
     A.users = await rpc('users');
     if (A.tab !== 'users') return;
     paint();
-  } catch (e) { fail(e); $('#usCard').innerHTML = '<div class="empty">Gagal memuat pengguna.<br><span class="small">Pastikan fungsi pengguna sudah ada di Code.gs dan web app sudah di-deploy ulang.</span></div>'; }
+  } catch (e) { fail(e); $('#usCard').innerHTML = '<div class="empty">Gagal memuat pengguna.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
 }
 function editUser(v) {
   let role = v ? v.role : 'cashier';
@@ -4633,7 +4633,7 @@ function editUser(v) {
         : r === 'manager' ? 'Manager melihat dan mengelola outlet yang dicentang. Pesanan yang ia buat di POS masuk ke outlet pertama yang dicentang.' + (A.role === 'admin' ? ' Tidak ada yang dicentang = semua outlet.' : '')
         : r === 'supervisor' ? 'Supervisor hanya melihat dan mengelola outlet ini di Back Office.' : 'Kasir hanya bekerja di outlet ini.';
     }
-    $('#uRoleHint', m).textContent = r === 'admin' ? 'Akses admin penuh ke POS dan Back Office.' : (r === 'manager' || r === 'supervisor' ? 'Akun ' + r + ': POS + Back Office (tidak bisa melihat Log aktivitas/peringatan, menyesuaikan poin/saldo, atau mengubah pengaturan keamanan).' : 'Akun kasir untuk kerja harian di POS.');
+    $('#uRoleHint', m).textContent = r === 'admin' ? 'Akses admin penuh ke POS dan Back Office.' : r === 'manager' ? 'Akun manager: POS + Back Office, tanpa Log aktivitas, penyesuaian poin/saldo, dan sebagian pengaturan.' : (r === 'supervisor' ? 'Akun supervisor: POS + Back Office untuk outletnya. Pengaturan hanya lihat, tanpa Operasional dan Log aktivitas.' : 'Akun kasir untuk kerja harian di POS.');
   };
   setRole(role);
   $('#uRoleSeg', m).onclick = e => { const b = e.target.closest('button'); if (b) setRole(b.dataset.r); };
@@ -4862,7 +4862,7 @@ function vSettings() {
         <label class="field"><span>Kode negara (untuk WhatsApp)</span><input id="sCC" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
       </div>
       <div class="card"><h3>Akses</h3>
-        <div class="hint">Semua orang masuk dengan username dan PIN masing-masing. Admin dan manager membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
+        <div class="hint">Semua orang masuk dengan username dan PIN masing-masing. Admin, manager, dan supervisor membuka Back Office, kasir membuka POS. Tambah orang, ganti PIN, atau keluarkan dari semua perangkat di halaman Pengguna.</div>
         <button class="btn sm" id="goUsers" type="button">Buka Pengguna</button>
       </div>
       <div class="card set-card"><h3>Hutang (bayar nanti)</h3>
@@ -5003,7 +5003,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       <div class="card set-card"><h3>Auto Tutup Kasir</h3>
         <div class="swrow"><div><b>Tutup shift otomatis</b><small id="sAcTxt"></small></div><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Auto Tutup Kasir"><span></span></label></div>
         <div id="sAcBox"><label class="field"><span>Tutup jam</span><input id="sAcTime" type="time" value="${esc(s.AutoCloseTime || '21:00')}"></label>
-        <div class="hint">Setelah jam ini, server menutup shift yang masih buka, dengan kas dihitung sama dengan kas seharusnya. Dicek tiap 30 menit dari 19:00 sampai 23:30, jadi jam sebelum 19:00 ditutup pukul 19:00. Shift yang sudah ditutup kasir tidak diubah. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
+        <div class="hint">Setelah jam ini, server menutup shift yang masih buka, dan kasnya ditandai belum dihitung. Dicek tiap 30 menit dari 19:00 sampai 23:30, jadi jam sebelum 19:00 ditutup pukul 19:00. Shift yang sudah ditutup kasir tidak diubah. Pegawai tetap bisa mengisi hitungan asli nanti.</div></div>
       </div>
 
       <div class="card set-card"><h3>Batas kasir &amp; peringatan</h3>
@@ -5272,7 +5272,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     lgBusy(true);
     try {
       A.settings = await rpc('saveSettings', { Logo: data });
-      if ((A.settings.Logo || '') !== data) throw new Error("Server tidak menyimpan logo. Tambahkan 'Logo' ke daftar kunci di adminSaveSettings_ di Code.gs lalu deploy ulang.");
+      if ((A.settings.Logo || '') !== data) throw new Error('Logo tidak tersimpan. Periksa internet, lalu coba lagi.');
       toast(data ? 'Logo disimpan' : 'Logo dihapus'); vSettings();
     } catch (e) { fail(e); lgBusy(false); }
   };

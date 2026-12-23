@@ -923,7 +923,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   }
   window.onerror=function(m,src,line,col){show('JS error: '+m+' (line '+line+':'+col+')');};
   window.addEventListener('unhandledrejection',function(e){show('Error: '+((e.reason&&e.reason.message)||e.reason));});
-  setTimeout(function(){if(!window.__posReady)show('Script POS tidak berjalan. Pastikan seluruh isi Index.html tersalin utuh, lalu deploy versi baru.');},4000);
+  setTimeout(function(){if(!window.__posReady)show('Aplikasi tidak bisa dibuka. Periksa internet, lalu muat ulang halaman.');},4000);
 })();
 </script>
 <script src="config.js?v=3"></script><!-- bump v when config.js changes: phones keep cached copies -->
@@ -1157,7 +1157,7 @@ function rpcCore(quiet, method, args) {
   busy(1);
   return new Promise((res, rej) => {
     const gas = window.google && google.script && google.script.run; // served by Apps Script itself
-    if (!gas && !API_URL) { busy(-1); return rej(new Error('API_URL belum diisi di config.js (URL web app Apps Script). Muat ulang halaman.')); }
+    if (!gas && !API_URL) { busy(-1); return rej(new Error('Alamat server tidak terbaca. Periksa internet, lalu muat ulang halaman.')); }
     let done = false;
     const tm = setTimeout(() => { if (done) return; done = true; busy(-1); const er = new Error('Server tidak merespons. Periksa internet lalu coba lagi.'); er.net = true; er.unsure = true; netBad(true); rej(er); }, 12000); // the server answers in under a second: 12 s means the line is down
     const ok = r => {
@@ -4055,7 +4055,7 @@ $('#tab-more').addEventListener('click', async e => {
   else if (e.target.closest('#sAuto')) {
     const b = e.target.closest('#sAuto'), on = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0');
-    toast('Cetak otomatis ' + (on ? 'nyala' : 'mati'));
+    toast('Cetak otomatis ' + (on ? 'aktif' : 'off'));
   }
   else if (e.target.closest('#sCopies [data-cp]')) {
     const b = e.target.closest('[data-cp]'); if (b.getAttribute('aria-pressed') === 'true') return;
