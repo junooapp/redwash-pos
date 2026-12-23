@@ -4929,6 +4929,11 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
         <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika off, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
       </div>
 
+      <div class="card set-card b-wide"><h3>Persetujuan void</h3>
+        <div class="swrow"><div><b>Kasir minta persetujuan untuk void</b><small id="sVkTxt"></small></div><label class="sw"><input class="add-sw" id="sVkOn" type="checkbox"${featOn('VoidAskOn') ? ' checked' : ''} aria-label="Persetujuan void"><span></span></label></div>
+        <div class="hint">Permintaan dijawab supervisor, manager, atau admin di Back Office. Pegawai selain kasir bisa langsung membatalkan pesanan.</div>
+      </div>
+
       <div class="card set-card b-wide"><h3>Operasional</h3>
         <div class="swrow"><div><b>Menu Operasional</b><small id="sOpTxt"></small></div><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Operasional"><span></span></label></div>
         <div class="hint">Jika off, menu Operasional disembunyikan untuk manager. Admin tetap bisa membuka dan mengisinya. Data MDR, pengeluaran dan laporan tetap tersimpan.</div>
@@ -5113,6 +5118,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   bindSw('#sAoOn', '#sAoTxt', '#sAoBox', 'Aktif. Shift dimulai otomatis pada jam di bawah.', 'Off. Kasir memulai shift manual.');
   bindSw('#sAcOn', '#sAcTxt', '#sAcBox', 'Aktif. Shift ditutup otomatis pada jam di bawah.', 'Off. Kasir menutup shift manual.');
   bindSw('#sCmOn', '#sCmTxt', null, 'Aktif. Ringkasan menampilkan perubahan vs periode sebelumnya.', 'Off. Ringkasan hanya menampilkan periode ini.');
+  bindSw('#sVkOn', '#sVkTxt', null, 'Aktif. Kasir harus menunggu persetujuan sebelum pesanan dibatalkan.', 'Off. Kasir bisa langsung membatalkan pesanan, alasan tetap wajib.');
   bindSw('#sCrOn', '#sCrTxt', null, 'Aktif. Per kasir menampilkan diskon, void dan selisih kas.', 'Off. Per kasir hanya menampilkan pesanan, penjualan dan omset.');
   [['#sOpOn', 'Aktif. Menu Operasional tampil untuk admin dan manager.', 'Off. Menu Operasional hanya tampil untuk admin.'],
    ['#sPfOn', 'Aktif. Kartu Pembagian Profit tampil di Laporan Operasional.', 'Off. Kartu Pembagian Profit disembunyikan.'],
@@ -5279,7 +5285,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       AutoOpenOn: $('#sAoOn').checked ? 'true' : 'false', AutoOpenTime: $('#sAoTime').value, AutoOpenCash: $('#sAoCash').value.replace(/\D/g, ''),
       AutoCloseOn: $('#sAcOn').checked ? 'true' : 'false', AutoCloseTime: $('#sAcTime').value,
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
-      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
+      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false', VoidAskOn: $('#sVkOn').checked ? 'true' : 'false',
       ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false'])),
       ...(oneCh ? { OneReceipt: oneL.map(c => c.id).join(',') } : {}),
       ...($('#sTag') ? { TagItemsOn: String($('#sTag').value === 'all'), TagOneItemOn: String($('#sTag').value === 'one') } : {})

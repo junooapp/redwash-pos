@@ -1867,6 +1867,7 @@ const depositOn = () => /^(true|1|on|yes)$/i.test(String(S.settings.DepositOn ||
 const tierOffAmt = base => (PCTX.tier && PCTX.cat === 'Member') ? Math.max(0, Math.min(Math.round(base * (Number(PCTX.tier.pct) || 0) / 100), base)) : 0;
 const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.settings.MaxDiscPct == null ? '' : S.settings.MaxDiscPct).trim(); return v === '' ? null : Number(v); };
 const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
+const voidAsk = () => !isBoss() && defOn(S.settings.VoidAskOn); // cancelling needs an approval from Back Office
 const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* Sends the request to Back Office and waits for the answer there. Resolves with an approval token, or '' when withdrawn, refused or too late. */
@@ -2943,10 +2944,10 @@ function renderDetail(o) {
   const vd = $('#dVoid', body);
   if (vd) vd.onclick = () => {
     const vb = openSheet(`<h3>Batalkan pesanan</h3>
-      <div class="small muted" style="margin-bottom:10px">${esc(o.orderNo)} \u00b7 ${esc(o.customer)} \u00b7 ${money(o.total)}<br>Pembayaran akan dikembalikan di tutup kasir hari ini.${isBoss() ? '' : '<br>Perlu persetujuan dari Back Office.'}</div>
+      <div class="small muted" style="margin-bottom:10px">${esc(o.orderNo)} \u00b7 ${esc(o.customer)} \u00b7 ${money(o.total)}<br>Pembayaran akan dikembalikan di tutup kasir hari ini.${voidAsk() ? '<br>Perlu persetujuan dari Back Office.' : ''}</div>
       <span class="lbl">Alasan pembatalan (wajib)</span>
       <input id="vNote" type="text" maxlength="120" placeholder="Contoh: salah input, pelanggan batal" autocomplete="off">
-      <div class="btnrow"><button class="btn" id="vNo" type="button">Kembali</button><button class="btn danger" id="vGo" type="button">${isBoss() ? 'Batalkan Pesanan' : 'Minta persetujuan'}</button></div>`, true);
+      <div class="btnrow"><button class="btn" id="vNo" type="button">Kembali</button><button class="btn danger" id="vGo" type="button">${voidAsk() ? 'Minta persetujuan' : 'Batalkan Pesanan'}</button></div>`, true);
     const vn = $('#vNote', vb), go = $('#vGo', vb);
     $('#vNo', vb).onclick = () => renderDetail(o);
     const run = async () => {
@@ -2954,8 +2955,8 @@ function renderDetail(o) {
       if (!reason) return fieldErr(vn, 'Alasan wajib diisi');
       go.disabled = true;
       try {
-        const tok = isBoss() ? '' : await askApproval('Batalkan pesanan ' + o.orderNo + '. Alasan: ' + reason + '.', { kind: 'void', ref: o.orderNo, reason });
-        if (!isBoss() && !tok) { go.disabled = false; return; }
+        const ask = voidAsk(), tok = !ask ? '' : await askApproval('Batalkan pesanan ' + o.orderNo + '. Alasan: ' + reason + '.', { kind: 'void', ref: o.orderNo, reason });
+        if (ask && !tok) { go.disabled = false; return; }
         renderDetail(await rpc('voidOrder', o.orderNo, S.staff, reason, tok)); toast('Pesanan dibatalkan');
       }
       catch (e) { fail(e); go.disabled = false; }
