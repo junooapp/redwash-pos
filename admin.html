@@ -2078,10 +2078,12 @@ function paintApv(list) {
       <div class="apv-b"><button class="btn" type="button" data-apv="${esc(q.id)}">Tolak</button><button class="btn primary" type="button" data-apv="${esc(q.id)}" data-yes="1">Setujui</button></div></div>`).join('')}</div>`;
   if (fresh) toast('Ada permintaan persetujuan dari kasir');
 }
+/* An answer that never comes must not stop the asking: given up after 12 s, like the cashier app. */
+const within = p => Promise.race([p, new Promise((ok, no) => setTimeout(() => no(new Error('Server tidak merespons. Periksa internet lalu coba lagi.')), 12000))]);
 async function checkApv() {
   if (document.hidden || !A.pin || !$('#lock').hidden || APV.busy) return;
   APV.busy = true;
-  try { const l = await rpcRaw('approvals'); if ($('#lock').hidden) paintApv(l); } catch (e) { /* asked again in 8 s */ }
+  try { const l = await within(rpcRaw('approvals')); if ($('#lock').hidden) paintApv(l); } catch (e) { /* asked again in 8 s */ }
   APV.busy = false;
 }
 setInterval(checkApv, 8000);
@@ -2093,7 +2095,7 @@ $('#apvWrap').addEventListener('click', async e => {
   const b = e.target.closest('[data-apv]'); if (!b || APV.busy) return;
   const yes = !!b.dataset.yes; APV.busy = true;
   $$('button', b.parentNode).forEach(x => { x.disabled = true; });
-  try { const l = await rpcRaw('answerApproval', b.dataset.apv, yes); paintApv(l); toast(yes ? 'Disetujui' : 'Ditolak'); }
+  try { const l = await within(rpcRaw('answerApproval', b.dataset.apv, yes)); paintApv(l); toast(yes ? 'Disetujui' : 'Ditolak'); }
   catch (x) { fail(x); APV.list = []; $('#apvWrap').innerHTML = ''; $('#apvWrap').hidden = true; }
   APV.busy = false; checkApv();
 });
@@ -3065,7 +3067,7 @@ function vPromos() {
       <td class="small">${esc(whoTxt(p))}</td>
       <td>${p.minQty ? qtyId(p.minQty) : '–'}</td>
       <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}</td>
-      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Mati'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
+      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Off'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
       <td class="num">${mine ? `<button class="btn sm" data-ed="${esc(p.id)}">Ubah</button> <button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
   };
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
@@ -3700,7 +3702,7 @@ async function vCustomer(id) {
     <div class="card" id="cPts"><div class="swrow" style="margin:0"><div><b>Poin loyalti</b><small>${c.category === 'Member' ? 'Senilai ' + money(r.points * (Number(A.settings.LoyaltyValue) || 0)) + ' di POS' + (r.pointsNext && r.pointsNext.pts > 0 ? '. ' + num(r.pointsNext.pts) + ' poin kedaluwarsa ' + fmtD(r.pointsNext.date) : '') : 'Hanya Member yang dapat poin. Aktifkan Member di atas untuk mulai.'}</small></div>
         <div class="swval"><b>${num(r.points)}</b><button class="btn sm" id="cAdj" type="button">Sesuaikan</button></div></div>
       ${r.ledger.length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat poin<small class="acc-cnt">${r.ledger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Poin</th><th>Catatan</th><th>Oleh</th></tr></thead><tbody>${r.ledger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.points < 0 ? 'neg' : 'pos'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td><td class="small">${esc(l.note)}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>
+        <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Poin</th><th>Catatan</th><th>Oleh</th></tr></thead><tbody>${r.ledger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(PTS_T[l.type] || l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.points < 0 ? 'neg' : 'pos'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td><td class="small">${esc(logId(l.note))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>
     ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>${r.depBonus ? 'Uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) + '. ' : ''}${isMgr() ? 'Hanya admin yang bisa mengubah atau mengembalikan saldo.' : 'Sesuaikan hanya mengubah saldo. Kembalikan juga mencatat uang keluar dari kas.'}</small></div>
         <div class="swval"><b>${money(r.deposit || 0)}</b>${r.deposit - (r.depBonus || 0) > 0 ? '<button class="btn sm" id="cDepOut" type="button">Kembalikan</button>' : ''}<button class="btn sm" id="cDepAdj" type="button">Sesuaikan</button></div></div>
       ${(r.depLedger || []).length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat saldo<small class="acc-cnt">${r.depLedger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -4006,7 +4008,7 @@ function importCustomers() {
   const normPhone = raw => { let d = String(raw || '').replace(/\D/g, ''); if (!d) return ''; if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d; return d; }; // same rule as Code.gs normPhone_
   const tiers = tiersOfA(), on = {}, col = {};
   let head = [], rows = [], keep = [], phones = new Set(), names = new Set(), opts = '';
-  rpc('customerList').then(l => { A.cust.list = l || []; (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
+  rpc('customerList').then(l => { A.cust.list = l || []; (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); else names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
   $('#iCancel', m).onclick = closeModal;
   const find = re => head.findIndex(h => re.test(String(h).trim().toLowerCase()));
   function optCols() { // one column picker per ticked chip
@@ -4068,12 +4070,19 @@ function importCustomers() {
     $('#iGo', m).disabled = !keep.length; $('#iGo', m).textContent = keep.length ? 'Impor ' + keep.length + ' pelanggan' : 'Tidak ada yang diimpor';
   }
   $('#iGo', m).onclick = async ev => {
-    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Importing…';
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Mengimpor…';
+    const all = keep.slice(0, 5000), r = { added: 0, skipped: 0 };
     try {
-      const r = await rpc('importCustomers', keep.slice(0, 5000));
+      for (let i = 0; i < all.length; i += 1000) { // in groups: the server may ask the database only so often in one request. Trying again after a break skips what is already in
+        const x = await rpc('importCustomers', all.slice(i, i + 1000)); r.added += x.added; r.skipped += x.skipped;
+        b.textContent = 'Mengimpor… ' + Math.min(i + 1000, all.length) + ' dari ' + all.length;
+      }
       A.cust.list = null; A.cust.page = 0; RC.clear();
       closeModal(); toast(r.added + ' pelanggan diimpor' + (r.skipped ? ', ' + r.skipped + ' dilewati' : '')); vCustomers();
-    } catch (e) { fail(e); paint(); }
+    } catch (e) {
+      if (r.added && e.message !== 'AUTH') { A.cust.list = null; RC.clear(); e = new Error(r.added + ' pelanggan sudah masuk, lalu berhenti: ' + e.message + '. Ketuk Impor lagi untuk sisanya.'); }
+      fail(e); paint();
+    }
   };
 }
 /* ---- Export every customer to an Excel file; the first eight columns use the names Import looks for, so the file can go back in ---- */
@@ -4161,12 +4170,12 @@ async function mergeInto(c) {
 async function openDupes() {
   let groups;
   try { groups = await rpc('customerDupes'); } catch (e) { return fail(e); }
-  // Penting: same phone, or same name with no phone that disagrees. Perlu dicek: same name, different phones (often different people).
+  // Penting: same phone, or same name and nobody has a phone. Perlu dicek: same name, but different phones or only some have one (different people).
   const ids = { sure: [], unsure: [] };
   groups.forEach((g, i) => ids[g.check ? 'unsure' : 'sure'].push(i));
   let tab = ids.sure.length || !ids.unsure.length ? 'sure' : 'unsure';
   const st = groups.map(g => ({ keep: 0, on: new Set(g.check ? [] : g.members.slice(1).map(x => String(x.id))) }));
-  const kind = g => g.reason.indexOf('HP sama') === 0 ? ['HP sama', 'b-Live'] : (g.check ? ['HP beda', 'b-Partial'] : ['Nama sama', 'b-Received']);
+  const kind = g => g.reason.indexOf('HP sama') === 0 ? ['HP sama', 'b-Live'] : (g.check ? ['Cek dulu', 'b-Partial'] : ['Nama sama', 'b-Received']);
   const meta = x => esc(x.phone || 'Tanpa HP') + ' · ' + x.orders + ' pesanan · ' + money(x.spent) + (x.lastVisit ? ' · terakhir ' + esc(fmtD(x.lastVisit)) : '');
   const card = i => {
     const g = groups[i], s = st[i], k = g.members[s.keep], n = s.on.size, [label, cls] = kind(g);
@@ -4186,7 +4195,7 @@ async function openDupes() {
   if (!list) return;
   const paint = () => {
     $$('#dupTab button', w).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-    list.innerHTML = (tab === 'unsure' && ids.unsure.length ? '<p class="dup-intro">Nama sama tapi No. HP berbeda: sering kali orang yang berbeda. Centang hanya yang benar-benar sama.</p>' : '') +
+    list.innerHTML = (tab === 'unsure' && ids.unsure.length ? '<p class="dup-intro">Nama sama, tapi No. HP berbeda atau hanya sebagian yang punya: biasanya orang yang berbeda. Centang hanya yang benar-benar sama.</p>' : '') +
       (ids[tab].length ? ids[tab].map(card).join('') : '<div class="empty">Tidak ada grup di sini.</div>');
     pageBlocks($$('.dup', list), 10);
   };
@@ -4293,12 +4302,27 @@ function exportDebtCsv() {
 }
 /* ======================= AUDIT LOG ======================= */
 A.audit = { rows: null, f: '', q: '', from: '', to: '' };
+/* Older lines and sign-in lines are stored in English: shown in Indonesian, the stored text stays. */
+const LOG_ID = [
+  [/^LOCKED/, 'TERKUNCI'], [/^FAILED/, 'GAGAL'], [/^((?:TERKUNCI|GAGAL) )?(POS|Back office) login\b/, (m, a, b) => (a ? a + 'masuk ' : 'Masuk ') + (b === 'POS' ? 'aplikasi kasir' : 'Back Office')],
+  [/^GAGAL PIN change/, 'GAGAL ganti PIN'], [/^PIN changed by user$/, 'PIN diganti sendiri'], [/^(TERKUNCI|GAGAL) approvals?\b/, '$1 menyetujui'], [/ \u00b7 tried /, ' \u00b7 dicoba '],
+  [/ for (\S+ )?(\d+) min \u00b7 5 wrong tries$/, (m, u, n) => ' ' + (u || '') + n + ' menit \u00b7 5 kali salah'], [/ \u00b7 wrong (old )?PIN\b/, (m, o) => ' \u00b7 PIN ' + (o ? 'lama ' : '') + 'salah'], [/ \((\d+) of (\d+)\)$/, ' ($1 dari $2)'],
+  [/^(Created|Updated|Deleted|Activated|Deactivated) (user|outlet) /, (m, a, b) => ({ Created: 'Dibuat', Updated: 'Diubah', Deleted: 'Dihapus', Activated: 'Diaktifkan', Deactivated: 'Dinonaktifkan' })[a] + ': ' + b + ' '],
+  [/ \u00b7 PIN set$/, ' \u00b7 PIN diatur'], [/ \u00b7 inactive$/, ' \u00b7 nonaktif'], [/^Renamed outlet (\S+) to (\S+)/, 'Kode outlet $1 diganti $2'], [/ \u00b7 Operasional rows not moved$/, ' \u00b7 baris Operasional belum pindah'],
+  [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '],
+  [/^Imported (\d+) customers, skipped (\d+)$/, '$1 pelanggan diimpor, $2 dilewati'],
+  [/^(Total .+?), paid /, '$1, dibayar '], [/^Discount (.+?) on subtotal /, 'Diskon $1 dari subtotal '], [/ \(includes ([^()]+?) from points\)/, ' (termasuk $1 dari poin)'], [/ \(includes ([^()]+?) tier\)/, ' (termasuk $1)'],
+  [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],
+  [/^Order voided$/, 'Pesanan dibatalkan'], [/^Used on this order$/, 'Dipakai di pesanan ini'], [/^Returned: order changed$/, 'Dikembalikan: pesanan diubah'], [/^Birthday bonus /, 'Bonus ulang tahun ']
+];
+const logId = t => LOG_ID.reduce((s, r) => s.replace(r[0], r[1]), String(t || ''));
+const PTS_T = { Earn: 'Didapat', Redeem: 'Ditukar', Adjust: 'Penyesuaian', Birthday: 'Ulang tahun', Void: 'Batal', Expire: 'Hangus' };
 /* Void and Discount details hold plain numbers ("Total 50000"): show them as money. Quantity details and the typed reason stay as they are. Works for old entries too. */
 function auDetail(x) {
   const d = String(x.detail || '');
-  if (x.action !== 'Void' && x.action !== 'Discount') return d;
+  if (x.action !== 'Void' && x.action !== 'Discount') return logId(d);
   const i = d.indexOf(' | Alasan: '), head = i < 0 ? d : d.slice(0, i), tail = i < 0 ? '' : d.slice(i);
-  return head.replace(/\b(Total|paid|Discount|subtotal|includes)\s+(\d+)\b/g, (m, k, n) => k + ' ' + money(Number(n))) + tail;
+  return logId(head.replace(/\b(Total|paid|Discount|subtotal|includes)\s+(\d+)\b/g, (m, k, n) => k + ' ' + money(Number(n)))) + tail;
 }
 async function vAudit() {
   const T = A.audit;
@@ -4317,7 +4341,7 @@ async function vAudit() {
     </div><div class="card flush" id="auCard">${SK.rows(8)}</div>`;
   const paint = () => {
     const q = T.q.toLowerCase();
-    const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f) && (!q || (x.user + ' ' + x.orderNo + ' ' + x.detail).toLowerCase().indexOf(q) >= 0));
+    const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f) && (!q || (x.user + ' ' + x.orderNo + ' ' + auDetail(x)).toLowerCase().indexOf(q) >= 0));
     $('#auCount').textContent = rows.length + ' catatan';
     $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
       ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}</td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
@@ -4422,7 +4446,7 @@ function paintTopups() {
       <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Top-up', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
   const sums = `<span>${r.count} entri</span><span>Kembali dari pesanan void <b>${money(r.refundTotal)}</b></span><span>Penyesuaian <b>${money(r.adjustTotal)}</b></span>`;
   c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Oleh</th></tr></thead><tbody>
-    ${r.rows.map(x => `<tr${x.customer !== 'Deleted customer' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}</td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${esc([x.method, x.note, tuBn(x)].filter(Boolean).join(' · ') || '-')}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
+    ${r.rows.map(x => `<tr${x.customer !== 'Pelanggan dihapus' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}</td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${esc([x.method, x.note, tuBn(x)].filter(Boolean).join(' · ') || '-')}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
     </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px">Menampilkan ' + r.rows.length + ' dari ' + r.count + ' terbaru. Persempit tanggal untuk melihat yang lebih lama.</div>' : ''}` : '<div class="empty">Tidak ada catatan di periode ini.</div>');
   c.onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr && tr.dataset.id) { A.cust.sel = tr.dataset.id; show('customers'); } };
 }

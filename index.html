@@ -1130,7 +1130,7 @@ function fieldErr(el, msg) { // error shown under its field (and announced), cle
 }
 function busy(d) { S.busy += d; $('#busy').classList.toggle('on', S.busy > 0); }
 const busyBar = busy;
-const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Something went wrong', true); };
+const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Terjadi kesalahan', true); };
 
 function rpc(method) { return rpcCore(false, method, Array.prototype.slice.call(arguments, 1)); }
 function rpcQ(method) { return rpcCore(true, method, Array.prototype.slice.call(arguments, 1)); } // quiet: background sync, no progress bar
@@ -1154,7 +1154,7 @@ function rpcCore(quiet, method, args) {
       busy(-1); netBad(false);
       if (r && r.ok) return res(r.data);
       if (!r) return rej(new Error('Respons server kosong. Coba lagi.'));
-      const m = (r && r.error) || 'Unknown error';
+      const m = (r && r.error) || 'Kesalahan tidak diketahui';
       if (m === 'AUTH') needPin();
       rej(new Error(m));
     };
@@ -2121,24 +2121,25 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
-  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0;
+  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {};
   const phKey = v => { // same rule as normPhone on the server
     let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
     if (!d) return '';
     if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d;
     return d;
   };
-  /* A saved customer typed by hand (phone, or the exact name without a phone) is priced like one picked from the list. */
+  /* A saved customer typed by hand is priced like one picked from the list: by phone, or by the exact name when neither has a phone (nameOnly on the server). */
   const findTyped = () => {
     const ph = phKey($('#pPhone', body).value), key = ph || $('#pName', body).value.trim().toLowerCase();
     if (!o.getDue || S.customerId || key === tyKey) return tyRun;
     tyKey = key; tyRun = null;
     if (key.length < 2 || !navigator.onLine) { tyKey = ''; return null; }
     return tyRun = rpcQ('searchCustomers', key).then(async r => {
-      const c = (r || []).filter(x => (ph ? phKey(x.phone) : String(x.name).toLowerCase()) === key).pop(); // the oldest one, as the server picks
+      const c = ph ? (r || []).filter(x => phKey(x.phone) === key).pop() : (r || []).find(x => !x.phone && String(x.name).trim().toLowerCase() === key); // the one the server picks
       if (!c || tyKey !== key || S.customerId || !body.isConnected) return;
       const amt0 = getAmt(), due0 = due;
       S.customerId = c.id;
+      if (!ph) showDebt({ customerId: c.id }); // a phone shows it by itself, see below
       await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier);
       if (amt0 !== due0 && method !== 'Hutang') { setAmt(amt0); change(); } // keep the cash amount already typed
     }).catch(() => { tyKey = ''; });
@@ -2195,6 +2196,7 @@ function openPaySheet(o) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
       S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
       if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
+      if (!$('#pPhone', body).value) showDebt(null); // another name: the old line is not theirs
     }));
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
     let dSeq = 0, dTm = 0;
@@ -2208,6 +2210,7 @@ function openPaySheet(o) {
           : (h.visits ? `<div class="small muted">${h.visits}x kunjungan \u00b7 tidak ada hutang</div>` : '');
       } catch (e) { /* the warning is optional */ }
     };
+    showDebt = checkDebt;
     $('#pPhone', body).addEventListener('input', e => {
       clearTimeout(dTm); const d = e.target.value.replace(/\D/g, '');
       dTm = setTimeout(() => checkDebt(d.length >= 8 ? { phone: e.target.value } : null), 450);
@@ -2221,7 +2224,7 @@ function openPaySheet(o) {
     $('#pFind', body).addEventListener('click', () => openCustPicker($('#pName', body).value.trim(), pick));
     if (o.preset) { // customer-only service: its customer is already known
       const c0 = o.preset; pick(c0);
-      if (navigator.onLine) rpcQ('searchCustomers', c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && body.isConnected && S.customerId === c0.id) pick(f); }, () => {});
+      if (navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && body.isConnected && S.customerId === c0.id) pick(f); }, () => {});
     }
   }
   ['#pName', '#pPhone', '#payAmt'].forEach(id => { const el = $(id, body); if (el) el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#payOk', body).click(); } }); });
