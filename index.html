@@ -2013,7 +2013,7 @@ function openPaySheet(o) {
   const amt = $('#payAmt', body);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
   if (o.cart && $('#ldN', body)) { // loads after the first get a printed tag (load 1 carries the 2nd receipt)
-    const ln = $('#ldN', body), ldMax = () => maxTagsFor(S.cart.filter(c => Number(c.qty) > 0).length);
+    const ln = $('#ldN', body), ldMax = () => maxTagsFor(tagUnits({ items: S.cart }).length);
     const atMax = () => { $('#ldHint', body).textContent = 'Maksimal ' + ldMax() + ' label (' + (tagMode() === 'one' ? '1 item 1 tag tas' : 'Daftar item di tag tas') + ')'; };
     ldSet = v => { v = Math.max(0, Math.min(ldMax(), parseInt(v, 10) || 0)); ln.value = v; $('#ldHint', body).textContent = v ? (v > 1 ? 'LOAD 2/' + (v + 1) + ' \u2013 ' + (v + 1) + '/' + (v + 1) : 'LOAD 2/2') : 'Tanpa label, cukup 2 struk'; }; // counter shows tags = loads - 1
     $('#ldDec', body).onclick = () => { ldMan = true; ldSet(+ln.value - 1); };
@@ -2562,11 +2562,21 @@ function receiptHtml(o) {
 }
 /* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
 /* Pengaturan, Isi item di tag tas: 'all' = every tag lists all items, 'one' = one item per tag (the last tag takes the rest),
-   'none' = no tags at all. Loads (the receipt is load 1) never outnumber the items. */
+   'none' = no tags at all. Loads (the receipt is load 1) never outnumber the items: a Paket of qty 3 counts as 3 items.
+   Paket come first; the other items share the last tag, or get their own when the cashier adds tags. */
 const tagMode = () => /^(true|1|on|yes)$/i.test(String(S.settings.TagOneItemOn)) ? 'one' : defOn(S.settings.TagItemsOn) ? 'all' : 'none';
 const tagLines = o => (o.items || []).filter(i => Number(i.qty) > 0);
+const tagUnits = o => {
+  const pk = [], rest = [];
+  tagLines(o).forEach(i => {
+    const sv = S.services.find(x => x.id === i.serviceId), m = Math.min(20, Math.ceil(i.qty));
+    if (!sv || sv.category !== 'Paket') return rest.push(i);
+    for (let k = 1; k <= m; k++) pk.push(Object.assign({}, i, { qty: k < m ? 1 : i.qty - (m - 1) }));
+  });
+  return pk.concat(rest);
+};
 const maxTagsFor = lines => tagMode() === 'none' ? 0 : Math.max(0, Math.min(19, lines - 1));
-const tagItems = (o, k, n) => { const it = tagLines(o), m = tagMode(); return m === 'all' ? it : m === 'none' ? [] : k < n ? it.slice(k - 1, k) : it.slice(k - 1); };
+const tagItems = (o, k, n) => { const it = tagUnits(o), m = tagMode(); return m === 'all' ? tagLines(o) : m === 'none' ? [] : k < n ? it.slice(k - 1, k) : it.slice(k - 1); };
 function tagNameFs(t) {
   // Measured at the size it prints: system fonts get narrower as they grow, so one measurement at another size is off.
   const sp = document.createElement('span'), room = (paperMM() - 4) * 0.96;
@@ -3841,7 +3851,7 @@ function logoBytes() {
 /* `copies` receipts, then the load tags. */
 async function printOrder(o, loads, copies) {
   let left = copies || 1; // receipts still to print
-  const n = Math.max(1, Math.min(20, loads || 1, maxTagsFor(tagLines(o).length) + 1)); // reprints follow today's tag setting
+  const n = Math.max(1, Math.min(20, loads || 1, maxTagsFor(tagUnits(o).length) + 1)); // reprints follow today's tag setting
   if (PR.dev && await ensurePrinter()) {
     try {
       const te = new TextEncoder();
