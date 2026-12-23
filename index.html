@@ -719,7 +719,7 @@ a.srow,button.srow{cursor:pointer}
 .hstats small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .hstats b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdebt{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-sm);padding:var(--s-2) var(--s-3);margin:var(--s-2) 0;font-weight:700;font-size:13px}
-.samehint{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-3);margin:var(--s-2) 0;font-weight:600;font-size:13px}
+.samehint{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-3);margin:0 0 var(--s-2);font-weight:600;font-size:13px}
 .samehint span{min-width:0;overflow-wrap:anywhere}.samehint .btn{flex:none;min-height:44px}
 .hdebt .hr{display:flex;justify-content:space-between;gap:var(--s-2);font-weight:600;font-size:12.5px;margin-top:var(--s-1);cursor:pointer}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-1);border-bottom:1px solid var(--line);cursor:pointer;border-radius:var(--r-sm)}
@@ -1987,8 +1987,8 @@ function openPaySheet(o) {
         <input id="pName" placeholder="Nama pelanggan (wajib)" autocomplete="off" maxlength="60">
         <button class="btn icon" id="pFind" type="button" aria-label="Cari customer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       </div>
-      <div id="pSame" role="status"></div>
       <input id="pPhone" type="tel" inputmode="tel" placeholder="No. HP (opsional)" autocomplete="off">
+      <div id="pSame" role="status"></div>
       <div id="pPts"></div>
       <div id="pDebt"></div>
       ${promoOn() ? `<div class="nm" style="margin-top:8px"><input id="pCoupon" placeholder="Kode kupon (opsional)" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn icon" id="pCouponScan" type="button" aria-label="Scan QR kupon" style="flex:0 0 44px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="btn" id="pCouponGo" type="button">Pakai</button></div>
