@@ -511,6 +511,10 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 #orderList{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 #orderList:empty{display:none}
 #orderList>.empty{border:0}
+#ordMore{width:100%;min-height:52px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--acc)}
+#ordMore:hover{background:var(--acc-soft)}
+#ordMore:focus-visible{outline-offset:-3px}
+.ordend{padding:var(--s-3) var(--s-4);border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;text-align:center}
 .order{
   position:relative;display:flex;align-items:flex-start;gap:var(--s-3);
   padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);border-top:1px solid var(--line);
@@ -2773,23 +2777,25 @@ function showReceipt(o, extra) {
 /* ======================= ORDERS ======================= */
 function tierInk(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#17181c' : '#fff'; }
 const tierPill = t => { if (!t) return ''; const c = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : ''; return '<span class="badge sm" style="' + (c ? 'background:' + c + ';color:' + tierInk(c) : 'background:var(--ok-soft);color:var(--ok)') + '">' + esc(t.name) + '</span>'; };
-let ordSeq = 0, qTimer = 0;
+const ORD_MAX = 500; // same limit as the server
+let ordSeq = 0, qTimer = 0, ordN = 50, ordK = ''; // ordN: orders shown now, every tap on "Tampilkan lagi" adds 50
 const ordKey = () => S.filter + '|' + $('#q').value.trim() + '|' + $('#fDate').value;
 async function loadOrders(quiet) {
-  const seq = ++ordSeq, call = quiet === true ? rpcQ : rpc;
-  if (!$('#orderList').children.length) {
+  const seq = ++ordSeq, call = quiet === true ? rpcQ : rpc, k = ordKey(), empty = !$('#orderList').children.length;
+  if (k !== ordK || empty) { ordK = k; ordN = 50; } // other tab, search or date: start again from the newest
+  if (empty) {
     const c = offLoad('ordCache', null); // last list saved on this device: shown now, replaced when the fresh one arrives
-    if (c && c.k === ordKey() && c.list && Date.now() - c.t < 43200000) paintOrders(c.list, c.d);
+    if (c && c.k === k && c.list && Date.now() - c.t < 43200000) paintOrders(c.list, c.d, c.m);
     else $('#orderList').innerHTML = SK.rows(5);
   }
   try {
-    const r = await call('ordersView', { status: S.filter, q: $('#q').value.trim(), date: $('#fDate').value });
+    const r = await call('ordersView', { status: S.filter, q: $('#q').value.trim(), date: $('#fDate').value, limit: ordN });
     if (seq !== ordSeq) return;
-    paintOrders(r.list, r.dash);
-    lsSet('ordCache', JSON.stringify({ k: ordKey(), t: Date.now(), list: r.list, d: r.dash }));
-  } catch (e) { fail(e); if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Pesanan gagal dimuat</div>'; }
+    paintOrders(r.list, r.dash, r.more);
+    lsSet('ordCache', JSON.stringify({ k, t: Date.now(), list: r.list.slice(0, 50), d: r.dash, m: r.more || r.list.length > 50 }));
+  } catch (e) { fail(e); const b = $('#ordMore'); if (b) b.disabled = false; if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Pesanan gagal dimuat</div>'; }
 }
-function paintOrders(list, d) {
+function paintOrders(list, d, more) {
   $('#btnDebtList').hidden = !hutangOn();
   $('#btnTopup').hidden = !(depositOn() && !(S.user && (S.user.role === 'manager' || S.user.role === 'supervisor')));
   $('#stats').innerHTML =
@@ -2802,7 +2808,8 @@ function paintOrders(list, d) {
       <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<span class="badge sm ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
       <div class="meta"><span class="idrow"><span>${esc(o.orderNo)}</span><b>${esc(shortDT(o.createdAt))}</b></span>${o.dueDate ? `<span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span>` : ''}${o.status !== 'Void' && o.payStatus !== 'Paid' ? `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa' : 'Hutang'} ${money(o.balance > 0 ? o.balance : o.total)}</span>` : ''}</div></div>
       <div class="oa"><b class="tot">${money(o.total)}</b>${advBtn(o)}</div>
-    </div>`).join('') : '<div class="empty">Tidak ada pesanan</div>';
+    </div>`).join('') + (!more ? '' : list.length < ORD_MAX ? '<button class="btn" type="button" id="ordMore">Tampilkan lagi</button>'
+      : `<div class="ordend">${ORD_MAX} pesanan terbaru. Untuk yang lebih lama, cari nama atau pilih tanggal.</div>`) :'<div class="empty">Tidak ada pesanan</div>';
 }
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -2850,6 +2857,7 @@ function undoStatus(no, from, to, after) { // status changes go out at once; the
   } });
 }
 $('#orderList').addEventListener('click', e => {
+  if (e.target.id === 'ordMore') { e.target.disabled = true; ordN = Math.min(ORD_MAX, $$('#orderList .order').length + 50); loadOrders(); return; }
   const ad = e.target.closest('.adv'); if (ad) { advance(ad.dataset.no, ad.dataset.to, ad.dataset.pay === '1', ad.dataset.from); return; }
   const c = e.target.closest('.order');
   if (c) {
