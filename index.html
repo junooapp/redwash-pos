@@ -573,9 +573,11 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-q button{flex:none;min-height:44px;padding:0 var(--s-4);border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
 .cl-q button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
 .cl-more{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4);margin-top:var(--s-3)}
-.cl-more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px;font-size:15px;font-weight:600;cursor:pointer}
+.cl-more summary,.cl-rh{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px;font-size:15px;font-weight:600}
+.cl-more summary{list-style:none;cursor:pointer}
+.cl-rin{margin:0 0 var(--s-3)}
 .cl-more summary::-webkit-details-marker{display:none}
-.cl-more summary span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
+.cl-more summary span,.cl-rh span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
 .cl-more summary svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;transition:transform var(--dur-micro) var(--ease)}
 .cl-more[open] summary svg{transform:rotate(180deg)}
 .cl-more .kv{padding:var(--s-3) 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -584,7 +586,9 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-more .kv.muted{font-size:13.5px}
 .cl-btns{display:grid;gap:var(--s-2);margin-top:var(--s-4)}
 .cl-btns .btn{min-height:50px;font-size:16px;margin:0}
-.cl-hist{padding:0 var(--s-4)}
+.cl-mon{position:relative}
+.cl-mon select{min-height:48px;margin:0 0 var(--s-1);padding-right:40px;font-weight:600;cursor:pointer}
+.cl-mon svg{position:absolute;right:14px;top:16px;width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
 .cl-h{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid var(--line)}
 .cl-h:first-child{border-top:0}
 .cl-h .m{flex:1;min-width:0}
@@ -1000,8 +1004,9 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
       <div id="clBadge"></div>
       <div id="clLate"></div>
       <div id="clBody"></div>
-      <div class="cl-sec">Riwayat tutup kasir</div>
-      <div class="cl-more cl-hist" id="clHistory"></div>
+      <details class="cl-more" id="clHist"><summary>Riwayat tutup kasir<span><span id="clHistM"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+        <div class="cl-mon"><select id="clMonth" aria-label="Pilih bulan"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+        <div id="clHistory" aria-live="polite"></div></details>
     </section>
 
     <!-- MORE -->
@@ -1286,7 +1291,7 @@ function needPin(msg) {
   S.pin = ''; S.user = null; S.staff = ''; ssSet('pin', ''); ssSet('user', ''); lsSet('pin', ''); lsSet('user', '');
   S.adminUrl = ''; S.sheetUrl = ''; S.cl = null; S.shiftOpen = false; shiftAt = 0; // admin-only data must not survive into the next login
   if (!$('#overlay').hidden) closeSheet();
-  $('#tab-more').innerHTML = ''; $('#orderList').innerHTML = ''; $('#stats').innerHTML = '';
+  $('#tab-more').innerHTML = ''; $('#orderList').innerHTML = ''; $('#stats').innerHTML = ''; histReset();
   showTab('new');
   $('#lockShop').textContent = lsGet('shopName') || 'Red Wash Laundromat';
   $('#lock').hidden = false;
@@ -3495,8 +3500,7 @@ $('#clDate').addEventListener('click', e => { try { e.target.showPicker(); } cat
 
 const CL_IC = {
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
-  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
 };
 const hm = s => String(s || '').slice(11, 16);
 function clStatus(cls, icon, title, sub) {
@@ -3553,7 +3557,7 @@ function renderStart() {
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">
     <div class="cl-q" id="clQ">${Q.map(v => `<button type="button" data-v="${v}" class="${v === c.opening ? 'on' : ''}">${money(v)}</button>`).join('')}</div>
     <div class="cl-btns"><button class="btn primary" id="clStart">${c.closed ? 'Buka lagi kasir' : 'Mulai kasir'}</button></div>`;
-  $('#clHistory').innerHTML = histHtml(c);
+  histLoad();
   const qOn = () => { const v = curVal($('#clOpen').value); $('#clQ').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); };
   $('#clOpen').addEventListener('input', e => { curInput(e.target); qOn(); });
   $('#clQ').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('#clOpen').value = curFmt(+b.dataset.v); qOn(); };
@@ -3563,12 +3567,37 @@ function renderStart() {
     catch (e) { fail(e); btn.disabled = false; }
   };
 }
-function histHtml(c) {
-  return c.history.length ? c.history.map(h => `
+/* Riwayat tutup kasir: one month, read from the server only while the accordion is open. HIST.m '' = this month. */
+const HIST = { m: '', seq: 0 };
+const monTxt = m => MON_ID[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+const histLbl = () => { $('#clHistM').textContent = monTxt(HIST.m || ymd(new Date()).slice(0, 7)); };
+function histReset() { HIST.m = ''; HIST.seq++; $('#clHist').open = false; $('#clMonth').innerHTML = ''; $('#clHistory').innerHTML = ''; histLbl(); }
+async function histLoad() {
+  histLbl();
+  if (!$('#clHist').open) return;
+  const my = ++HIST.seq, box = $('#clHistory');
+  if (!box.children.length) box.innerHTML = '<div class="empty">Memuat\u2026</div>';
+  try {
+    const r = await rpcQ('closingHistory', HIST.m);
+    if (my !== HIST.seq) return; // another month was chosen meanwhile
+    const opt = r.months.map(m => `<option value="${esc(m)}">${esc(monTxt(m))}</option>`).join(''), sel = $('#clMonth');
+    if (sel.dataset.o !== opt || !sel.options.length) { sel.innerHTML = opt; sel.dataset.o = opt; } // drawn again only when a month is added, so an open list stays open
+    sel.value = r.month;
+    box.innerHTML = histHtml(r.rows);
+  } catch (e) {
+    if (my !== HIST.seq || e.message === 'AUTH') return;
+    box.innerHTML = '<div class="empty">Riwayat belum bisa dimuat.<br><button class="btn" id="clHistRe" type="button" style="margin-top:var(--s-2)">Coba lagi</button></div>';
+    $('#clHistRe').onclick = () => { box.innerHTML = ''; histLoad(); };
+  }
+}
+$('#clHist').addEventListener('toggle', histLoad);
+$('#clMonth').addEventListener('change', e => { HIST.m = e.target.value === ymd(new Date()).slice(0, 7) ? '' : e.target.value; $('#clHistory').innerHTML = ''; histLoad(); });
+function histHtml(rows) {
+  return rows.length ? rows.map(h => `
     <div class="cl-h"><div class="m"><b>${esc(fmtD(h.date))}</b><small>${h.orders} pesanan</small></div>
     <div class="r"><b>${money(h.received)}</b><div>${h.auto ? '<span class="cl-tag">Tidak dihitung</span>' : h.difference === 0 ? '<span class="cl-tag ok">Pas</span>'
       : `<span class="cl-tag ${h.difference < 0 ? 'bad' : 'warn'}">${h.difference > 0 ? '+' : '\u2212'}${money(Math.abs(h.difference))}</span>`}</div></div></div>`).join('')
-    : '<div class="empty">Belum ada riwayat tutup kasir</div>';
+    : '<div class="empty">Belum ada tutup kasir di bulan ini</div>';
 }
 function methodSplit(c) { // per method: order payments vs top-up
   const t = (c.topup && c.topup.methods) || {}, sale = {}, top = {};
@@ -3588,15 +3617,7 @@ function renderClosing() {
   else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), c.orders + ' pesanan ' + (today ? 'hari ini' : 'hari itu'));
   else clStatus('wait', 'clock', 'Belum ditutup', c.orders + ' pesanan');
   $('#clBody').innerHTML = `
-    <div class="cl-hero"><small>Uang cash seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
-    ${editOpen ? `<div class="cl-sec">Kas awal (modal laci)</div>
-    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
-      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
-    <div class="cl-sec">Uang cash yang dihitung</div>
-    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
-    <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
-    <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
-    <details class="cl-more"><summary>Rincian ${today ? 'hari ini' : 'hari itu'}<span>${c.orders} pesanan${CL_IC.down}</span></summary>
+    <div class="cl-more cl-rin"><div class="cl-rh">Rincian ${today ? 'hari ini' : 'hari itu'}<span>${c.orders} pesanan</span></div>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
       return Object.keys(sp.sale).map(m => `<div class="kv ind"><span>${esc(m)}${m === 'Cash' ? ' diterima' : ''}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         `<div class="kv b"><span>Pembayaran pesanan</span><span>${money(saleTotal)}</span></div>` +
@@ -3607,11 +3628,19 @@ function renderClosing() {
     <div class="kv b"><span>Total diterima</span><span>${money(c.received)}</span></div>
     ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
     ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan ${today ? 'hari ini' : 'hari itu'}</span><span>${money(c.unpaid)}</span></div>` : ''}
-    </details>
+    </div>
+    <div class="cl-hero"><small>Uang cash seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
+    ${editOpen ? `<div class="cl-sec">Kas awal (modal laci)</div>
+    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
+      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
+    <div class="cl-sec">Uang cash yang dihitung</div>
+    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
+    <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
+    <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
     ${roPast ? `<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.' : auto ? 'Ditutup otomatis, kas belum dihitung. Kas awal tetap.' : 'Membuka lagi perlu persetujuan admin atau manager di Back Office. Kas awal tetap.'}</div>` : ''}
     <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir ' + (today ? 'hari ini' : fmtD(c.date))}</button>`}
     <button class="btn" id="clPrint">Cetak ringkasan</button></div>`;
-  $('#clHistory').innerHTML = histHtml(c);
+  histLoad();
   calcClosing();
   if (!roPast) {
     ['#clOpen', '#clCount'].forEach(s => $(s).addEventListener('input', e => { curInput(e.target); calcClosing(); }));
