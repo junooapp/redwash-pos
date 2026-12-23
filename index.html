@@ -349,12 +349,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .svc:not(.in):not(.add):hover{background:var(--acc-blush);border-color:var(--acc-rule)}
 .svc:active{transform:scale(0.985)}
 .svc b{
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  font:700 14px/1.25 var(--font-display);letter-spacing:-0.015em;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+  font:700 17px/1.25 var(--font-display);letter-spacing:-0.015em;
 }
-.svc small{color:var(--muted);font-size:12.5px;font-weight:500;display:block}
-.svc .pr{font:600 14.5px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
-.svc .for{color:var(--acc);font-size:12px;margin-top:2px;overflow-wrap:anywhere} /* customer-only service: who it is for */
+.svc small{color:var(--muted);font-size:14px;font-weight:500;display:block}
+.svc .pr{font:600 17px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
+.svc .for{color:var(--acc);font-size:13px;margin-top:2px;overflow-wrap:anywhere} /* customer-only service: who it is for */
 .svc .pr i{font-style:normal;font-weight:500;color:var(--muted)}
 .svc .tick{position:absolute;top:var(--s-3);right:var(--s-3);width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center}
 .svc .tick svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -1769,15 +1769,16 @@ function renderServices() {
   const act = S.services.filter(s => s.active);
   // Card shows name + price (+ unit). Tap adds 1; tap again at 1 removes it; above 1 use the stepper.
   const TICK = '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>';
+  const svcName = n => esc(n).replace(/\//g, '/<wbr>'); // Boneka/Bantal/Guling breaks after a slash, not inside a word
   const card = s => {
     const ci = S.cart.find(c => c.serviceId === s.id);
-    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${esc(s.name)}</b><small class="pr">${money(s.price)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoPills(s)}` +
+    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${svcName(s.name)}</b><small class="pr">${money(s.price)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoPills(s)}` +
       (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Less">\u2212</button>
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(s.id)}" aria-label="More">+</button></div>` : '') + `</div>`;
   };
   // Custom lines typed by the cashier (name + price): shown as selected cards in Paket, saved only with the order.
-  const customCard = ci => `<div class="svc in cus" data-id="${esc(ci.serviceId)}" role="button" tabindex="0" aria-pressed="true">${TICK}<b>${esc(ci.name)}</b><small>${money(ci.price)}</small>
+  const customCard = ci => `<div class="svc in cus" data-id="${esc(ci.serviceId)}" role="button" tabindex="0" aria-pressed="true">${TICK}<b>${svcName(ci.name)}</b><small>${money(ci.price)}</small>
       <div class="sq stepper"><button type="button" data-tdec="${esc(ci.serviceId)}" aria-label="Less">\u2212</button>
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(ci.serviceId)}" aria-label="Qty">
         <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="More">+</button></div></div>`;
