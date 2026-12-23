@@ -839,6 +839,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .rc.ltag .load{font-size:2.6em;font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere}
 #printArea .rc + .rc{break-before:page} /* the second receipt and each load tag are their own slips */
 .co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3)}
+.co-ld[hidden]{display:none}
 .co-ld small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .co-ld .stepper button{width:44px;height:44px}.co-ld .stepper input{width:52px;height:44px;min-height:0;margin:0;box-sizing:border-box;border:1px solid var(--line);font-size:16px;text-align:center}
 .rc .bc{margin-top:var(--s-3)}.rc .bc svg{display:block;width:var(--qr,36mm);height:var(--qr,36mm);margin:0 auto}
@@ -2006,7 +2007,8 @@ function openPaySheet(o) {
       <div class="scroll" id="quick"></div>
       <div id="change" class="small muted"></div>
     </div>
-    ${o.cart && tagMode() !== 'none' ? `<div class="pcard co-ld"><div><span class="lbl">Jumlah label</span><small id="ldHint"></small></div>
+    ${o.cart ? '<div class="pcard co-ld" id="oneCard" hidden><div><span class="lbl">1 struk saja</span><small>Tanpa struk kedua dan tanpa tag tas</small></div></div>' : ''}
+    ${o.cart && tagMode() !== 'none' ? `<div class="pcard co-ld" id="ldCard"><div><span class="lbl">Jumlah label</span><small id="ldHint"></small></div>
       <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi label">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads() - 1}" maxlength="2" aria-label="Jumlah label"><button type="button" id="ldInc" aria-label="Tambah label">+</button></div></div>` : ''}
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" type="button">Batal</button><button class="btn primary" id="payOk" type="button">Bayar</button></div>'}`, true);
@@ -2153,6 +2155,7 @@ function openPaySheet(o) {
     const my = ++cSeq; let used = [];
     if (id && allPromos().some(p => p.oncePerCustomer)) { try { used = await rpcQ('promoUsage', id); } catch (e) { used = []; } }
     if (my !== cSeq || !body.contains($('#pDue', body))) return;
+    if ($('#oneCard', body)) { const one = oneRc(id); $('#oneCard', body).hidden = !one; if ($('#ldCard', body)) $('#ldCard', body).hidden = one; }
     PCTX.id = id || ''; PCTX.used = used || []; if (cat) PCTX.cat = cat; PCTX.pts = Number(pts) || 0; PCTX.redeem = 0; PCTX.dep = Number(dep) || 0; PCTX.tier = tier || null;
     setDue(o.getDue());
   };
@@ -2455,7 +2458,7 @@ function startPay() {
         if (v.forWho === 'member' && PCTX.cat !== 'Member') throw new Error(v.name + ' khusus untuk Member. Pilih pelanggan Member dengan tombol cari.');
         if (v.forWho === 'some' && !(cust && cust.id && v.custIds.includes(cust.id))) throw new Error(v.name + ' khusus untuk ' + (v.custList || []).map(c => c.name).join(', ') + '. Pilih pelanggannya dengan tombol cari.');
       });
-      const loads = 1 + Math.max(0, Math.min(19, parseInt(($('#ldN') || {}).value, 10) || 0)); // counter holds tags
+      const loads = oneRc(cust && cust.id) ? 1 : 1 + Math.max(0, Math.min(19, parseInt(($('#ldN') || {}).value, 10) || 0)); // counter holds tags
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
@@ -2751,7 +2754,7 @@ function showReceipt(o, extra) {
     ${o.pending ? '<div class="offnote" id="rcPend">Menyimpan pesanan\u2026 nomor muncul sebentar lagi. Silakan lanjut melayani.</div>' : ''}
     ${extra && extra.change > 0 ? `<div class="note">Kembalian: <b>${money(extra.change)}</b></div>` : ''}
     <div class="rc-wrap" id="rcWrap" data-ref="${esc(o.orderNo)}" style="width:${paperMM()}mm">${receiptHtml(o.pending ? Object.assign({}, o, { orderNo: 'Menyimpan\u2026' }) : o)}</div>
-    <div class="btnrow"><button class="btn" id="rcPrint"${o.pending ? ' disabled title="Menunggu nomor pesanan"' : ''}>${'Cetak' + (extra && printCopies() === 2 ? ' 2\u00d7' : '') + (extra && extra.loads > 1 ? ' + ' + (extra.loads - 1) + ' label' : '')}</button>${waOn() ? '<button class="btn" id="rcWa">WhatsApp</button>' : ''}</div>
+    <div class="btnrow"><button class="btn" id="rcPrint"${o.pending ? ' disabled title="Menunggu nomor pesanan"' : ''}>${'Cetak' + (extra && copiesFor(o) === 2 ? ' 2\u00d7' : '') + (extra && extra.loads > 1 ? ' + ' + (extra.loads - 1) + ' label' : '')}</button>${waOn() ? '<button class="btn" id="rcWa">WhatsApp</button>' : ''}</div>
     <button class="btn block" id="rcImg" type="button">Kirim struk sebagai gambar</button>
     <button class="btn primary block" id="rcDone">Selesai</button>`);
   $('#rcImg', body).onclick = () => whenSaved(o).then(() => shareReceipt(o), () => {});
@@ -3897,12 +3900,15 @@ async function printOrder(o, loads, copies) {
 }
 const autoPrintOn = () => lsGet('autoPrint') !== '0';
 const printCopies = () => lsGet('printCopies') === '2' ? 2 : 1;
+/* Customers the owner put on the "1 struk saja" list in Back Office: 1 receipt, no load tags. */
+const oneRc = id => !!id && String(S.settings.OneReceipt || '').split(',').includes(String(id));
+const copiesFor = o => oneRc(o.customerId) ? 1 : printCopies();
 /* After payment, by itself or with Cetak: Jumlah cetak receipts, then the load tags. */
 async function printPaid(o, loads) {
   const b = $('#rcPrint');
   try { await whenSaved(o); } catch (e) { return false; } // print only with the real order number
   if (b) b.disabled = true; // a second tap would print everything again
-  try { return await printOrder(o, loads, printCopies()); } finally { if (b) b.disabled = false; }
+  try { return await printOrder(o, oneRc(o.customerId) ? 1 : loads, copiesFor(o)); } finally { if (b) b.disabled = false; }
 }
 /* Printer connected: print right after payment and close the receipt (no taps). */
 async function autoPrintClose(o, loads) {

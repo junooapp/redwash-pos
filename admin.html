@@ -727,6 +727,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 #pCustList,#fCustList{margin-top:0;padding:var(--s-3)}
 .mspanel input[type=search]{width:100%;background:var(--card);color:var(--ink);margin-bottom:var(--s-2)}
 .mrow{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2);border-radius:var(--r-sm);cursor:pointer}
+button.mrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:44px}
+.one-list{margin-top:var(--s-3);max-height:300px;overflow:auto}
+.one-list .dup-row{padding-left:0;padding-right:0}.one-list .dup-row:last-child{border-bottom:0}
 .mrow[hidden],.mgrp[hidden]{display:none}
 .mgrp{padding:var(--s-2) var(--s-2) var(--s-1);font-size:12px;font-weight:600;color:var(--muted)}
 .mrow:hover{background:var(--card)}
@@ -4159,7 +4162,7 @@ async function mergeInto(c) {
     if (!await askConfirm('Gabungkan pelanggan?', 'Gabungkan ' + pick.size + ' pelanggan ke "' + c.name + '". Tidak bisa dibatalkan.', 'Gabungkan', true)) return;
     b.disabled = true;
     try {
-      const r = await rpc('mergeCustomers', { keepId: c.id, mergeIds: Array.from(pick) });
+      const r = await rpc('mergeCustomers', { keepId: c.id, mergeIds: Array.from(pick) }); oneMerged(c, Array.from(pick));
       A.cust.list = null;
       closeModal(); toast(r.merged + ' digabung, ' + r.orders + ' pesanan dipindah'); vCustomer(c.id);
     } catch (e) { fail(e); b.disabled = false; }
@@ -4219,7 +4222,7 @@ async function openDupes() {
     if (!await askConfirm('Gabungkan pelanggan?', 'Gabungkan ' + s.on.size + ' pelanggan ke "' + k.name + '". Tidak bisa dibatalkan.', 'Gabungkan', true)) return;
     bt.disabled = true;
     try {
-      const r = await rpc('mergeCustomers', { keepId: k.id, mergeIds: [...s.on] });
+      const r = await rpc('mergeCustomers', { keepId: k.id, mergeIds: [...s.on] }); oneMerged(k, [...s.on]);
       toast(r.merged + ' digabung, ' + r.orders + ' pesanan dipindah');
       A.cust.list = null;
       closeModal();
@@ -4799,6 +4802,11 @@ function editGreets(done) {
 }
 
 /* ======================= SETTINGS ======================= */
+/* The server moved the kept customer onto the 1 struk saja list: the copy on this page follows. */
+const oneMerged = (keep, ids) => {
+  const l = A.settings.OneReceiptList || [];
+  if (l.some(c => ids.includes(c.id))) A.settings.OneReceiptList = l.filter(c => !ids.includes(c.id) && c.id !== keep.id).concat({ id: keep.id, name: keep.name, phone: keep.phone || '' });
+};
 function vSettings() {
   const s = A.settings;
   $('#view').innerHTML = head('Pengaturan', 'Pengaturan toko dan sakelar fitur tambahan.', '<button class="btn primary" id="sSave">Simpan pengaturan</button>') + `
@@ -4850,7 +4858,13 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
         <label class="field"><span>Tag tas</span><select id="sTag">${[['none', 'Tidak dicetak, hanya struk'], ['all', 'Semua item di setiap tag'], ['one', '1 item per tag']].map(([v, t]) => `<option value="${v}"${(tagOneOn() ? 'one' : featOn('TagItemsOn') ? 'all' : 'none') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <div class="hint">1 item per tag: mulai item kedua, tag terakhir memuat sisa item. Jumlah tag paling banyak jumlah item dikurangi 1 (struk ikut tas pertama).</div>
       </div>
-      <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span></h3>
+${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk saja <span class="pay-cnt" id="oneCnt"></span></h3>
+        <div class="hint">Pelanggan di daftar ini hanya dapat 1 struk: tanpa struk kedua dan tanpa tag tas.</div>
+        <input type="search" id="oneQ" data-sbox="1" placeholder="Cari nama atau No. HP untuk menambah" aria-label="Cari pelanggan untuk ditambah">
+        <div class="mspanel" id="oneFind" hidden></div>
+        <div class="one-list" id="oneRows"></div>
+      </div>
+` : ''}      <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span></h3>
         <div class="pay-list${canMdr() ? '' : ' nomdr'}">
           <div class="pay-row pay-hd" aria-hidden="true"><span></span><span class="pay-nm">Metode</span><span class="pay-p">Potongan MDR</span><span class="pay-m">Dipotong jika di atas</span><span class="pay-on">Aktif</span><span></span></div>
           <div class="pay-row pay-cash"><span></span><b class="pay-nm">Cash</b><span class="pay-in pay-p"><input value="—" disabled tabindex="-1" aria-label="Cash tanpa potongan MDR"></span><span class="pay-in pfx pay-m"><input value="—" disabled tabindex="-1" aria-hidden="true"></span><span class="pay-fix">Selalu aktif</span><button class="btn sm pay-rm pay-ghost" type="button" tabindex="-1" aria-hidden="true" disabled></button></div>
@@ -5104,6 +5118,32 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
    ['#sOhOn', 'Aktif. Tiap outlet bisa punya harga sendiri.', 'Off. Semua outlet memakai harga normal.'],
    ['#sOmOn', 'Aktif. Tiap promo bisa dipilih outletnya.', 'Off. Semua promo berlaku di semua outlet.']].forEach(x => { if ($(x[0])) bindSw(x[0], x[0].replace('On', 'Txt'), null, x[1], x[2]); });
   if ($('#sTag')) { const t = $('#sTag'), dim = () => t.closest('.set-card').classList.toggle('is-off', t.value === 'none'); t.onchange = dim; dim(); } // Isi item di tag tas
+  let oneL = (s.OneReceiptList || []).slice(), oneCh = false; // 1 struk saja: sent only when changed here
+  if ($('#sOne')) {
+    const paint = () => {
+      const q = $('#oneQ').value.trim().toLowerCase(), all = A.cust.list;
+      $('#oneCnt').textContent = oneL.length ? oneL.length + ' pelanggan' : '';
+      $('#oneRows').innerHTML = oneL.length ? oneL.map(c => `<div class="dup-row"><div class="pn"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Tanpa No. HP')}</small></div><button class="btn sm" type="button" data-rm="${esc(c.id)}" aria-label="Hapus ${esc(c.name)} dari daftar">Hapus</button></div>`).join('')
+        : '<div class="muted small">Belum ada pelanggan di daftar ini.</div>';
+      $('#oneFind').hidden = !q;
+      if (!q) return;
+      const rows = (all || []).filter(c => !oneL.some(x => x.id === c.id) && (c.name.toLowerCase().includes(q) || phoneHas(c.phone, q))).slice(0, 20);
+      $('#oneFind').innerHTML = rows.length ? rows.map(c => `<button class="mrow" type="button" data-add="${esc(c.id)}"><span>${esc(c.name)}</span><small>${esc(c.phone || 'Tanpa No. HP')}</small></button>`).join('')
+        : `<div class="muted small" style="padding:8px">${all ? 'Pelanggan tidak ditemukan' : 'Memuat pelanggan\u2026'}</div>`;
+    };
+    let ld = null;
+    $('#oneQ').oninput = () => {
+      if (!ld) ld = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { ld = null; fail(e); }).then(() => { if ($('#oneQ')) paint(); });
+      paint();
+    };
+    $('#sOne').onclick = e => {
+      const add = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]'); if (!add && !rm) return;
+      if (add) { oneL.push(A.cust.list.find(c => c.id === add.dataset.add)); $('#oneQ').value = ''; $('#oneQ').focus(); }
+      else oneL = oneL.filter(c => c.id !== rm.dataset.rm);
+      oneCh = true; paint();
+    };
+    paint();
+  }
   bindSw('#sPkOn', '#sPkTxt', null, 'Aktif. Grafik tanggal tersibuk, jam tersibuk, dan heatmap tampil di Ringkasan.', 'Off. Grafik sibuk & heatmap disembunyikan di Ringkasan.');
 
   let trRows = tiersOfA().map(t => ({ name: t.name, from: t.from, pct: t.pct, color: t.color, benefit: t.benefit || '', bday: t.bday || 0 }));
@@ -5240,6 +5280,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
       CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false',
       ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false'])),
+      ...(oneCh ? { OneReceipt: oneL.map(c => c.id).join(',') } : {}),
       ...($('#sTag') ? { TagItemsOn: String($('#sTag').value === 'all'), TagOneItemOn: String($('#sTag').value === 'one') } : {})
     };
     if (mdrVis) p.MdrRules = JSON.stringify(Object.fromEntries(PL.map(x => [x.name, { pct: String(x.pct).replace(',', '.').trim() || '0', min: String(x.min).replace(/\D/g, '') || '0' }])));
