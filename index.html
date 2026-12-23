@@ -719,6 +719,8 @@ a.srow,button.srow{cursor:pointer}
 .hstats small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .hstats b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdebt{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-sm);padding:var(--s-2) var(--s-3);margin:var(--s-2) 0;font-weight:700;font-size:13px}
+.samehint{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-3);margin:var(--s-2) 0;font-weight:600;font-size:13px}
+.samehint span{min-width:0;overflow-wrap:anywhere}.samehint .btn{flex:none;min-height:44px}
 .hdebt .hr{display:flex;justify-content:space-between;gap:var(--s-2);font-weight:600;font-size:12.5px;margin-top:var(--s-1);cursor:pointer}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-1);border-bottom:1px solid var(--line);cursor:pointer;border-radius:var(--r-sm)}
 .hrow:hover{background:var(--fill)}
@@ -1985,6 +1987,7 @@ function openPaySheet(o) {
         <input id="pName" placeholder="Nama pelanggan (wajib)" autocomplete="off" maxlength="60">
         <button class="btn icon" id="pFind" type="button" aria-label="Cari customer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       </div>
+      <div id="pSame" role="status"></div>
       <input id="pPhone" type="tel" inputmode="tel" placeholder="No. HP (opsional)" autocomplete="off">
       <div id="pPts"></div>
       <div id="pDebt"></div>
@@ -2121,7 +2124,7 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
-  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {};
+  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {}, showSame = () => {};
   const phKey = v => { // same rule as normPhone on the server
     let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
     if (!d) return '';
@@ -2136,7 +2139,9 @@ function openPaySheet(o) {
     if (key.length < 2 || !navigator.onLine) { tyKey = ''; return null; }
     return tyRun = rpcQ('searchCustomers', key).then(async r => {
       const c = ph ? (r || []).filter(x => phKey(x.phone) === key).pop() : (r || []).find(x => !x.phone && String(x.name).trim().toLowerCase() === key); // the one the server picks
-      if (!c || tyKey !== key || S.customerId || !body.isConnected) return;
+      if (tyKey !== key || S.customerId || !body.isConnected) return;
+      if (!ph) showSame((r || []).filter(x => x.phone && [x.name, String(x.name).replace(/\s+\d{4}$/, '')].some(n => String(n).trim().toLowerCase() === key))); // saved names end with 4 phone digits
+      if (!c) return;
       const amt0 = getAmt(), due0 = due;
       S.customerId = c.id;
       if (!ph) showDebt({ customerId: c.id }); // a phone shows it by itself, see below
@@ -2194,7 +2199,7 @@ function openPaySheet(o) {
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
-      S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
+      showSame([]); S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
       if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
       if (!$('#pPhone', body).value) showDebt(null); // another name: the old line is not theirs
     }));
@@ -2217,11 +2222,18 @@ function openPaySheet(o) {
     });
     const pick = c => {
       $('#pName', body).value = c.name; $('#pPhone', body).value = c.phone;
-      S.customerId = c.id;
+      S.customerId = c.id; showSame([]);
       applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null);
       checkDebt({ customerId: c.id, phone: c.phone });
     };
-    $('#pFind', body).addEventListener('click', () => openCustPicker($('#pName', body).value.trim(), pick));
+    const find = () => openCustPicker($('#pName', body).value.trim(), pick);
+    $('#pFind', body).addEventListener('click', find);
+    // The same name with a phone is another person until the cashier says so: shown, never joined by itself.
+    showSame = l => {
+      const box = $('#pSame', body);
+      box.innerHTML = l.length ? `<div class="samehint"><span>${l.length === 1 ? 'Ada ' + esc(l[0].name) + ' dengan No. HP ' + esc(l[0].phone) : 'Ada ' + l.length + ' pelanggan bernama ini dengan No. HP'}</span><button class="btn sm" type="button">Pilih</button></div>` : '';
+      if (l.length) $('button', box).onclick = () => l.length === 1 ? pick(l[0]) : find();
+    };
     if (o.preset) { // customer-only service: its customer is already known
       const c0 = o.preset; pick(c0);
       if (navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && body.isConnected && S.customerId === c0.id) pick(f); }, () => {});
