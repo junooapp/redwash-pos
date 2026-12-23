@@ -846,6 +846,10 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 #pwToggle[aria-pressed=true]{color:var(--acc)}
 #pinErr{min-height:20px;margin:var(--s-h) 0 var(--s-2);font-size:13px;font-weight:600;color:var(--bad)}
 #lock .btn.block{margin-top:var(--s-2);min-height:46px;font-size:15px;font-weight:700}
+.lrow{display:flex;gap:var(--s-2);align-items:stretch}.lrow #pinOk{flex:1;min-width:0}
+#fpGo{flex:0 0 48px;padding:0;margin-top:var(--s-2)}#fpGo[hidden]{display:none}#fpGo svg{width:28px;height:28px}
+#fpAdd svg{width:20px;height:20px}#fpGo svg,#fpAdd svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+#fpList{margin-bottom:var(--s-3)}#fpList .swrow{margin-bottom:var(--s-2)}
 #lock .box.shake{animation:shake 0.35s}
 
 /* Desktop collapsed sidebar (>= 1025px) */
@@ -1728,7 +1732,8 @@ body.ops-on #view{max-width:none;padding:0}
     <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" enterkeyhint="go">
     <button type="button" id="pwToggle" aria-label="Lihat PIN" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
   <div id="pinErr" role="alert" aria-live="polite"></div>
-  <button class="btn primary block" id="pinOk" type="button">Masuk</button>
+  <div class="lrow"><button class="btn primary block" id="pinOk" type="button">Masuk</button>
+    <button class="btn" id="fpGo" type="button" aria-label="Masuk dengan sidik jari" title="Masuk dengan sidik jari" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5A8 8 0 0 1 19 9M4 13a8.2 8.2 0 0 1 .3-2.5M20 12v1.5a16 16 0 0 1-.6 4.2M8 19.5a12 12 0 0 0 1-5.2V12a3 3 0 0 1 6 0v2a18 18 0 0 1-1.4 7M12 12v2.4a14 14 0 0 1-1.6 6.6M5.6 16.5c.3-1 .4-2 .4-3.2V12a6 6 0 0 1 12 0v2"/></svg></button></div>
 </form></div>
 <script>
 (function(){
@@ -1945,22 +1950,45 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
 function needPin(msg) {
   $('#lock').hidden = false; if (msg || A.pin) $('#pinErr').textContent = msg || 'Sesi berakhir. Silakan masuk lagi.';
   { const bx = $('#lock .box'); if ($('#pinErr').textContent) { bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake'); } }
-  $('#pinInput').type = 'password'; $('#pinInput').value = '';
+  $('#pinInput').type = 'password'; $('#pinInput').value = ''; paintFp();
   if (!$('#userInput').value) { try { $('#userInput').value = localStorage.getItem('bo_user') || ''; } catch (e) {} }
   A.pin = ''; ssSet('apin')(''); setTimeout(() => ($('#userInput').value ? $('#pinInput') : $('#userInput')).focus(), 50);
+}
+function signedIn(r, u) {
+  A.pin = r.token; ssSet('apin')(A.pin); $('#pinInput').value = ''; A.bootPre = r.boot || null;
+  if (u.toLowerCase() !== (localStorage.getItem('bo_user') || '').toLowerCase()) { RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} } // another person: never show the last one's pages
+  try { localStorage.setItem('bo_user', u); } catch (e) {}
+  boot();
 }
 $('#pinOk').addEventListener('click', async () => {
   const u = $('#userInput').value.trim(), p = $('#pinInput').value.trim();
   if (!u || !p) { $('#pinErr').textContent = 'Isi username dan PIN'; return; }
   const btn = $('#pinOk'); btn.disabled = true; $('#pinErr').textContent = '';
   try {
-    const r = await rpcRaw('adminLogin', u, p);
-    A.pin = r.token; ssSet('apin')(A.pin); $('#pinInput').value = ''; A.bootPre = r.boot || null;
-    if (u.toLowerCase() !== (localStorage.getItem('bo_user') || '').toLowerCase()) { RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} } // another person: never show the last one's pages
-    try { localStorage.setItem('bo_user', u); } catch (e) {}
-    boot();
+    signedIn(await rpcRaw('adminLogin', u, p), u);
   } catch (e) { if (e.message === 'AUTH' && !$('#pinErr').textContent) needPin('Username atau PIN salah'); else fail(e); } // locked: its message is already there
   finally { btn.disabled = false; }
+});
+/* Fingerprint or face sign-in (passkey). The device keeps the fingerprint; bo_fp only remembers which key belongs to this browser. */
+const fpGet = () => { try { return JSON.parse(localStorage.getItem('bo_fp')); } catch (e) { return null; } };
+const fpSet = v => { try { if (v) localStorage.setItem('bo_fp', JSON.stringify(v)); else localStorage.removeItem('bo_fp'); } catch (e) {} };
+const fpB64 = b => btoa(Array.from(new Uint8Array(b), c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fpBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const fpCan = async () => { try { return !!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } };
+function paintFp() { $('#fpGo').hidden = !(fpGet() && window.PublicKeyCredential); }
+const fpErr = e => e.name === 'NotAllowedError' ? 'Sidik jari dibatalkan. Coba lagi atau pakai PIN.' : e.name === 'InvalidStateError' ? 'Perangkat ini sudah terdaftar' : e.message || 'Terjadi kesalahan';
+$('#fpGo').addEventListener('click', async () => {
+  const f = fpGet(), btn = $('#fpGo'); if (!f) return paintFp();
+  btn.disabled = true; $('#pinErr').textContent = '';
+  try {
+    const q = await rpcRaw('passkeyChallenge');
+    const c = await navigator.credentials.get({ publicKey: { challenge: new TextEncoder().encode(q), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+      allowCredentials: [{ type: 'public-key', id: fpBytes(f.id), transports: ['internal'] }] } });
+    signedIn(await rpcRaw('passkeyLogin', { id: f.id, client: fpB64(c.response.clientDataJSON), auth: fpB64(c.response.authenticatorData), sig: fpB64(c.response.signature) }), f.u);
+  } catch (e) {
+    if (e.message === 'FPGONE') { fpSet(null); paintFp(); }
+    $('#pinErr').textContent = e.message === 'FPGONE' ? 'Sidik jari di perangkat ini sudah tidak aktif. Masuk dengan PIN.' : fpErr(e);
+  } finally { btn.disabled = false; }
 });
 $('#userInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pinInput').focus(); });
 $('#loginForm').addEventListener('submit', e => e.preventDefault());
@@ -1978,7 +2006,7 @@ $('#loBtn').addEventListener('click', async () => {
   A.tab = 'overview'; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
   $('#view').innerHTML = ''; $('#alertWrap').hidden = true; paintApv([]);
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
-  $('#userInput').value = ''; $('#pinInput').value = ''; $('#pinErr').textContent = '';
+  $('#userInput').value = ''; $('#pinInput').value = ''; $('#pinErr').textContent = ''; paintFp();
   $('#lock').hidden = false; setTimeout(() => $('#userInput').focus(), 50);
 });
 $('#pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pinOk').click(); });
@@ -4313,7 +4341,7 @@ const LOG_ID = [
   [/ for (\S+ )?(\d+) min \u00b7 5 wrong tries$/, (m, u, n) => ' ' + (u || '') + n + ' menit \u00b7 5 kali salah'], [/ \u00b7 wrong (old )?PIN\b/, (m, o) => ' \u00b7 PIN ' + (o ? 'lama ' : '') + 'salah'], [/ \((\d+) of (\d+)\)$/, ' ($1 dari $2)'],
   [/^(Created|Updated|Deleted|Activated|Deactivated) (user|outlet) /, (m, a, b) => ({ Created: 'Dibuat', Updated: 'Diubah', Deleted: 'Dihapus', Activated: 'Diaktifkan', Deactivated: 'Dinonaktifkan' })[a] + ': ' + b + ' '],
   [/ \u00b7 PIN set$/, ' \u00b7 PIN diatur'], [/ \u00b7 inactive$/, ' \u00b7 nonaktif'], [/^Renamed outlet (\S+) to (\S+)/, 'Kode outlet $1 diganti $2'], [/ \u00b7 Operasional rows not moved$/, ' \u00b7 baris Operasional belum pindah'],
-  [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '],
+  [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '], [/ \u00b7 fingerprint \u00b7 /, ' \u00b7 sidik jari \u00b7 '], [/^Fingerprint added/, 'Sidik jari diaktifkan'], [/^Fingerprint removed/, 'Sidik jari dihapus'],
   [/^Imported (\d+) customers, skipped (\d+)$/, '$1 pelanggan diimpor, $2 dilewati'],
   [/^(Total .+?), paid /, '$1, dibayar '], [/^Discount (.+?) on subtotal /, 'Diskon $1 dari subtotal '], [/ \(includes ([^()]+?) from points\)/, ' (termasuk $1 dari poin)'], [/ \(includes ([^()]+?) tier\)/, ' (termasuk $1)'],
   [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],
@@ -4594,7 +4622,7 @@ function editUser(v) {
     <label class="field"><span>${v ? 'PIN baru' : 'PIN'}</span><input id="uPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="${v ? 'Kosongkan untuk tetap memakai PIN sekarang' : '4–8 digit'}">
       <div class="hint">${v ? 'Isi hanya jika ingin mengganti PIN.' : 'PIN disimpan terenkripsi dan tidak bisa dilihat lagi.'}</div></label>
     ${v ? `<div class="field"><span>Sesi login</span><div><button class="btn sm" id="uOut" type="button">Keluarkan dari semua perangkat</button></div>
-      <div class="hint">Mengakhiri login ${esc(v.name)} di semua HP dan komputer, di POS dan Back Office. PIN tidak berubah, jadi ia bisa masuk lagi.</div></div>` : ''}
+      <div class="hint">Mengakhiri login ${esc(v.name)} di semua HP dan komputer, di POS dan Back Office. PIN tidak berubah, jadi ia bisa masuk lagi. Sidik jarinya di Back Office dihapus.</div></div>` : ''}
     <div class="acts"><button class="btn" id="uCancel" type="button">Batal</button><button class="btn primary" id="uSave" type="button">${v ? 'Simpan' : 'Tambah pengguna'}</button></div>`);
   const setRole = r => {
     role = r;
@@ -4927,6 +4955,11 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
       <div class="card set-card b-wide"><h3>Laporan kasir</h3>
         <div class="swrow"><div><b>Diskon, void &amp; selisih kas</b><small id="sCrTxt"></small></div><label class="sw"><input class="add-sw" id="sCrOn" type="checkbox"${cashierRepOn() ? ' checked' : ''} aria-label="Laporan kasir"><span></span></label></div>
         <div class="hint">Menambah Diskon, Void dan Selisih kas per kasir di Laporan, Per kasir. Jika off, tabel hanya menampilkan pesanan, penjualan dan omset.</div>
+      </div>
+
+      <div class="card set-card b-wide"><h3>Masuk dengan sidik jari</h3>
+        <div id="fpList"><div class="hint">Memuat…</div></div>
+        <div class="hint">Berlaku untuk akun Anda sendiri. Jangan aktifkan di perangkat yang dipakai bersama. Hanya admin yang bisa menghapus. Mengganti PIN juga menghapus semua sidik jari akun itu.</div>
       </div>
 
       <div class="card set-card b-wide"><h3>Persetujuan void</h3>
@@ -5338,6 +5371,49 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     $$('#view input, #view select, #view textarea, #view button').forEach(x => { x.disabled = true; x.classList.add('ro'); });
   }
   if ($('#goUsers')) $('#goUsers').onclick = () => show('users');
+  loadFp();
+}
+/* Card "Masuk dengan sidik jari": the devices of the signed-in person. */
+async function loadFp(list) {
+  const can = await fpCan();
+  if (!list) try { list = await rpcRaw('passkeys'); } catch (e) { const b = $('#fpList'); if (b) b.innerHTML = '<div class="hint">' + esc(e.message) + '</div>'; return; }
+  const box = $('#fpList'); if (!box) return; // another page is open by now
+  const f = fpGet() || {}, mine = list.some(k => k.own && k.id === f.id), adm = A.role === 'admin';
+  box.innerHTML = list.map(k => `<div class="swrow"><div><b>${adm ? esc(k.who) + ' \u00b7 ' : ''}${esc(k.name)}${k.id === f.id ? ' (perangkat ini)' : ''}</b><small>Dibuat ${esc(fmtD(k.at))} \u00b7 ${k.last ? 'terakhir dipakai ' + esc(fmtDT(k.last)) : 'belum pernah dipakai'}</small></div>${adm ? `<button class="btn" type="button" data-fp="${esc(k.id)}">Hapus</button>` : ''}</div>`).join('') +
+    (mine ? '' : can ? `<button class="btn primary block" id="fpAdd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5A8 8 0 0 1 19 9M4 13a8.2 8.2 0 0 1 .3-2.5M20 12v1.5a16 16 0 0 1-.6 4.2M8 19.5a12 12 0 0 0 1-5.2V12a3 3 0 0 1 6 0v2a18 18 0 0 1-1.4 7M12 12v2.4a14 14 0 0 1-1.6 6.6M5.6 16.5c.3-1 .4-2 .4-3.2V12a6 6 0 0 1 12 0v2"/></svg>Aktifkan di perangkat ini</button>` : '<div class="hint">Perangkat atau browser ini belum mendukung sidik jari, atau kunci layarnya belum diatur.</div>');
+  if ($('#fpAdd')) $('#fpAdd').onclick = addFp;
+  $$('[data-fp]', box).forEach(b => b.onclick = async () => {
+    const k = list.find(x => x.id === b.dataset.fp);
+    if (!await askConfirm('Hapus sidik jari ' + k.who + '?', k.name + ' harus masuk dengan PIN lagi.', 'Hapus', true)) return;
+    b.disabled = true;
+    try { const l = await rpcRaw('passkeyRemove', k.id); if (k.id === f.id) fpSet(null); loadFp(l); toast('Sidik jari dihapus'); } catch (e) { fail(e); b.disabled = false; }
+  });
+}
+const fpName = () => { const u = navigator.userAgent, has = r => r.test(u);
+  return (has(/iPhone/) ? 'iPhone' : has(/iPad/) || (has(/Macintosh/) && navigator.maxTouchPoints > 1) ? 'iPad' : has(/Android/) ? 'HP Android' : has(/Macintosh/) ? 'Mac' : has(/Windows/) ? 'Windows' : 'Perangkat') + ' \u00b7 ' +
+    (has(/Edg/) ? 'Edge' : has(/SamsungBrowser/) ? 'Samsung Internet' : has(/Firefox|FxiOS/) ? 'Firefox' : has(/Chrome|CriOS/) ? 'Chrome' : 'Safari'); };
+function addFp() {
+  const m = openModal(`
+    <h3>Aktifkan sidik jari</h3>
+    <label class="field"><span>PIN Anda</span><input id="fpPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+      <div class="hint">Setelah itu perangkat meminta sidik jari, wajah, atau kunci layar.</div></label>
+    <div class="acts"><button class="btn" id="fpNo" type="button">Batal</button><button class="btn primary" id="fpYes" type="button">Lanjut</button></div>`);
+  $('#fpNo', m).onclick = closeModal;
+  $('#fpPin', m).onkeydown = e => { if (e.key === 'Enter') $('#fpYes', m).click(); };
+  setTimeout(() => $('#fpPin', m).focus(), 50);
+  $('#fpYes', m).onclick = async ev => {
+    const pin = $('#fpPin', m).value.trim(), b = ev.currentTarget; if (!pin) return toast('Isi PIN', true);
+    b.disabled = true;
+    try {
+      const s = await rpcRaw('passkeyStart', pin);
+      const c = await navigator.credentials.create({ publicKey: { challenge: new TextEncoder().encode(s.challenge), rp: { id: location.hostname, name: A.settings.ShopName || 'Back Office' }, timeout: 60000, attestation: 'none',
+        user: { id: new TextEncoder().encode(s.user), name: s.user, displayName: s.user }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, excludeCredentials: s.have.map(id => ({ type: 'public-key', id: fpBytes(id) })) } });
+      const r = c.response, id = fpB64(c.rawId);
+      const l = await rpcRaw('passkeySave', { id, client: fpB64(r.clientDataJSON), auth: fpB64(r.getAuthenticatorData()), key: fpB64(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), name: fpName() });
+      fpSet({ id, u: s.user }); closeModal(); loadFp(l); toast('Sidik jari aktif di perangkat ini');
+    } catch (e) { if (e.message !== 'AUTH') toast(fpErr(e), true); b.disabled = false; }
+  };
 }
 boot();
 })();
