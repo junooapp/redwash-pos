@@ -2680,7 +2680,7 @@ function receiptHtml(o) {
   };
   return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:29mm">
     ${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}
-    <div class="c b">${esc(s.ShopName)}</div>
+    <div class="c">${esc(s.ShopName)}</div>
     ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
     <hr>
     ${L('No', esc(o.orderNo))}${L('Tanggal', esc(fmtDT(o.createdAt)))}${L('Pelanggan', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
@@ -3983,7 +3983,7 @@ function receiptText(o) {
   const s = S.settings, w = paperCols();
   const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
-  const hr = '-'.repeat(w), bold = t => '\x01' + t + '\x02', L = [bold(ctr(s.ShopName || ''))]; // bold where the preview is bold
+  const hr = '-'.repeat(w), bold = t => '\x01' + t + '\x02', L = [ctr(s.ShopName || '')]; // bold where the preview is bold
   headLines(s).forEach(l => L.push(...prBrk(l, w).map(ctr)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
@@ -4086,11 +4086,10 @@ async function printOrder(o, loads, copies) {
       const logo = await logoBytes(), qr = qrBytes(qrPayload(o.orderNo));
       // Extra bold lines go out as pictures on the Ethernet printer only: over Bluetooth they would be slow, so there the printer's own bold is used.
       const heavy = (t, px, own) => ethOn() && t ? [[0x1B, 0x61, 0x01], heavyText(t, px), [0x1B, 0x4A, 8, 0x1B, 0x61, 0x00]] : own;
-      const nl = halves[0].indexOf('\n') + 1; // the first line is the shop name
       const parts = [
         prInit(),
         ...(logo ? [[0x1B, 0x61, 0x01], logo, [0x0A, 0x1B, 0x61, 0x00]] : []), // logo above the store name
-        ...heavy(S.settings.ShopName, 32, [encBold(te, halves[0].slice(0, nl))]), encBold(te, halves[0].slice(nl)),
+        encBold(te, halves[0]),
         ...heavy(lab, 44, [[0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00]]),
         encBold(te, (halves[1] || '').replace(/^\n/, '')),
         [0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
