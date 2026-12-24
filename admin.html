@@ -3827,7 +3827,7 @@ async function vCustomer(id) {
   if (A.tab !== 'customers' || C.sel !== id) return;
   const c = r.customer, st = r.stats;
   $('#view').innerHTML = head(esc(c.name), (c.phone ? esc(c.phone) + ' · ' : '') + 'Pelanggan sejak ' + esc(fmtD(c.createdAt)),
-    '<button class="btn" id="cEdit">Ubah</button> <button class="btn" id="cMerge">Gabung duplikat</button> <button class="btn" id="cBack">Kembali ke pelanggan</button>') + `
+    '<button class="btn" id="cEdit">Ubah</button> <button class="btn" id="cMerge">Gabung duplikat</button> ' + (A.role === 'admin' ? '<button class="btn danger" id="cDel">Hapus</button> ' : '') + '<button class="btn" id="cBack">Kembali ke pelanggan</button>') + `
     <div class="card"><div class="swrow" style="margin:0"><div><b>Kategori</b><small id="cCatTxt">${c.category === 'Member' ? 'Member' + (tierOfA(c.tierNow, c.tier) ? ' · ' + tierOfA(c.tierNow, c.tier).name + (c.tier && tierOfA(c.tierNow, c.tier).name.toLowerCase() === String(c.tier).toLowerCase() ? ' (diatur admin, diskon ' : ' (diskon ') + tierOfA(c.tierNow, c.tier).pct + '%)' : '') : 'Guest'}</small></div><label class="sw"><input id="cSw" type="checkbox"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></div>
       ${c.category === 'Member' && /^(true|1|on|yes)$/i.test(String(A.settings.TierOn || '')) && tiersOfA().length ? `<div class="field" style="margin:12px 0 0"><span>Tier member</span><select id="cTier"><option value="">Otomatis (dari belanja)</option>${tiersOfA().map(t => `<option value="${esc(t.name)}"${String(c.tier || '').toLowerCase() === t.name.toLowerCase() ? ' selected' : ''}>${esc(t.name)} (diskon ${t.pct}%)</option>`).join('')}</select><div class="hint">Otomatis mengikuti aturan belanja tahunan (lihat Pengaturan). Memilih tier mengaturnya manual, apa pun belanjanya.</div></div>` : ''}
       ${c.category === 'Member' && tierOfA(c.tierNow, c.tier) && tierOfA(c.tierNow, c.tier).benefit ? '<div class="small" style="margin-top:8px">Keuntungan: ' + esc(tierOfA(c.tierNow, c.tier).benefit) + '</div>' : ''}${c.category === 'Member' && c.tierNow && c.tierNow.until ? '<div class="small muted" style="margin-top:8px">Tier aktif sampai 31 Des ' + c.tierNow.until + ' · belanja tahun ini ' + money(c.yearSpent || 0) + '</div>' : ''}<div class="hint" style="margin-top:8px">Nonaktif = Guest, aktif = Member. Promo Member hanya untuk Member. Guest mendapat promo Semua dan Guest.</div>
@@ -3862,6 +3862,17 @@ async function vCustomer(id) {
     };
   });
   $('#cBack').onclick = () => { C.sel = null; vCustomers(); };
+  if ($('#cDel')) $('#cDel').onclick = async ev => {
+    const b = ev.currentTarget;
+    if (!await askConfirm('Hapus ' + c.name + '?', 'Data dan poin pelanggan ini hilang. Pesanan lamanya tetap ada. Tidak bisa dibatalkan.', 'Hapus', true)) return;
+    b.disabled = true;
+    try {
+      await rpc('deleteCustomer', c.id);
+      if (A.settings.OneReceiptList) A.settings.OneReceiptList = A.settings.OneReceiptList.filter(x => x.id !== c.id);
+      toast(c.name + ' dihapus');
+      if (A.tab === 'customers' && C.sel === c.id) { C.sel = null; vCustomers(); }
+    } catch (e) { fail(e); b.disabled = false; }
+  };
   $('#cEdit').onclick = () => editCustomer(c);
   if ($('#cMerge')) $('#cMerge').onclick = () => mergeInto(c);
   $('#cNoteSave').onclick = async ev => {

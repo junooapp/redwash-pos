@@ -2845,7 +2845,7 @@ function waText(o) {
   const lines = o.items.map(i => `- ${i.name} x ${qtyId(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
-    status: (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS') + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : ''),
+    status: paidRows(o).filter(r => r[1] > 0).map(([a, n]) => a + ': ' + money(n) + '\n').join('') + (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS') + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : ''),
     due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: footerWith(s, ymd(new Date())) });
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
