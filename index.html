@@ -178,7 +178,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 .kv.b{font-weight:700;font-size:16px;letter-spacing:-0.02em}
 .diff.ok{color:var(--ok);font-weight:700}.diff.bad{color:var(--bad);font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:var(--s-8) var(--s-4);font-size:14px}
-.logo-plate{max-height:72px;max-width:100%;display:block;background:var(--plate-bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s-1)}
 
 /* Progress bar — GPU transform only */
 #busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:95;overflow:hidden;pointer-events:none}
@@ -287,8 +286,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .ferr{margin:calc(var(--s-1) * -1) 0 var(--s-2);font-size:12.5px;font-weight:600;color:var(--bad)}
 [aria-invalid=true]{border-color:var(--bad)}
 .hbtns{display:flex;gap:var(--s-1);align-items:center;flex:0 0 auto}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
-.acct b{display:block;font-size:15px;line-height:1.25}
 .x{
   border:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:20px;line-height:1;
   min-width:34px;min-height:34px;border-radius:var(--r-sm);display:inline-grid;place-items:center;
@@ -657,10 +654,11 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 /* settings */
 .set-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4)}
 .set-acct{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4) 0}
-.set-acct .m{flex:1;min-width:0}
-.set-acct b{display:block;font-size:16px;font-weight:650;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
-.set-acct b::-webkit-scrollbar{display:none}
-.set-acct small{display:block;font-size:13px;color:var(--muted);white-space:nowrap}
+.set-acct .m{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4)}
+.set-acct .m>div{min-width:0}
+.set-acct small{display:block;font-size:12px;line-height:1.3;color:var(--muted);margin-bottom:var(--s-1)}
+.set-acct b{display:block;font-size:16px;font-weight:650;line-height:20px;overflow-wrap:anywhere}
+.set-acct .mtag{display:flex;width:fit-content;font-size:12px;min-height:20px;padding-block:0;max-width:100%;overflow-wrap:anywhere}
 .srow{display:flex;align-items:center;gap:var(--s-3);min-height:64px;padding:var(--s-2) 0;border-top:1px solid var(--line);width:100%;text-align:left;color:var(--ink);text-decoration:none;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;cursor:default}
 .set-card>.srow:first-child{border-top:0}
 a.srow,button.srow{cursor:pointer}
@@ -786,12 +784,10 @@ a.srow,button.srow{cursor:pointer}
 .lnk{cursor:pointer}.lnk .chev{color:var(--muted);font-weight:600;margin-left:var(--s-1)}
 .oq{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-2)}
 .oq .row{margin-top:var(--s-2)}.oq .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
-#cItems{color:var(--ink);margin-top:var(--s-2)}
 .item{padding:var(--s-2) 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
-.item-top,.item-row{display:flex;align-items:center;gap:var(--s-2);justify-content:space-between}
+.item-row{display:flex;align-items:center;gap:var(--s-2);justify-content:space-between}
 .item-row{margin-top:var(--s-2)}
 .sub{margin-left:auto;font-weight:700;font-size:14.5px}
-#sheetBody .cart-sub{margin:0 0 var(--s-2)}
 #overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
 /* Secondary overlays: Customer Picker & Confirm */
@@ -1179,7 +1175,7 @@ const slabel = s => SL[s] || s;
 function loadUser() { try { return JSON.parse(lsGet('user') || ssGet('user') || 'null'); } catch (e) { return null; } }
 const S = {
   pin: lsGet('pin') || ssGet('pin'), settings: { CountryCode: '62', PaperMM: '58', ShopName: 'Red Wash Laundromat' },
-  services: [], promos: [], adminUrl: '', cart: [], customerId: '', dueDays: 2, filter: 'active', busy: 0, user: loadUser(), staff: '', sheetUrl: '', cl: null,
+  services: [], promos: [], adminUrl: '', cart: [], customerId: '', filter: 'active', busy: 0, user: loadUser(), staff: '', sheetUrl: '', cl: null,
   disc: { type: 'pct', value: '' } // cart discount: type 'pct' (%) or 'amt' (amount)
 };
 S.staff = S.user ? S.user.name : '';
@@ -1204,7 +1200,6 @@ const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
 const qtyId = q => qtyTxt(q).replace('.', ','); // to read: 3,5 (an input box needs qtyTxt)
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const parseD = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
 const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 // ddd, dd mmm yyyy
@@ -1213,8 +1208,6 @@ const fmtDT = s => s ? fmtD(s) + ' ' + String(s).slice(11, 16) : '';
 const DAY_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const MON_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const fmtDID = s => { if (!s) return ''; const d = parseD(s); return DAY_ID[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON_ID[d.getMonth()] + ' ' + d.getFullYear(); };
-// ddd, dd mmm yyyy HH:mm:ss (receipt)
-const fmtDTS = s => s ? fmtD(s) + ' ' + String(s).slice(11, 16) : ''; // receipts: date + HH:MM, no seconds
 /* "11 Nov 17:20" (always with the date) */
 const shortDT = s => { if (!s) return '-'; const d = parseD(s), tt = String(s).slice(11, 16), t = /^\d{2}:\d{2}$/.test(tt) ? tt : '--:--';
   return pad(d.getDate()) + ' ' + MON3[d.getMonth()] + ' ' + t; };
@@ -1280,7 +1273,7 @@ function rpcCore(quiet, method, args) {
       if (done) return; done = true; clearTimeout(tm); busy(-1);
       const msg = (e && e.message) || '';
       const er = new Error(msg || 'Koneksi bermasalah. Periksa internet.');
-      if (!plain && (!navigator.onLine || !msg || /network|connection|fetch|load failed|timeout|timed out|offline|unavailable|temporar|too many/i.test(msg))) { er.net = true; er.unsure = navigator.onLine; netBad(true); }
+      if (!plain && (!navigator.onLine || !msg || /network|connection|fetch|load failed|timeout|timed out|offline|unavailable|temporar|too many/i.test(msg))) { er.net = true; er.unsure = navigator.onLine; er.message = /HTTP \d/.test(msg) ? 'Server sedang sibuk. Coba lagi sebentar lagi.' : 'Koneksi bermasalah. Periksa internet lalu coba lagi.'; netBad(true); }
       rej(er);
     };
     if (gas) { google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e)).api(method, args, S.pin); return; }
@@ -1447,6 +1440,7 @@ function netBad(b) {
 }
 function offLoad(k, d) { try { return JSON.parse(lsGet(k) || 'null') || d; } catch (e) { return d; } }
 const offList = () => offLoad('offQ', []);
+const offHere = x => !x.out || x.out === (S.settings.OutletCode || ''); // the server saves an order under the outlet that is signed in
 function offSave(list) { const t = JSON.stringify(list); lsSet('offQ', t); return lsGet('offQ') === t; }
 function offMapGet(no) { const m = offLoad('offMap', {}); return Object.prototype.hasOwnProperty.call(m, no) ? m[no] : no; }
 function offMapSet(ref, real) {
@@ -1480,12 +1474,11 @@ function offSnapshot(t, cust, method, amount) {
     paid: paid, balance: t.total - paid, status: 'Received', payStatus: paid >= t.total ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid'),
     notes: noteStr(), dueDate: '', cashier: S.staff, offline: true, method: method };
 }
-function offQueue(payload, snap, unsure) {
+function offQueue(payload, snap) {
   payload = Object.assign({}, payload, { offline: true }); delete payload.approveToken;
   snap.orderNo = offRef();
-  if (!payload.clientRef) payload.clientRef = snap.orderNo;
   const list = offList();
-  list.push({ ref: snap.orderNo, t: Date.now(), payload: payload, order: snap, state: unsure ? 'unsure' : 'wait', msg: '' });
+  list.push({ ref: snap.orderNo, out: S.settings.OutletCode || '', t: Date.now(), payload: payload, order: snap, state: 'wait', msg: '' });
   if (!offSave(list)) throw new Error('Penyimpanan perangkat penuh atau diblokir. Pesanan BELUM tersimpan.');
   updateNet();
   toast('Offline: pesanan disimpan di perangkat');
@@ -1497,7 +1490,7 @@ const BGW = {};
 function bgSave(payload, snap) {
   snap.orderNo = offRef(); snap.offline = false;
   const list = offList();
-  list.push({ ref: snap.orderNo, t: Date.now(), payload: payload, order: snap, state: 'wait', msg: '', bg: true });
+  list.push({ ref: snap.orderNo, out: S.settings.OutletCode || '', t: Date.now(), payload: payload, order: snap, state: 'wait', msg: '', bg: true });
   if (!offSave(list)) throw new Error('Penyimpanan perangkat penuh atau diblokir. Pesanan BELUM tersimpan.');
   const ref = snap.orderNo;
   snap.pending = true;
@@ -1536,33 +1529,19 @@ function priceWarn(told, saved, paid) {
   $('#cfNo').remove(); // nothing to choose, only to read
 }
 function offRemove(ref) { offSave(offList().filter(x => x.ref !== ref)); }
-/* After a timeout the server may already have saved the order: look for it before sending again. */
-async function offFindDup(it) {
-  const o = it.order, day = String(o.createdAt).slice(0, 10);
-  const secs = v => { const x = String(v).slice(11, 19).split(':'); return (+x[0]) * 3600 + (+x[1]) * 60 + (+x[2] || 0); };
-  const mapped = Object.keys(offLoad('offMap', {})).map(k => offLoad('offMap', {})[k]);
-  const r = await rpcQ('listOrders', { status: 'all', q: '', date: day });
-  const hit = (r || []).find(x => Math.round(x.total) === Math.round(o.total) && mapped.indexOf(x.orderNo) < 0 &&
-    String(x.customer).toLowerCase().indexOf(String(o.customer).toLowerCase()) === 0 && String(x.createdAt).slice(0, 10) === day &&
-    secs(x.createdAt) >= secs(o.createdAt) - 120 && secs(x.createdAt) <= secs(o.createdAt) + 600);
-  return hit ? hit.orderNo : '';
-}
 async function flushQueue(manual) {
   if (OFFQ.busy || !S.pin || !$('#lock').hidden) return;
-  const todo = offList().filter(x => x.state !== 'err');
+  const todo = offList().filter(x => x.state !== 'err' && offHere(x));
   if (!todo.length || (!navigator.onLine && !manual)) return;
   OFFQ.busy = true; let sent = 0, bgDone = 0, broke = false;
   try {
     for (let k = 0; k < todo.length; k++) {
       const it = todo[k];
       try {
-        // Items with clientRef are deduplicated atomically on the server; fall back to offFindDup only for legacy queued items without clientRef.
-        let real = (it.state === 'unsure' && !(it.payload && it.payload.clientRef)) ? await offFindDup(it) : '';
-        let got = null;
-        if (!real) { got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t }, it.payload)); real = got.orderNo; }
+        const got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t }, it.payload)), real = got.orderNo; // sent twice is saved once: see clientRef
         offMapSet(it.ref, real); offRemove(it.ref); if (it.bg) bgDone++; else sent++;
-        if (BGW[it.ref]) { BGW[it.ref].res(got || { orderNo: real }); delete BGW[it.ref]; }
-        if (got) priceWarn(it.order, got, Number(it.payload.payAmount) || 0);
+        if (BGW[it.ref]) { BGW[it.ref].res(got); delete BGW[it.ref]; }
+        priceWarn(it.order, got, Number(it.payload.payAmount) || 0);
       } catch (e) {
         if (e && e.message === 'AUTH') { broke = true; break; }
         if (e && e.net) { broke = true; offPatch(it.ref, x => { if (e.unsure) x.state = 'unsure'; }); break; }
@@ -1571,7 +1550,7 @@ async function flushQueue(manual) {
       }
     }
   } finally { OFFQ.busy = false; updateNet(); }
-  if (!broke && offList().some(x => x.state === 'wait' && !todo.some(y => y.ref === x.ref))) setTimeout(() => flushQueue(), 0); // saved while this round ran
+  if (!broke && offList().some(x => x.state === 'wait' && offHere(x) && !todo.some(y => y.ref === x.ref))) setTimeout(() => flushQueue(), 0); // saved while this round ran
   if (bgDone && document.body.dataset.tab === 'orders') loadOrders(true);
   if (sent) {
     toast(sent + ' pesanan offline terkirim');
@@ -1607,7 +1586,7 @@ function openQueue() {
     ${list.length ? list.map(it => `<div class="oq" data-ref="${esc(it.ref)}">
       <div class="between"><b>${esc(it.order.customer)}</b><b>${money(it.order.total)}</b></div>
       <div class="small muted">${esc(it.ref)} \u00b7 ${esc(String(it.order.createdAt).slice(11, 16))}</div>
-      <div class="small" style="color:var(--${it.state === 'wait' ? 'muted' : 'warn'})">${esc(OQL[it.state] || '')}${it.msg ? ': ' + esc(it.msg) : ''}</div>
+      <div class="small" style="color:var(--${it.state === 'wait' ? 'muted' : 'warn'})">${offHere(it) ? esc(OQL[it.state] || '') : 'Milik outlet ' + esc(it.out) + '. Terkirim setelah akun outlet itu masuk di perangkat ini'}${it.msg ? ': ' + esc(it.msg) : ''}</div>
       <div class="row"><button class="btn" type="button" data-oq="rc">Struk</button>${it.state !== 'wait' ? '<button class="btn" type="button" data-oq="re">Kirim ulang</button>' : ''}<button class="btn danger" type="button" data-oq="del">Hapus</button></div>
     </div>`).join('') : '<div class="empty">Semua pesanan sudah terkirim</div>'}
     <div class="btnrow"><button class="btn" id="oqClose" type="button">Tutup</button><button class="btn primary" id="oqSend" type="button"${list.length ? '' : ' disabled'}>Kirim sekarang</button></div>`, true);
@@ -1700,9 +1679,9 @@ async function syncTick(force) {
     const r = await rpcQ('rev');
     const first = !SYNC.rev;
     const revChanged = r.rev !== SYNC.rev, catChanged = r.cat !== SYNC.cat;
+    if (catChanged && !first) await reloadCatalog(); // when this fails, the next tick tries again
     SYNC.rev = r.rev; SYNC.cat = r.cat;
     if (first && !force) return;
-    if (catChanged && !first) await reloadCatalog();
     if (revChanged || force) await refreshView();
   } catch (e) { /* offline or busy: try again next tick */ }
   finally { SYNC.busy = false; }
@@ -1877,7 +1856,7 @@ function promoPills(svc) { // first promo (only the offer: the cart shows its na
   if (!l.length) return '';
   const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
   const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
-  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + '</span>' +
+  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + ((p.methods || []).length ? ' \u00b7 ' + esc(p.methods.join('/')) : '') + '</span>' +
     (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
 }
 
@@ -1893,15 +1872,15 @@ function renderServices() {
   const card = s => {
     const ci = S.cart.find(c => c.serviceId === s.id);
     return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${svcName(s.name)}</b><small class="pr">${money(s.price)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoPills(s)}` +
-      (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Less">\u2212</button>
-        <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Qty">
-        <button type="button" data-tinc="${esc(s.id)}" aria-label="More">+</button></div>` : '') + `</div>`;
+      (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Kurang">\u2212</button>
+        <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Jumlah">
+        <button type="button" data-tinc="${esc(s.id)}" aria-label="Tambah">+</button></div>` : '') + `</div>`;
   };
   // Custom lines typed by the cashier (name + price): shown as selected cards in Paket, saved only with the order.
   const customCard = ci => `<div class="svc in cus" data-id="${esc(ci.serviceId)}" role="button" tabindex="0" aria-pressed="true">${TICK}<b>${svcName(ci.name)}</b><small>${money(ci.price)}</small>
-      <div class="sq stepper"><button type="button" data-tdec="${esc(ci.serviceId)}" aria-label="Less">\u2212</button>
-        <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(ci.serviceId)}" aria-label="Qty">
-        <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="More">+</button></div></div>`;
+      <div class="sq stepper"><button type="button" data-tdec="${esc(ci.serviceId)}" aria-label="Kurang">\u2212</button>
+        <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(ci.serviceId)}" aria-label="Jumlah">
+        <button type="button" data-tinc="${esc(ci.serviceId)}" aria-label="Tambah">+</button></div></div>`;
   const addCard = '<button type="button" class="svc add" id="svcAdd"><b>Custom</b><small>+ Nama &amp; harga</small></button>';
   const html = ['Paket', 'Khusus pelanggan', 'Non-Paket'].map(k => {
     const inK = s => k === 'Khusus pelanggan' ? s.forWho === 'some' : s.forWho !== 'some' && s.category === k;
@@ -1938,8 +1917,8 @@ $('#svcGroups').addEventListener('click', e => {
   if (e.target.closest('#svcAdd')) return openCustom();
   const b = e.target.closest('.svc'); if (!b) return;
   const ix = S.cart.findIndex(c => c.serviceId === b.dataset.id);
-  if (ix >= 0) { // tap again: removes it at qty 1, does nothing above 1 (so a typed weight is never lost)
-    if (S.cart[ix].qty > 1) return;
+  if (ix >= 0) { // tap again: removes it at qty 1 or with an empty box, else does nothing (so a typed weight is never lost)
+    if (S.cart[ix].qty > 0 && S.cart[ix].qty !== 1) return;
     S.cart.splice(ix, 1); renderServices(); renderCart(); return;
   }
   const s = S.services.find(x => x.id === b.dataset.id); if (!s) return;
@@ -1988,8 +1967,7 @@ const promoOn = () => defOn(S.settings.PromoOn);
 const hutangOn = () => defOn(S.settings.HutangOn);
 function discAmount(sub) {
   if (!discountOn()) return 0;
-  const v = Math.max(0, parseFloat(S.disc.value) || 0);
-  const off = S.disc.type === 'pct' ? Math.round(sub * Math.min(v, 100) / 100) : Math.round(v);
+  const off = S.disc.type === 'pct' ? Math.round(sub * Math.min(Math.max(0, parseFloat(String(S.disc.value).replace(',', '.')) || 0), 100) / 100) : curVal(S.disc.value);
   return Math.min(Math.max(off, 0), sub);
 }
 function resetDisc() { S.disc = { type: 'pct', value: '' }; S.note = ''; } // also clears the order note
@@ -2128,7 +2106,7 @@ function openPaySheet(o) {
     ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
     <div class="co-more"><span class="lbl">${discountOn() ? 'Catatan &amp; diskon' : 'Catatan'}</span>
       <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Catatan, contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
-      ${discountOn() ? `<div class="nm"><input id="cDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div>` : ''}
+      ${discountOn() ? `<div class="nm"><input id="cDisc" type="text" inputmode="decimal" autocomplete="off" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div>` : ''}
     </div>` : ''}
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
@@ -2250,7 +2228,7 @@ function openPaySheet(o) {
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
     S.payRe = () => { // prices came in from Back Office: show them before the money is taken
-      if (!body.isConnected || !items.isConnected || o.getDue() === due) return;
+      if (!items.isConnected || o.getDue() === due) return;
       if (!items.contains(document.activeElement)) items.innerHTML = coItemsHtml(); else subs();
       reprice(); toast('Harga berubah, total sekarang ' + money(due) + '. Periksa lalu bayar.', true);
     };
@@ -2268,12 +2246,12 @@ function openPaySheet(o) {
       items.innerHTML = coItemsHtml(); reprice();
     });
     items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = parseFloat(e.target.value) || 0; subs(); reprice(); });
-    body.addEventListener('input', e => {
+    body.oninput = e => { // not addEventListener: sheetBody stays, so handlers would pile up
       if (e.target.id === 'cNote') S.note = e.target.value;
-      else if (e.target.id === 'cDisc') { S.disc.value = e.target.value; reprice(); }
-    });
+      else if (e.target.id === 'cDisc') { if (S.disc.type === 'amt') curInput(e.target); S.disc.value = e.target.value; reprice(); }
+    };
     const dt = $('#cDiscT', body);
-    if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.disc.type = b.dataset.t === 'amt' ? 'amt' : 'pct'; $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
+    if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === S.disc.type) return; S.disc.type = b.dataset.t; { const v = curVal(S.disc.value); S.disc.value = $('#cDisc', body).value = !v ? '' : S.disc.type === 'amt' ? money(v) : String(v); } $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
   let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {}, showSame = () => {};
@@ -2285,14 +2263,14 @@ function openPaySheet(o) {
   };
   /* A saved customer typed by hand is priced like one picked from the list: by phone, or by the exact name when neither has a phone (nameOnly on the server). */
   const findTyped = () => {
-    if (!$('#pPhone', body)) return null; // paid within the typing delay: the window is already gone
+    if (!amt.isConnected) return null; // paid or closed within the typing delay: this window is already gone
     const ph = phKey($('#pPhone', body).value), key = ph || $('#pName', body).value.trim().toLowerCase();
     if (!o.getDue || S.customerId || key === tyKey) return tyRun;
     tyKey = key; tyRun = null;
     if (key.length < 2 || !navigator.onLine) { tyKey = ''; return null; }
     return tyRun = rpcQ('searchCustomers', key).then(async r => {
       const c = ph ? (r || []).filter(x => phKey(x.phone) === key).pop() : (r || []).find(x => !x.phone && String(x.name).trim().toLowerCase() === key); // the one the server picks
-      if (tyKey !== key || S.customerId || !body.isConnected) return;
+      if (tyKey !== key || S.customerId || !amt.isConnected) return;
       if (!ph) showSame((r || []).filter(x => x.phone && [x.name, String(x.name).replace(/\s+\d{4}$/, '')].some(n => String(n).trim().toLowerCase() === key))); // saved names end with 4 phone digits
       if (!c) return;
       const amt0 = getAmt(), due0 = due;
@@ -2306,7 +2284,7 @@ function openPaySheet(o) {
     if (!o.getDue) return;
     const my = ++cSeq; let used = [];
     if (id && allPromos().some(p => p.oncePerCustomer)) { try { used = await rpcQ('promoUsage', id); } catch (e) { used = []; } }
-    if (my !== cSeq || !body.contains($('#pDue', body))) return;
+    if (my !== cSeq || !amt.isConnected) return; // sheetBody itself stays: the amount box tells whether this window is still open
     if ($('#oneCard', body)) { const one = oneRc(id); $('#oneCard', body).hidden = !one; if ($('#ldCard', body)) $('#ldCard', body).hidden = one; }
     PCTX.id = id || ''; PCTX.used = used || []; if (cat) PCTX.cat = cat; PCTX.pts = Number(pts) || 0; PCTX.redeem = 0; PCTX.dep = Number(dep) || 0; PCTX.tier = tier || null;
     setDue(o.getDue());
@@ -2320,13 +2298,14 @@ function openPaySheet(o) {
       cpGo.disabled = true;
       try {
         const p = await rpc('coupon', code);
+        if (!amt.isConnected) return;
         S.couponPromo = p; S.coupon = code;
         if (p.oncePerCustomer && PCTX.id) {
           try { PCTX.used = (await rpcQ('promoUsage', PCTX.id)) || []; } catch (e2) {}
         }
         setDue(o.getDue());
         cpMsg.textContent = cartCalc().some(c => c.promo && c.promo.id === p.id) ? 'Kupon dipakai: ' + p.name : 'Kupon ' + p.name + ' tidak berlaku untuk pesanan ini';
-      } catch (e) { S.couponPromo = null; S.coupon = ''; cpMsg.textContent = ''; setDue(o.getDue()); fail(e); }
+      } catch (e) { if (!amt.isConnected) return; S.couponPromo = null; S.coupon = ''; cpMsg.textContent = ''; setDue(o.getDue()); fail(e); }
       cpGo.disabled = false;
     };
     cpGo.addEventListener('click', applyCode);
@@ -2360,7 +2339,7 @@ function openPaySheet(o) {
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
     let dSeq = 0, dTm = 0;
     const checkDebt = async q => {
-      const my = ++dSeq, box = $('#pDebt', body); if (!box) return;
+      const my = ++dSeq, box = $('#pDebt', body); if (!box || !amt.isConnected) return;
       if (!q) { box.innerHTML = ''; return; }
       try {
         const h = await rpc('customerHistory', q);
@@ -2390,7 +2369,7 @@ function openPaySheet(o) {
     };
     if (o.preset) { // customer-only service: its customer is already known
       const c0 = o.preset; pick(c0);
-      if (navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && body.isConnected && S.customerId === c0.id) pick(f); }, () => {});
+      if (navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && amt.isConnected && S.customerId === c0.id) pick(f); }, () => {});
     }
   }
   ['#pName', '#pPhone', '#payAmt'].forEach(id => { const el = $(id, body); if (el) el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#payOk', body).click(); } }); });
@@ -2404,7 +2383,7 @@ function openPaySheet(o) {
       if (!name) return fieldErr($('#pName', body), 'Nama wajib diisi');
       const was = due, look = findTyped();
       if (look) { btn.disabled = true; await Promise.race([look, new Promise(r => setTimeout(r, 4000))]); btn.disabled = false; }
-      if (!body.isConnected) return;
+      if (!amt.isConnected) return;
       if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
     }
@@ -2538,11 +2517,11 @@ function openTopup() {
 function topupRows(t) {
   const s = S.settings, kv = (a, b, bold) => ({ t: 'kv', a: a, b: b, bold: bold }), c = (x, b) => ({ t: 'c', text: x, bold: b });
   return [c(s.ShopName || '', true)].concat(headLines(s).map(l => c(l)), s.Phone ? [c(s.Phone)] : [], [{ t: 'hr' }, c('TOP-UP SALDO', true), { t: 'hr' },
-    kv('Tanggal', fmtDTS(t.date)), kv('Pelanggan', t.name), kv('Kasir', t.by), { t: 'hr' },
+    kv('Tanggal', fmtDT(t.date)), kv('Pelanggan', t.name), kv('Kasir', t.by), { t: 'hr' },
     kv('Dibayar (' + t.method + ')', money(t.amount))], t.bonus ? [kv('Bonus', money(t.bonus))] : [], [kv('Saldo sekarang', money(t.after), true), { t: 'hr' }, c('Simpan struk ini sebagai bukti.'), c('Terima kasih')]);
 }
 const topupWa = t => '*' + (S.settings.ShopName || '') + '*' + (S.settings.OutletName ? '\nOutlet ' + S.settings.OutletName : '') + '\nTop-up saldo ' + String(t.name).replace(/\s+\d{4}$/, '') +
-  '\n' + fmtDTS(t.date) + '\nDibayar (' + t.method + '): ' + money(t.amount) + (t.bonus ? '\nBonus: ' + money(t.bonus) : '') + '\nSaldo sekarang: *' + money(t.after) + '*\nTerima kasih!';
+  '\n' + fmtDT(t.date) + '\nDibayar (' + t.method + '): ' + money(t.amount) + (t.bonus ? '\nBonus: ' + money(t.bonus) : '') + '\nSaldo sekarang: *' + money(t.after) + '*\nTerima kasih!';
 function showTopup(t, title) {
   const body = openSheet(`<h3>${esc(title)}</h3>
     ${t.member ? `<div class="note">${esc(t.name)} sekarang <b>Member</b></div>` : ''}
@@ -2600,6 +2579,7 @@ function openCustom() {
 function startPay() {
   if (!S.cart.length) return;
   resetPctx(); S.customerId = ''; const t0 = totals();
+  let clientRef = '', refFor = '', tok = ''; // kept while the order stays the same: Bayar after a lost answer saves it once
   openPaySheet({
     title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, split: true, preset: forCustInCart() ? S.forCust : null,
     onCancel: () => { resetPctx(); closeSheet(); },
@@ -2615,26 +2595,26 @@ function startPay() {
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
       if (method === 'Saldo' && !navigator.onLine) throw new Error('Bayar dengan saldo butuh internet');
-      const clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-      let tok = '';
-      if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
-        if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan Back Office dan internet');
-        tok = await askApproval('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.', { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '' });
-        if (!tok) throw new Error('AUTH'); // cancelled: stays silent
-      }
       const payload = {
-        clientRef: clientRef,
         customer: cust, items: S.cart.map(i => i.custom ? { custom: true, name: i.name, price: i.price, qty: Number(i.qty) } : { serviceId: i.serviceId, qty: Number(i.qty) }),
-        discount: t.disc, approveToken: tok, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: noteStr(), payMethod: method, payAmount: amount, cashier: S.staff
+        discount: t.disc, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: noteStr(), payMethod: method, payAmount: amount, cashier: S.staff
       };
       if (rest) { payload.saldoAmount = amount; payload.restMethod = rest.method; }
+      const same = JSON.stringify(Object.assign({}, payload, { customer: [cust.name, cust.phone] })); // not the id: a second lookup can fill it in
+      if (same !== refFor) { refFor = same; tok = ''; clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+      if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
+        if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan Back Office dan internet');
+        tok = tok || await askApproval('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.', { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '' });
+        if (!tok) throw new Error('AUTH'); // cancelled: stays silent
+      }
+      payload.clientRef = clientRef; payload.approveToken = tok;
       const snap = offSnapshot(t, cust, method, amount);
       let order;
-      if (!navigator.onLine) order = offQueue(payload, snap, false);
+      if (!navigator.onLine) order = offQueue(payload, snap);
       else if (!(method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon)) order = bgSave(payload, snap); // the server checks Saldo, approvals, points and coupons first
       else {
         try { order = await rpc('createOrder', payload); }
-        catch (e) { if (!e.net) throw e; if (method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon) throw new Error('Koneksi terputus. Cek daftar Pesanan sebelum mengulang.'); order = offQueue(payload, snap, !!e.unsure); }
+        catch (e) { if (e.net) throw new Error('Koneksi terputus. Tekan Bayar lagi di sini: pesanan tidak akan tersimpan dua kali.'); refFor = ''; throw e; }
         if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
       resetPctx(true); clearForm(); showReceipt(order, { change, loads });
@@ -2687,6 +2667,7 @@ function includesOf(i) {
   }).filter(Boolean);
 }
 
+const owes = o => o.paid > 0 ? 'Sisa Bayar' : 'Belum Bayar'; // the same words as on the ticket
 const paperMM = () => S.settings.PaperMM === '80' ? 80 : 58;
 function receiptHtml(o) {
   const s = S.settings, mm = paperMM();
@@ -2702,14 +2683,14 @@ function receiptHtml(o) {
     <div class="c b">${esc(s.ShopName)}</div>
     ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
     <hr>
-    ${L('No', esc(o.orderNo))}${L('Tanggal', esc(fmtDTS(o.createdAt)))}${L('Pelanggan', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
-    ${o.dueDate ? L('Siap', esc(fmtD(o.dueDate))) : ''}
+    ${L('No', esc(o.orderNo))}${L('Tanggal', esc(fmtDT(o.createdAt)))}${L('Pelanggan', `<b>${esc(o.customer)}</b>`)}${o.tier ? L('Member', esc(o.tier.name)) : ''}
+    ${o.dueDate ? L('Est. selesai', esc(fmtD(o.dueDate))) : ''}
     <hr>
     ${o.items.map(itemHtml).join('')}
     <hr>
     ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Diskon', '-' + num(o.discount)) : ''}
     ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}
-    <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">Belum Bayar</span>' : 'LUNAS')}</div>
+    <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
     <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c">${esc(o.orderNo)}</div></div>
@@ -2751,9 +2732,9 @@ function tagsHtml(o, n) {
   let h = '';
   for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
     <div class="load">LOAD ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
-    <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDTS(o.createdAt))}</span></div>
+    <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDT(o.createdAt))}</span></div>
     ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyId(i.qty))}</span></div>`).join('') : ''}
-    ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">Belum Bayar</span></div>' : ''}</div>`;
+    ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">' + owes(o) + '</span></div>' : ''}</div>`;
   return h;
 }
 function printHtml(html) {
@@ -2837,13 +2818,13 @@ async function receiptCanvas(o) {
   const m = document.createElement('canvas').getContext('2d'); m.font = font;
   const ops = []; let y = P;
   const wrap = t => { const out = []; let cur = ''; String(t).split(' ').forEach(w => { const n = cur ? cur + ' ' + w : w; if (m.measureText(n).width > W - 2 * P && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; };
-  const C = (t, big) => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y }); y += LH; });
+  const C = t => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y }); y += LH; });
   const L = (a, b) => { a = String(a); b = String(b); if (m.measureText(a + '  ' + b).width > W - 2 * P) { wrap(a).forEach(l => { ops.push({ k: 'l', a: l, b: '', y }); y += LH; }); wrap(b).forEach(l => { ops.push({ k: 'l', a: '', b: l, y }); y += LH; }); return; } ops.push({ k: 'l', a: a, b: b, y }); y += LH; };
   const T = t => wrap(t).forEach(l => { ops.push({ k: 'c', t: l, y, left: true }); y += LH; });
   const HR = () => { ops.push({ k: 'h', y: y + LH / 2 }); y += LH; };
   if (logoOn() && s.Logo) { const im = await loadImg(s.Logo); if (im) { const h = Math.min(90, im.height * (W * .45 / im.width)), w = im.width * h / im.height; ops.push({ k: 'i', im, w, h, y }); y += h + 8; } }
   C(s.ShopName); headLines(s).forEach(l => C(l)); if (s.Phone) C(s.Phone);
-  HR(); L('No', o.orderNo); L('Tanggal', fmtDTS(o.createdAt)); L('Pelanggan', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Siap', fmtD(o.dueDate)); HR();
+  HR(); L('No', o.orderNo); L('Tanggal', fmtDT(o.createdAt)); L('Pelanggan', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Est. selesai', fmtD(o.dueDate)); HR();
   o.items.forEach(i => {
     T(i.name); L(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total));
     if (i.off || i.free) L('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off));
@@ -2851,7 +2832,7 @@ async function receiptCanvas(o) {
   });
   HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Diskon', '-' + num(o.discount));
   L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft));
-  { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'Belum Bayar' : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: st === 'Belum Bayar' }); y += LH + 18; }
+  { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? owes(o) : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: o.balance > 0 }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
   HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
   y += 8;
@@ -2961,7 +2942,7 @@ function ticket(o) {
     <div class="stub ${badgeClass(o.status)}${no.length > 4 ? ' long' : ''}"><b>${esc(no)}</b><span>${esc(dt.slice(0, cutAt))}</span><span>${esc(dt.slice(cutAt + 1))}</span></div>
     <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<b class="tot">${money(o.total)}</b></div>
       <div class="ino">${esc(o.orderNo)}</div><div class="what">${esc(what)}</div>
-      ${o.dueDate ? `<div class="meta"><span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span></div>` : ''}
+      ${o.dueDate ? `<div class="meta"><span>Estimasi selesai ${esc(fmtShort(o.dueDate))}</span></div>` : ''}
       <div class="oa">${debt || `<span class="trk">${k < 0 ? '' : '<i aria-hidden="true">' + STATUS.map((x, n) => `<u${n <= k ? ' class="on"' : ''}></u>`).join('') + '</i>'}${esc(slabel(o.status))}${gone && o.pickedAt ? ' ' + esc(shortDT(o.pickedAt)) : ''}${gone && o.pickedBy ? `<small>Diserahkan oleh ${esc(o.pickedBy)}</small>` : ''}</span>`}${advBtn(o)}</div></div>
   </div>`;
 }
@@ -2999,15 +2980,15 @@ function advBtn(o) {
 async function advance(no, to, needPay, from) {
   try {
     if (to === 'Picked Up' && needPay) { collect(await rpc('getOrder', no), true, true); return; }
-    await rpc('setStatus', no, to, S.staff); loadOrders(true);
+    await rpc('setStatus', no, to, S.staff, from); loadOrders(true); // from: the server refuses when another device moved the order meanwhile
     undoStatus(no, from, to);
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e); loadOrders(true); }
 }
 function undoStatus(no, from, to, after) { // status changes go out at once; the toast offers a way back
   if (!from || from === to) return toast(no + ': ' + slabel(to));
   toast(no + ': ' + slabel(to), false, { label: 'Urungkan', run: async () => {
-    try { const r = await rpc('setStatus', no, from, S.staff); toast(no + ': kembali ke ' + slabel(from)); loadOrders(true); if (after) after(r); }
-    catch (e) { fail(e); }
+    try { const r = await rpc('setStatus', no, from, S.staff, to); toast(no + ': kembali ke ' + slabel(from)); loadOrders(true); if (after) after(r); }
+    catch (e) { fail(e); loadOrders(true); }
   } });
 }
 $('#orderList').addEventListener('click', e => {
@@ -3064,7 +3045,7 @@ function renderDetail(o) {
   const body = openSheet(`
     <div class="between"><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3><span class="badge ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
     <div class="muted small">${esc(o.orderNo)} \u00b7 ${esc(fmtDT(o.createdAt))}${o.phone ? ' \u00b7 ' + esc(o.phone) : ''}</div>
-    ${o.dueDate ? `<div class="small muted">Siap ${esc(fmtD(o.dueDate))}</div>` : ''}
+    ${o.dueDate ? `<div class="small muted">Estimasi selesai ${esc(fmtD(o.dueDate))}</div>` : ''}
     ${o.pickedAt ? `<div class="small muted">Diambil ${esc(fmtDT(o.pickedAt))}${o.pickedBy ? ' \u00b7 ' + esc(o.pickedBy) : ''}</div>` : ''}
     ${noteParts(o.notes).pcs ? `<div class="small"><b>Jumlah: ${noteParts(o.notes).pcs} pcs</b></div>` : ''}${noteParts(o.notes).text ? `<div class="small">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr>
@@ -3090,9 +3071,11 @@ function renderDetail(o) {
   $$('[data-eq]', body).forEach(i => i.oninput = () => { $('#saveItems', body).hidden = false; });
   const si = $('#saveItems', body);
   if (si) si.onclick = async () => {
+    const gap = $$('[data-eq]', body).find(i => !(parseFloat(i.value) >= 0)); // an empty box would remove the item
+    if (gap) { gap.focus(); return toast('Jumlah masih kosong. Isi 0 untuk menghapus item.', true); }
     si.disabled = true;
     try {
-      const qtys = $$('[data-eq]', body).map(i => parseFloat(i.value) || 0);
+      const qtys = $$('[data-eq]', body).map(i => parseFloat(i.value));
       const tok = isBoss() ? '' : await askApproval('Ubah berat atau jumlah ' + o.orderNo + '.', { kind: 'edit', ref: o.orderNo, qtys });
       if (!isBoss() && !tok) { si.disabled = false; return; }
       const r = await rpc('updateItems', o.orderNo, qtys, tok); toast('Pesanan diperbarui'); renderDetail(r);
@@ -3138,7 +3121,7 @@ async function changeStatus(o, status) {
   if (status === o.status) return;
   if (status === 'Picked Up' && o.balance > 0) return collect(o, true); // pay first; the status changes after payment
   try {
-    const r = await rpc('setStatus', o.orderNo, status, S.staff); renderDetail(r);
+    const r = await rpc('setStatus', o.orderNo, status, S.staff, o.status); renderDetail(r);
     if (document.body.dataset.tab === 'orders') loadOrders();
     undoStatus(o.orderNo, o.status, status, r2 => { if (S.open && S.open.no === o.orderNo && !$('#overlay').hidden) renderDetail(r2); });
   }
@@ -3214,8 +3197,11 @@ async function collect(o, thenPickup, fromList) {
     onCancel: () => fromList ? closeSheet() : renderDetail(o),
     onSubmit: async (method, amount, change, cust, rest) => {
       let r = await payOnce(['pay', o.orderNo, o.paid, amount, method, rest ? rest.method + rest.amount : ''], ref => rpc('addPayment', o.orderNo, amount, method, S.staff, ref, rest));
-      if (thenPickup && r.balance <= 0) r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff); // paid in full: now mark picked up
-      toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
+      let late = null; // the payment is saved: a failed pick-up must not leave the payment window open
+      if (thenPickup && r.balance <= 0) { try { r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); } catch (e) { late = e; } } // paid in full: now mark picked up
+      if (late && late.message === 'AUTH') return;
+      if (late) toast('Sudah dibayar' + (change > 0 ? ', kembalian ' + money(change) : '') + ', tetapi belum ditandai diambil. Tandai sekali lagi.', true);
+      else toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
       if (fromList) closeSheet(); else renderDetail(r);
       if (document.body.dataset.tab === 'orders') loadOrders();
     }
@@ -3449,7 +3435,7 @@ async function showScanned(o) {
   if (yes === null || (out && !yes)) return focusScan();
   if (out || !yes) return renderDetail(o);
   try {
-    await rpc('setStatus', o.orderNo, 'Picked Up', S.staff);
+    await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status);
     toast('Sudah diambil: ' + o.customer + ' \u00b7 ' + o.orderNo);
     if (document.body.dataset.tab === 'orders') loadOrders(true);
   } catch (e) { fail(e); }
@@ -3821,13 +3807,14 @@ async function reopenShift() {
   btn.disabled = false;
 }
 const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAlertAmt || '').replace(/\D/g, '')) || 0) : 0;
+const uncounted = () => S.cl.closedBy === 'Otomatis' && curVal($('#clCount').value) === Number(S.cl.counted); // closed by the clock: the amount is only what should be there
 function calcClosing() {
   const op = curVal($('#clOpen').value), exp = op + S.cl.cash, tc = (S.cl.topup && S.cl.topup.methods && S.cl.topup.methods.Cash) || 0;
   $('#clExp').textContent = money(exp);
   $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
-  if (S.cl.closedBy === 'Otomatis' && $('#clCount').readOnly) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
+  if (uncounted()) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
   const diff = curVal(raw) - exp;
   el.textContent = diff === 0 ? 'Pas \u2713' : (diff > 0 ? '+' : '\u2212') + money(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang');
   box.className = 'cl-diff ' + (diff === 0 ? 'ok' : 'bad');
@@ -3888,12 +3875,12 @@ function closingRows() {
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
   kv('Kas awal', num(open)); kv('Cash diterima', num(c.cash)); kv('Kas seharusnya', num(exp));
-  const counted = c.closed || !!String($('#clCount').value).trim();
-  kv('Kas dihitung', counted ? num(cnt) : '-');
+  const counted = !uncounted() && (c.closed || !!String($('#clCount').value).trim());
+  kv('Kas dihitung', counted ? num(cnt) : uncounted() ? 'Belum dihitung' : '-');
   kv('Selisih', !counted ? '-' : (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
   const liveNotes = $('#clNotes') ? $('#clNotes').value.trim() : c.notes;
   if (liveNotes) { head('CATATAN'); R.push({ t: 'p', text: liveNotes }); }
-  R.push({ t: 'sign', a: 'Kasir', b: 'Pemilik' }, { t: 'hr' }, { t: 'c', text: 'Dicetak ' + fmtDTS(nowStr()) });
+  R.push({ t: 'sign', a: 'Kasir', b: 'Pemilik' }, { t: 'hr' }, { t: 'c', text: 'Dicetak ' + fmtDT(nowStr()) });
   return R;
 }
 function closingHtml(rows) {
@@ -3985,7 +3972,7 @@ function sendEth(bytes) {
   location.href = 'intent:/' + '/print#Intent;scheme=requeprint;package=com.reque.printer;S.d=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + ';end';
   return true;
 }
-const statusLabel = o => o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? 'BELUM BAYAR' : 'LUNAS');
+const statusLabel = o => o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? owes(o).toUpperCase() : 'LUNAS');
 /* Plain receipt text for the thermal printer. \x01 and \x02 mark where bold starts and ends (see encBold). */
 function receiptText(o) {
   const s = S.settings, w = s.PaperMM === '80' ? 48 : 32;
@@ -3995,10 +3982,10 @@ function receiptText(o) {
   headLines(s).forEach(l => L.push(...prBrk(l, w).map(ctr)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
-  L.push(hr, ln('No', o.orderNo), ln('Tanggal', fmtDTS(o.createdAt)),
+  L.push(hr, ln('No', o.orderNo), ln('Tanggal', fmtDT(o.createdAt)),
     'Pelanggan' + (cn.length + 9 < w ? ' '.repeat(w - 9 - cn.length) + '\x01' + cn : '\n\x01' + prBrk(cn, w).map(x => x.padStart(w)).join('\n')) + '\x02'); // customer name in bold
   if (o.tier) L.push(ln('Member', String(o.tier.name)));
-  if (o.dueDate) L.push(ln('Siap', fmtD(o.dueDate)));
+  if (o.dueDate) L.push(ln('Est. selesai', fmtD(o.dueDate)));
   L.push(hr);
   o.items.forEach(i => {
     L.push(...prBrk(i.name, w), ln(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'GRATIS' : num(i.base || i.total)));
@@ -4094,10 +4081,10 @@ async function printOrder(o, loads, copies) {
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
         parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n'),
           [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
-          [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDTS(o.createdAt))));
+          [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDT(o.createdAt))));
         const its = tagItems(o, k, n);
         if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyId(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
-        if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' BELUM BAYAR \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
+        if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' ' + owes(o).toUpperCase() + ' \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
       }
       parts.unshift(...more);
@@ -4163,7 +4150,7 @@ function renderMore() {
   const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   $('#tab-more').innerHTML = `<h1 class="ltitle">Pengaturan</h1>
     <div class="set-card"><div class="set-acct">
-      <div class="m"><b>${esc(u.name || S.staff || '-')}</b><small>${({ manager: 'Manager', supervisor: 'Supervisor' })[u.role] || (admin ? 'Admin' : 'Kasir')}${u.username ? ' · ' + esc(u.username) : ''}</small></div>
+      <div class="m"><div><small>Nama</small><b>${esc(u.name || S.staff || '-')}</b></div><div><small>Peran</small><span class="mtag on">${({ manager: 'Manager', supervisor: 'Supervisor' })[u.role] || (admin ? 'Admin' : 'Kasir')}</span></div>${u.username ? `<div><small>Username</small><span class="mtag">${esc(u.username)}</span></div>` : ''}</div>
       <button class="btn" id="pinChg" type="button">Ganti PIN</button>
     </div></div>
     <div class="cl-sec">Printer</div>
@@ -4225,12 +4212,12 @@ $('#tab-more').addEventListener('click', async e => {
   else if (e.target.closest('#sEth')) {
     const b = e.target.closest('#sEth'), on = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', on); lsSet('ethPrinter', on ? '1' : '0');
-    toast('Printer Ethernet ' + (on ? 'aktif' : 'off'));
+    toast('Printer Ethernet ' + (on ? 'aktif' : 'nonaktif'));
   }
   else if (e.target.closest('#sAuto')) {
     const b = e.target.closest('#sAuto'), on = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', on); lsSet('autoPrint', on ? '1' : '0');
-    toast('Cetak otomatis ' + (on ? 'aktif' : 'off'));
+    toast('Cetak otomatis ' + (on ? 'aktif' : 'nonaktif'));
   }
   else if (e.target.closest('#sCopies [data-cp]')) {
     const b = e.target.closest('[data-cp]'); if (b.getAttribute('aria-pressed') === 'true') return;
@@ -4273,6 +4260,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) show
 }
 boot();
 window.__posReady = true;
+{ const g = $('#diag'); if (g && /^Aplikasi tidak bisa/.test(g.textContent)) g.remove(); } // a slow start is no error
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
