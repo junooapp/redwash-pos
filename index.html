@@ -45,6 +45,8 @@
   --bad-rule:oklch(0.825 0.068 22);
   --info:oklch(0.455 0.125 255);
   --info-soft:oklch(0.945 0.022 255);
+  --acc-lo:color-mix(in oklch,var(--acc),black 18%); /* dark end of the gradients */
+  --svc-bg:var(--card);--trk-off:var(--fill-2);
   --toast-bg:oklch(0.215 0.014 12);
   --toast-ink:oklch(0.985 0.004 12);
   --toast-bad-bg:oklch(0.440 0.175 24);
@@ -103,7 +105,8 @@
     --bad-rule:oklch(0.455 0.085 22);
     --info:oklch(0.745 0.105 255);
     --info-soft:oklch(0.245 0.042 255);
-    --toast-bg:oklch(0.948 0.006 12);
+    --acc-lo:var(--acc);--svc-bg:var(--fill-2);--trk-off:var(--line-strong); /* dark ink on the gradients; shadows do not show on black */
+  --toast-bg:oklch(0.948 0.006 12);
     --toast-ink:oklch(0.148 0.010 12);
     --toast-bad-bg:oklch(0.745 0.145 22);
     --toast-bad-ink:oklch(0.145 0.015 22);
@@ -140,6 +143,7 @@
   --bad-rule:oklch(0.455 0.085 22);
   --info:oklch(0.745 0.105 255);
   --info-soft:oklch(0.245 0.042 255);
+  --acc-lo:var(--acc);--svc-bg:var(--fill-2);--trk-off:var(--line-strong); /* dark ink on the gradients; shadows do not show on black */
   --toast-bg:oklch(0.948 0.006 12);
   --toast-ink:oklch(0.148 0.010 12);
   --toast-bad-bg:oklch(0.745 0.145 22);
@@ -206,14 +210,15 @@ header b#shopName{
 header .hname{display:flex;flex-direction:column;min-width:0}
 header small#outletName{font-size:11.5px;font-weight:600;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small#outletName[hidden]{display:none}
+header .hsub{display:flex;gap:var(--s-2);min-width:0}
 .hright{display:flex;align-items:center;gap:var(--s-2);flex:0 0 auto}
-header small#todayTxt{color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
+header small#todayTxt{color:var(--muted);font-size:11.5px;line-height:1.25;font-weight:500;white-space:nowrap}
+.kbtn{margin:-9px 0;padding:9px 0 9px var(--s-3);border:0;background:none;cursor:pointer} /* easier to tap than it looks */
 .kpill{
-  display:inline-flex;align-items:center;gap:var(--s-1);padding:var(--s-1) var(--s-2);border-radius:var(--r-pill);
+  display:block;padding:var(--s-1) var(--s-2);border-radius:var(--r-pill);
   background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc-rule);font-size:12px;font-weight:700;
   max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.kpill[hidden]{display:none}
 .netpill{
   flex:0 0 auto;border:1px solid var(--line);border-radius:var(--r-pill);padding:var(--s-h) var(--s-2);
   font:700 11.5px/1.3 var(--font-sans);background:var(--info-soft);color:var(--info);cursor:pointer;white-space:nowrap;
@@ -277,6 +282,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .btnrow.compact .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-1);margin-top:var(--s-1)}
 .btn.step{min-height:40px;padding:0 var(--s-1);font-size:13px}
+.btn.step[disabled]{opacity:1;color:var(--muted)}
 .btn.step.on[disabled]{opacity:1;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);cursor:default}
 .ferr{margin:calc(var(--s-1) * -1) 0 var(--s-2);font-size:12.5px;font-weight:600;color:var(--bad)}
 [aria-invalid=true]{border-color:var(--bad)}
@@ -337,12 +343,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 #tab-new .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:var(--s-2) var(--s-h) var(--s-2)}
 #tab-new .lbl span{font-weight:500;color:var(--subtle)}
 .skel{height:96px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--card) 0,var(--fill) 50%,var(--card) 100%);background-size:200% 100%;animation:shimmer 1s linear infinite;border:1px solid var(--line)}
-#orderList .skel{height:72px;border:0;border-radius:0;border-top:1px solid var(--line)}
-#orderList .skel:first-child{border-top:0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);margin-bottom:var(--s-4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:var(--s-2);margin-bottom:var(--s-4)} /* 3 squares on a phone, 2 on a very small one */
+.grid>*{aspect-ratio:1}
+.grid .skel{height:auto}
 .svc{
   position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:var(--s-1);
-  min-width:0;min-height:104px;padding:var(--s-3);border-radius:var(--r-md);border:1px solid var(--line);
+  min-width:0;padding:10px;border-radius:var(--r-md);border:1px solid var(--line);
   background:var(--card);color:var(--ink);text-align:left;cursor:pointer;
   contain:layout style;transition:transform var(--dur-micro) var(--ease);
 }
@@ -350,11 +356,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .svc:active{transform:scale(0.985)}
 .svc b{
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
-  font:700 17px/1.25 var(--font-display);letter-spacing:-0.015em;
+  font:700 15px/1.25 var(--font-display);letter-spacing:-0.015em;margin-bottom:auto;
 }
-.svc small{color:var(--muted);font-size:14px;font-weight:500;display:block}
-.svc .pr{font:600 17px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
-.svc .for{color:var(--acc);font-size:13px;margin-top:2px;overflow-wrap:anywhere} /* customer-only service: who it is for */
+.svc small{color:var(--muted);font-size:13px;font-weight:500;display:block}
+.svc .pr{font:600 15px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
+.svc .for{color:var(--acc);font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* customer-only service: who it is for */
 .svc .pr i{font-style:normal;font-weight:500;color:var(--muted)}
 .svc .tick{position:absolute;top:var(--s-3);right:var(--s-3);width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center}
 .svc .tick svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -364,22 +370,21 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 .svc.in .pr{color:var(--acc)}
 .svc.add{
-  justify-content:center;align-items:center;text-align:center;gap:var(--s-1);
   background:transparent;color:var(--acc);border:1px dashed var(--line-strong);
 }
 .svc.add:hover{border-color:var(--acc);background:var(--acc-soft)}
 .svc.add b{color:var(--acc)}
-.svc .pills{display:flex;flex-wrap:wrap;gap:var(--s-1);width:100%;min-width:0;margin-top:var(--s-1)}
+.svc .pills{display:flex;gap:var(--s-1);width:100%;min-width:0;margin-top:var(--s-1)}
 .svc .pills .tag{
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
-  flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  display:block;overflow:hidden;text-overflow:ellipsis;
+  flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;
 }
 .svc.in .tag{background:var(--card);color:var(--acc)}
 .svc .pills .tag.more{flex:0 0 auto;-webkit-line-clamp:1;white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:var(--s-1)}
 .stepper button{
   width:32px;height:32px;border-radius:var(--r-sm);border:1px solid var(--line);
-  background:var(--card);color:var(--acc);font-size:18px;font-weight:600;line-height:1;
+  position:relative;background:var(--card);color:var(--acc);font-size:0;
   cursor:pointer;display:grid;place-items:center;
 }
 .stepper button:hover{background:var(--fill)}
@@ -387,9 +392,30 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
   width:52px;height:32px;margin:0;padding:0 var(--s-1);text-align:center;
   font:700 14.5px/1 var(--font-sans);border-radius:var(--r-sm);background:var(--card);color:var(--ink);
 }
-.svc .sq{margin-top:auto;padding-top:var(--s-2);width:100%;gap:var(--s-1)}
-.svc .sq button{width:36px;height:36px;flex:0 0 36px;font-size:19px;border-radius:var(--r-sm);border-color:var(--acc-rule)}
-.svc .sq input{flex:1 1 36px;width:40px;min-width:0;height:36px;font-size:15px;border-color:var(--acc-rule)}
+/* Square cards without outlines: name, price under it, and a strip at the bottom kept free for the amount.
+   Choosing a card changes only its colour. A name too long for its card gets smaller (fitNames). */
+.grid .svc{container-type:inline-size;min-height:0;gap:2px;background:var(--svc-bg);border:0;border-radius:22px;padding:11px 12px 41px;box-shadow:0 1px 2px rgb(60 20 30/.06),0 6px 16px -8px rgb(60 20 30/.16)}
+.grid .svc.add{background:none;border:1px solid var(--line-strong);box-shadow:none;padding:10px 11px 11px}
+.grid .svc.in{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)} /* a shadow, not a border: it takes no room */
+.grid .svc b{display:block;max-width:100%;min-height:0;margin:0;padding:0;overflow-wrap:normal;font-size:clamp(16px,18cqi,20px);line-height:1.2}
+.grid .svc>:not(b){flex:none}
+.svc.in :is(.pr,small,.for){color:var(--acc)}
+.svc .pr{margin:0}
+.svc .tick{top:auto;bottom:var(--s-3)}
+.svc :is(.pills,.for){position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px)}
+.svc .pills{width:auto;margin:0}
+.svc .for:has(+.pills){bottom:33px}
+.grid .svc:has(.for+.pills){padding-bottom:50px}
+.svc .sq{position:absolute;left:6px;right:6px;bottom:6px;align-items:center;gap:0;border:1px solid var(--acc-rule);border-radius:99px;background:var(--card)}
+.svc .sq button{position:relative;width:30px;height:32px;flex:0 0 30px;border:0;border-radius:50%;background:transparent}
+.svc .sq button::after{content:"";position:absolute;inset:-5px} /* easier to tap than it looks */
+/* every minus and plus is drawn: as text they sit below the middle */
+.stepper button::before{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat}
+.stepper button:last-child::before{background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}
+.svc .sq input{appearance:textfield;-moz-appearance:textfield;flex:1 1 0;width:0;min-width:0;height:32px;padding:0;border:0;background:transparent;color:inherit;font-size:15px}
+.svc .sq input::-webkit-inner-spin-button{display:none} /* room for 12,5 */
+.svc .sq :focus-visible{outline-color:currentColor;outline-offset:-3px}
+@media (max-width:767px),(max-height:499px){.svc .tick,.svc.in :is(.pills,.for){display:none}}
 
 /* Sticky Checkout Bar */
 #checkout{
@@ -397,6 +423,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
   z-index:30;display:none;padding:0 var(--s-3);pointer-events:none;
 }
 body[data-tab=new] #checkout:not(.empty){display:block}
+#checkout::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-16px;bottom:-140px;background:linear-gradient(transparent,var(--bg) 16px)}
 #checkout .in{max-width:640px;margin:0 auto}
 #btnCharge{
   pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);
@@ -415,7 +442,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 }
 
 /* ===== TAB 2: ORDERS (PESANAN) ===== */
-#tab-orders .ltitle{margin:var(--s-h) var(--s-h) var(--s-2);font-size:20px}
+#tab-orders .ltitle{margin:0;font-size:26px}
 #btnDebtList,#btnTopup{background:var(--acc-soft);border-color:var(--acc-rule);color:var(--acc)}
 #btnDebtList:hover,#btnTopup:hover{border-color:var(--acc)}
 .offban{
@@ -423,17 +450,14 @@ body[data-tab=new] #checkout:not(.empty){display:block}
   padding:var(--s-2) var(--s-3);margin:0 0 var(--s-2);font:600 13px/1.3 var(--font-sans);text-align:left;
   background:var(--warn-soft);color:var(--warn);cursor:pointer;
 }
-.stats{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--s-3);
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3) 0;
-}
-.stat{color:var(--ink);padding:0 var(--s-3);min-width:0}
-.stat+.stat{border-left:1px solid var(--line)}
-.stat small{display:block;color:var(--muted);font-size:11px;font-weight:600;margin-bottom:var(--s-h);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat b{display:block;font:800 15px/1.15 var(--font-display);letter-spacing:-0.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat:first-child b{color:var(--acc)}
-.stat.dep{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);border-left:0;border-top:1px solid var(--line);margin-top:var(--s-3);padding-top:var(--s-3)}
-.stat.dep small{margin:0}
+.ord-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) 0 var(--s-3)}
+/* today's sales: a card of its own above the counts, beside them on a wide tablet */
+#stats{margin-bottom:var(--s-2);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--muted);font-size:14px;font-weight:600}
+#stats:empty{display:none}
+#stats div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-2)}
+#stats b{color:var(--ink);font:800 clamp(22px,20px + .6vw,28px)/32px var(--font-display);letter-spacing:-.02em;white-space:nowrap}
+#stats .dep{font-size:13px;font-weight:500}
+#stats .dep b{font:700 15px/1.4 var(--font-sans)}
 
 /* Icon-only collapsible search box — zero width/layout transition jank */
 .sbox{
@@ -479,10 +503,10 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 
 /* Compact Orders Controls Bar */
 .ord-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2);margin:0 0 var(--s-2)}
-.ord-bar .sbox.open{flex:1 1 200px;width:auto}
+.ord-bar .sbox.open{flex:1 1 100%;width:auto}
 .ord-bar .datef{display:inline-flex;align-items:center;gap:var(--s-1);min-width:0;flex:0 1 auto;max-width:156px}
-.ord-bar .hbtns{display:inline-flex;align-items:center;gap:var(--s-1);margin-left:auto;flex:0 0 auto}
-.ord-bar .hbtns .btn.sm{min-height:38px;padding:0 var(--s-3);font-size:12.5px;border-radius:var(--r-sm)}
+.ord-h .hbtns{display:inline-flex;align-items:center;gap:var(--s-1);margin-left:auto;flex:0 0 auto}
+.ord-h .hbtns .btn.sm{min-height:38px;padding:0 var(--s-3);font-size:12.5px;border-radius:var(--r-sm)}
 .dbox{
   position:relative;flex:1;min-width:0;display:inline-flex;align-items:center;gap:var(--s-2);
   height:38px;padding:0 var(--s-3);border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line);
@@ -495,52 +519,79 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 #fDateClr{min-width:30px;min-height:30px;width:30px;height:30px;flex:0 0 30px}
 #scanIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;margin:0;padding:0}
 
-#filters{
-  display:flex;flex-wrap:nowrap;gap:var(--s-1);overflow-x:auto;scrollbar-width:none;
-  background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-pill);padding:var(--s-1);margin:0 0 var(--s-3);
-}
-#filters::-webkit-scrollbar{display:none}
-#filters .chip{
-  flex:0 0 auto;border:0;background:transparent;color:var(--muted);
-  border-radius:var(--r-pill);min-height:30px;padding:var(--s-1) var(--s-3);font-size:12.5px;
-}
-#filters .chip:hover{color:var(--ink)}
-#filters .chip.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)}
+/* What needs doing: three big counts, each opens its orders */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);margin-bottom:var(--s-2)}
+#filters .tile{display:block;min-height:76px;padding:var(--s-3);border-radius:var(--r-md);text-align:left;white-space:nowrap;font-size:13px;font-weight:600}
+#filters .tile b{display:block;min-height:32px;font:800 28px/32px var(--font-display);letter-spacing:-.03em}
+#filters .tile:not(.on){background:var(--card);color:var(--muted);border-color:var(--line)}
+#filters .tile:not(.on) b{color:var(--ink)}
+#q::-webkit-search-cancel-button{display:none}
+/* The row fills the width, and its height and text follow the screen */
+#filters .ord-bar{--bh:clamp(42px,36px + 1.5vw,54px);font-size:clamp(13px,12px + .4vw,17px)}
+#filters .ord-bar .chip{flex:1 1 auto;justify-content:center;min-height:var(--bh);padding:0 var(--s-2);border-radius:var(--r-sm);font-size:inherit}
+#filters .ord-bar .sbox:not(.open){width:var(--bh);flex:0 0 var(--bh)}
+#filters .ord-bar .sbox{height:var(--bh)}
+#filters .ord-bar .sbox-btn{width:calc(var(--bh) - 2px);height:calc(var(--bh) - 2px);flex:0 0 calc(var(--bh) - 2px)}
+#filters .ord-bar .datef{flex:1 1 auto;max-width:none}
+#filters .ord-bar .dbox{flex:1 1 auto;justify-content:center;height:var(--bh);font-size:inherit}
+#filters .ord-bar .dbox span{flex:0 1 auto}
+#filters .ord-bar:not(:has(.sbox.open)){flex-wrap:nowrap} /* one line, also with a date chosen */
+@media (max-width:480px){#filters .ord-bar .dbox:not(.none){padding:0 var(--s-2)}#filters .ord-bar .dbox:not(.none) svg{display:none}}
 
 /* Order list: flat rows in one list */
-#orderList{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 #orderList:empty{display:none}
-#orderList>.empty{border:0}
+#orderList>.empty,#orderList>.sk{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md)}
+.grp{margin-top:var(--s-4)}
+.grp.none{display:none} /* only the tablet board shows an empty column */
+.grp h2{display:flex;align-items:center;gap:var(--s-2);margin:0 var(--s-h) var(--s-2);font:700 16px/1.3 var(--font-display);letter-spacing:-.01em}
+.grp h2 span{min-width:24px;padding:2px var(--s-2);border-radius:var(--r-pill);font:700 13px/1.4 var(--font-sans);text-align:center}
+.tks{display:grid;gap:var(--s-2)}
 #ordMore{width:100%;min-height:52px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--acc)}
 #ordMore:hover{background:var(--acc-soft)}
 #ordMore:focus-visible{outline-offset:-3px}
 .ordend{padding:var(--s-3) var(--s-4);border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;text-align:center}
+/* One order = one laundry ticket: the bag number on the stub, tinted by its stage, a tear line with two notches, then the order */
 .order{
-  position:relative;display:flex;align-items:flex-start;gap:var(--s-3);
-  padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);border-top:1px solid var(--line);
-  color:var(--ink);cursor:pointer;contain:layout style;transition:background-color var(--dur-micro) var(--ease);
+  position:relative;display:flex;min-width:0;min-height:112px;background:var(--card);color:var(--ink);
+  border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer;contain:layout style;
 }
-.order:first-child{border-top:0}
-.order:hover,.order:active{background:var(--fill)}
-.order.tapped{background:var(--acc-soft)}
-.order .om{flex:1;min-width:0}
-.order .nmrow{display:flex;align-items:center;gap:var(--s-1);flex-wrap:nowrap;min-width:0}
+.order:hover{border-color:var(--line-strong)}
+.order.tapped{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.order::before,.order::after{content:"";position:absolute;left:67px;width:14px;height:14px;border-radius:50%;background:var(--hole,var(--bg));border:1px solid var(--line)}
+.order::before{top:-8px;clip-path:inset(7px -1px -1px -1px)}
+.order::after{bottom:-8px;clip-path:inset(-1px -1px 7px -1px)}
+.order .stub{
+  flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border-right:2px dashed var(--line-strong);border-radius:15px 0 0 15px;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;
+}
+.order .stub b{font:800 19px/1.25 var(--font-display);letter-spacing:-.02em;margin-bottom:2px}
+.order .stub.long b{font-size:16px}
+.order .om{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--s-3)}
+.order .nmrow{display:flex;align-items:baseline;gap:var(--s-1);min-width:0}
 .order .nmrow>*{flex:0 0 auto}
-.order .cn{flex:0 1 auto;min-width:0;font:600 15px/1.3 var(--font-display);white-space:nowrap;text-overflow:ellipsis;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.order .cn::-webkit-scrollbar{display:none}
-.order .meta{margin-top:var(--s-h);font-size:12.5px;line-height:1.4;color:var(--muted)}
-.order .meta span{display:block}
-.order .meta .debt{color:var(--bad);font-weight:600}
-.order .meta .idrow{display:flex;gap:var(--s-2);white-space:nowrap}
-.order .meta .idrow b{color:var(--ink);font-weight:650}
-.order .oa{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-2)}
-.order .tot{font:700 15px/1.3 var(--font-sans);letter-spacing:-0.01em;white-space:nowrap}
+.order .cn{flex:0 1 auto;min-width:0;font:700 16px/1.3 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order .tot{margin-left:auto;padding-left:var(--s-1);font:700 15px/1.3 var(--font-sans);letter-spacing:-.01em;white-space:nowrap}
+.order .ino{color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order .meta{display:flex;justify-content:space-between;gap:var(--s-2);margin-top:2px;font-size:13px;line-height:1.4;color:var(--muted)}
+.order .what{margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* still owed: the whole ticket is light red, with the amount where paid tickets show their progress */
+.order.owe{background:var(--bad-soft);border-color:var(--bad)}
+.order.owe .om{container-type:inline-size}
+.order.owe:not([data-s=Ready]) .adv:not(:hover){background:var(--card)}
+.order .debt{color:var(--bad);font-size:13px;font-weight:700;line-height:18px;white-space:nowrap}
+.order .debt b{display:block;font:800 17px/22px var(--font-display);letter-spacing:-.02em}
+@container (max-width:215px){.order .debt b{font-size:14px;letter-spacing:-.04em}} /* narrow ticket: room for millions */
+.order .oa{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:auto;padding-top:var(--s-2)}
+.order .trk{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.order .trk i{display:flex;gap:3px;margin-bottom:var(--s-1)}
+.order .trk i u{width:16px;height:5px;border-radius:3px;background:var(--trk-off)}
+.order .trk i u.on{background:var(--acc)}
 .order .adv{
-  min-height:36px;border:1px solid var(--acc-rule);border-radius:var(--r-sm);padding:0 var(--s-3);
-  font:700 13px/1.2 var(--font-sans);background:var(--acc-soft);color:var(--acc);cursor:pointer;white-space:nowrap;
+  width:100px;height:44px;flex:none;padding:0 var(--s-2);border:1px solid var(--acc-rule);border-radius:var(--r-sm); /* one size for every step, long text wraps */
+  font:700 14px/1.2 var(--font-sans);background:var(--acc-soft);color:var(--acc);cursor:pointer;
   transition:transform var(--dur-micro) var(--ease);
 }
-.order .adv:hover{background:var(--acc);color:var(--acc-ink)}
+.order .adv:hover,.order[data-s=Ready] .adv{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .order .adv:active{transform:scale(0.95)}
 
 /* ===== TAB 3: CLOSING (TUTUP KASIR) ===== */
@@ -641,11 +692,11 @@ a.srow,button.srow{cursor:pointer}
   max-width:440px;margin:0 auto;z-index:40;height:var(--tab);
   background:var(--card);color:var(--ink);
   border:1px solid var(--line-strong);border-radius:var(--r-pill);
-  display:grid;grid-template-columns:1fr 1fr 88px 1fr 1fr;align-items:center;padding:0 var(--s-1);
+  display:grid;grid-template-columns:1fr 1fr 80px 1fr 1fr;align-items:center;padding:0 var(--s-1);
 }
 #tabbar button{
   position:relative;height:56px;border:0;background:none;color:var(--muted);padding:0;
-  font:500 11.5px/1.15 var(--font-sans);cursor:pointer;text-align:center;
+  font:500 11px/1.15 var(--font-sans);cursor:pointer;text-align:center;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   transition:color var(--dur-micro) var(--ease),transform var(--dur-micro) var(--ease);
 }
@@ -654,7 +705,7 @@ a.srow,button.srow{cursor:pointer}
 #tabbar button.active{color:var(--acc);font-weight:700}
 #tabbar button.active::after{content:"";position:absolute;bottom:2px;width:18px;height:2px;border-radius:2px;background:var(--acc)}
 #tabbar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#tabCloseLbl{display:block;max-width:48px;font-size:11px}
+#tabCloseLbl{white-space:nowrap}
 #tabbar #btnScan{
   justify-self:center;width:78px;height:78px;margin-top:-34px;border-radius:50%;
   background:var(--acc);color:var(--acc-ink);border:5px solid var(--bg);font-weight:700;gap:2px;
@@ -864,29 +915,82 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 @media (max-width:420px){
   main{padding:var(--s-2) var(--s-2) var(--s-4)}
   .ord-bar{gap:var(--s-1)}
-  .ord-bar .sbox{width:36px;height:36px;flex:0 0 36px}
-  .ord-bar .sbox-btn{width:34px;height:34px;flex:0 0 34px}
-  .ord-bar .dbox{height:36px;padding:0 var(--s-2);font-size:12px}
-  .ord-bar .hbtns{gap:var(--s-1)}
-  .ord-bar .hbtns .btn.sm{min-height:36px;padding:0 var(--s-2);font-size:12px}
-  .stat{padding:0 var(--s-2)}
-  .stat b{font-size:14px}
+  .ord-h .hbtns{gap:var(--s-1)}
+  .ord-h .hbtns .btn.sm{min-height:36px;padding:0 var(--s-2);font-size:12px}
   #tabbar{left:var(--s-2);right:var(--s-2)}
 }
+
+@media (max-width:369px){#tabCloseLbl{white-space:normal;max-width:48px}}
 
 /* Tablet & Desktop Counter Enhancement */
 @media (min-width:768px){
   #app,#checkout .in{max-width:980px}
   header{padding:var(--s-3) var(--s-6)}
   main{padding:var(--s-4) var(--s-6) var(--s-8)}
-  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3)}
-  .stat{padding:0 var(--s-4)}
-  .stat b{font-size:17px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:var(--s-3)}
   #tabbar{max-width:480px}
 }
 @media (min-width:1060px){
   #app,#checkout .in{max-width:1200px}
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* Tablet: menu at the left, services in the middle, cart always open at the right. Phones, sideways too, are too low for it. */
+#cartTtl,#cartItems,#cartNone{display:none}
+@media screen and (min-width:768px) and (min-height:500px){
+  :root{--rail:88px;--cart:300px}
+  body{padding-bottom:0!important}
+  #app{max-width:none;margin:0 0 0 var(--rail)}
+  body[data-tab=new] #app{margin-right:var(--cart)}
+  header{padding:var(--s-3) var(--s-4);min-height:64px}
+  main{padding:var(--s-4) var(--s-4) var(--s-8)}
+  .svc .sq{display:none} /* the amount is changed in the cart */
+  #tabbar{left:0;right:auto;top:0;bottom:0;width:var(--rail);height:auto;max-width:none;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;
+    display:flex;flex-direction:column;align-items:stretch;gap:var(--s-2);padding:calc(var(--s-3) + env(safe-area-inset-top)) var(--s-2) var(--s-3)}
+  #tabbar button{height:64px;border-radius:var(--r-md);font-size:12px}
+  #tabbar button.active{background:var(--acc-soft)}
+  #tabbar button.active::after{display:none}
+  #tabbar svg{width:22px;height:22px}
+  #tabbar #btnScan{width:72px;height:72px;margin:0;align-self:center;border:0;border-radius:var(--r-md);order:-1}
+  #checkout{left:auto;top:0;bottom:0;width:var(--cart);padding:0;background:var(--card);border-left:1px solid var(--line);pointer-events:auto}
+  body[data-tab=new] #checkout{display:block}
+  #checkout::before{display:none}
+  #checkout .in{height:100%;max-width:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom))}
+  #cartTtl{display:flex;align-items:center;flex:none;height:64px;margin:0;font:700 17px/1.2 var(--font-display)}
+  #cartItems{display:block;flex:1;min-height:0;overflow-y:auto;margin:0 -12px var(--s-3) 0;padding-right:12px}
+  #checkout.empty #cartItems,#checkout.empty #btnCharge{display:none}
+  #checkout.empty #cartNone{display:block;margin:auto;padding-bottom:64px;color:var(--muted);font-size:14.5px;text-align:center}
+  #btnCharge{flex:none}
+  .tks{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s-3)}
+  #clBody:has(.cl-rin){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto) 1fr;column-gap:var(--s-4);align-items:start}
+  #clBody:has(.cl-rin)>*{grid-column:2}
+  #clBody:has(.cl-rin)>.cl-rin{grid-column:1;grid-row:1/-1}
+  #clBody:not(:has(.cl-rin)),#tab-more{max-width:640px}
+  /* payment in two columns: customer at the left, method at the right; the items are in the cart beside it */
+  #sheet:has(#coItems){max-width:820px}
+  #sheet:has(#coItems) #coItems{display:none}
+  #sheet:has(#coItems) :is(.co-more,#pPromo,#pTier,.pcard:has(#pName)){float:left;clear:left;width:calc(50% - 8px)}
+  #sheet:has(#coItems) .pcard:not(:has(#pName)){margin-left:calc(50% + 8px)}
+  #sheet:has(#coItems) .co-more{margin-top:0}
+  #sheet:has(#coItems) .co-go{clear:both}
+}
+@media screen and (min-width:1000px) and (min-height:500px){
+  :root{--cart:340px}
+  #filters{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-bottom:var(--s-4)}
+  #stats{flex:0 0 auto;margin:0}
+  #stats div:first-child{flex-direction:column-reverse;gap:0;font-size:13px}
+  .tiles{flex:0 1 400px;margin:0}
+  #filters .ord-bar{margin:0;flex:1 1 0}
+  .ord-bar .sbox.open{flex:1 1 200px}
+}
+/* board: one column for each stage, in the order the work moves; needs the width */
+@media screen and (min-width:1100px) and (min-height:500px){
+  .board .trk i u{width:12px}
+  #orderList.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3);align-items:start}
+  .board .grp,.board .grp.none{display:block;margin:0;padding:var(--s-3) var(--s-2) var(--s-2);background:var(--fill);border-radius:var(--r-lg);--hole:var(--fill)}
+  .board .grp[data-s=Received]{order:1}.board .grp[data-s=Washing]{order:2}.board .grp[data-s=Ready]{order:3}
+  .board .tks{grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
+  .board .grp.none::after{content:"Kosong";display:block;padding:var(--s-6) 0;color:var(--muted);font-size:14px;text-align:center}
+  .board>:not(.grp){grid-column:1/-1;order:4}
 }
 
 /* Animations — GPU transform/opacity only */
@@ -900,13 +1004,13 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 }
 
 /* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
-.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent}
-.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
+.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent}
+.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
 .btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
 .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
-#btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);border-color:transparent;color:var(--acc-ink)}
-#btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%);filter:brightness(1.06)}
+#btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent;color:var(--acc-ink)}
+#btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
 #tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
 </style>
 <style id="pageStyle"></style>
@@ -960,7 +1064,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 <div id="busy"></div>
 
 <div id="app">
-  <header><span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hname"><b id="shopName">Red Wash Laundromat</b><small id="outletName" hidden></small></span><button class="netpill" id="netPill" type="button" hidden></button></span><span class="hright"><span class="kpill" id="kasirPill" hidden></span><small id="todayTxt"></small></span></header>
+  <header><span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hname"><b id="shopName">Red Wash Laundromat</b><span class="hsub"><small id="outletName" hidden></small><small id="todayTxt"></small></span></span><button class="netpill" id="netPill" type="button" hidden></button></span><span class="hright"><button class="kbtn" id="kasirPill" type="button" hidden><span class="kpill"></span></button></span></header>
   <main>
 
     <!-- NEW ORDER -->
@@ -971,11 +1075,21 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 
     <!-- ORDERS -->
     <section class="tab" id="tab-orders">
-      <h1 class="ltitle">Pesanan</h1>
       <input id="scanIn" type="text" inputmode="none" enterkeyhint="go" placeholder="Scan barcode / QR di sini (scanner)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Scan order">
       <button class="offban" id="offBanner" type="button" hidden></button>
-      <div class="stats" id="stats"></div>
-      <div class="ord-bar">
+      <div class="ord-h"><div><h1 class="ltitle">Pesanan</h1></div>
+        <span class="hbtns">
+          <button class="btn sm" id="btnDebtList" type="button" title="Daftar hutang">Hutang</button>
+          <button class="btn sm" id="btnTopup" type="button" title="Top-up saldo" hidden>Top-up</button>
+        </span></div>
+      <div id="filters">
+        <div id="stats"></div>
+        <div class="tiles">
+          <button class="chip tile on" data-f="active" type="button"><b id="nActive"></b>Aktif</button>
+          <button class="chip tile" data-f="ready" type="button"><b id="nReady"></b>Siap diambil</button>
+          <button class="chip tile" data-f="unpaid" type="button"><b id="nUnpaid"></b>Belum lunas</button>
+        </div>
+        <div class="ord-bar">
         <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="Cari no. order, nama atau no. HP">
         <div class="datef">
           <label class="dbox none" for="fDate">
@@ -985,17 +1099,9 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
           </label>
           <button class="x" id="fDateClr" type="button" aria-label="Hapus filter tanggal" hidden>&times;</button>
         </div>
-        <span class="hbtns">
-          <button class="btn sm" id="btnDebtList" type="button" title="Daftar hutang">Hutang</button>
-          <button class="btn sm" id="btnTopup" type="button" title="Top-up saldo" hidden>Top-up</button>
-        </span>
-      </div>
-      <div class="chips" id="filters">
-        <button class="chip on" data-f="active">Aktif</button>
-        <button class="chip" data-f="ready">Siap</button>
-        <button class="chip" data-f="unpaid">Belum lunas</button>
-        <button class="chip" data-f="done">Sudah diambil</button>
-        <button class="chip" data-f="all">Semua</button>
+          <button class="chip" data-f="done" type="button">Diambil</button>
+          <button class="chip" data-f="all" type="button">Semua</button>
+        </div>
       </div>
       <div id="orderList"></div>
     </section>
@@ -1019,6 +1125,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 </div>
 
 <div id="checkout" class="empty"><div class="in">
+  <h2 id="cartTtl">Keranjang</h2><div id="cartItems"></div><p id="cartNone">Pilih layanan untuk mulai</p>
   <button type="button" id="btnCharge" aria-label="Bayar"><span class="cl"><small id="itemCount">0 item</small><b id="totalTxt">Rp 0</b></span><span class="go">Bayar</span></button>
 </div></div>
 
@@ -1471,10 +1578,15 @@ async function flushQueue(manual) {
     if ($('#oqSend')) openQueue();
   }
 }
+async function logOut() {
+  if (!await askConfirm('Keluar dari akun?', 'Keranjang yang belum dibayar akan dikosongkan.', 'Keluar', true)) return;
+  S.cart = []; resetDisc(); renderServices(); updateTotal(); needPin('');
+}
+$('#kasirPill').addEventListener('click', logOut);
 function kasirPill() {
   const k = $('#kasirPill'); if (!k) return;
   const n = (S.user && S.user.name) || S.staff || '';
-  k.textContent = n.split(/\s+/)[0]; k.title = n; k.hidden = !n || !$('#lock').hidden;
+  k.firstChild.textContent = n.split(/\s+/)[0]; k.title = 'Keluar dari akun ' + n; k.hidden = !n || !$('#lock').hidden;
 }
 function updateNet() {
   kasirPill();
@@ -1759,12 +1871,12 @@ function promoNoteTxt(it) {
   if (c.free) return TAG_ICO + esc(c.promo.name) + ' \u00b7 Gratis ' + esc(c.free.name) + ' x' + qtyId(c.free.qty);
   return c.promo && c.off ? TAG_ICO + esc(c.promo.name) + ' \u00b7 -' + money(c.off) : '';
 }
-function promoPills(svc) { // first promo (name + offer) plus a "+N" pill when there are more
+function promoPills(svc) { // first promo (only the offer: the cart shows its name) plus a "+N" pill when there are more
   const l = S.promos.filter(x => promoHas(x, svc.id) && !(x.customerIds || []).length && !x.audience);
   if (!l.length) return '';
   const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
   const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
-  return '<div class="pills"><span class="tag">' + esc(p.name) + ' \u00b7 ' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + '</span>' +
+  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + '</span>' +
     (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
 }
 
@@ -1799,7 +1911,15 @@ function renderServices() {
   const none = q && act.length && !act.some(hit) ? `<div class="card"><div class="empty">Tidak ada layanan untuk '${esc($('#svcQ').value.trim())}'</div></div>` : '';
   $('#svcGroups').removeAttribute('aria-busy');
   $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back Office.</div></div>';
+  fitNames();
 }
+function fitNames() { // a name too long for its card gets smaller; the card keeps its size
+  $$('#svcGroups .svc b').forEach(b => {
+    b.style.fontSize = '';
+    for (let n = parseFloat(getComputedStyle(b).fontSize); n > 10 && (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1);) b.style.fontSize = --n + 'px';
+  });
+}
+if (window.ResizeObserver) new ResizeObserver(fitNames).observe($('#svcGroups')); // screen turned, or the tab opened
 $('#svcQ').addEventListener('input', () => { $('#svcQx').hidden = !$('#svcQ').value; renderServices(); });
 $('#svcQ').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur(); });
 $('#svcQx').addEventListener('mousedown', e => e.preventDefault());
@@ -1827,7 +1947,7 @@ $('#svcGroups').addEventListener('click', e => {
     renderServices(); renderCart();
     { const nb = $$('.svc').find(x => x.dataset.id === s.id); if (nb) nb.classList.add('just'); } // bounce the tile just added
     if (s.category === 'Non-Paket') { // per-kg item: type the weight right away
-      const q = $$('[data-tq]').find(i => i.dataset.tq === s.id);
+      const q = $$('[data-tq]').find(i => i.dataset.tq === s.id && i.offsetParent) || $('#cartItems [data-qty="' + (S.cart.length - 1) + '"]'); // tablet: the box is in the cart
       if (q) { try { q.focus(); q.select(); } catch (x) {} }
     }
   };
@@ -1941,7 +2061,23 @@ function updateTotal() {
   { const el = $('#totalTxt'), v = money(t.total); if (el.textContent !== v) { const had = el.textContent; el.textContent = v; if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } } // nudge on change
   $('#itemCount').textContent = S.cart.length + ' item'; 
   $('#checkout').classList.toggle('empty', !S.cart.length);
+  const box = $('#cartItems'); // the tablet's cart; while an amount is typed only the sums change
+  if (!box.contains(document.activeElement) || box.children.length !== S.cart.length) box.innerHTML = coItemsHtml();
+  else cartCalc().forEach((c, k) => { $('[data-sub="' + k + '"]', box).textContent = money(c.total); $('[data-pn="' + k + '"]', box).innerHTML = promoNoteTxt(S.cart[k]); });
 }
+$('#cartItems').addEventListener('click', e => {
+  const b = e.target.closest('[data-inc],[data-dec]'); if (!b) return;
+  const up = b.dataset.inc !== undefined, i = +(up ? b.dataset.inc : b.dataset.dec), it = S.cart[i]; if (!it) return;
+  it.qty = Math.max(0, Math.round((it.qty + (up ? 1 : -1)) * 100) / 100);
+  if (it.qty === 0) S.cart.splice(i, 1);
+  b.blur(); renderServices(); renderCart();
+  const nb = $('#cartItems [data-' + (up ? 'inc' : 'dec') + '="' + i + '"]'); if (nb) nb.focus({ preventScroll: true });
+});
+$('#cartItems').addEventListener('input', e => {
+  const it = S.cart[+e.target.dataset.qty]; if (!it) return;
+  it.qty = parseFloat(e.target.value) || 0; renderServices(); renderCart();
+});
+$('#cartItems').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.qty !== undefined) { e.preventDefault(); e.target.blur(); openCart(); } });
 
 /* The bar's Bayar opens the payment sheet, which also holds the cart (one screen, fewer taps). */
 function openCart() { if (S.cart.length) startPay(); }
@@ -2148,6 +2284,7 @@ function openPaySheet(o) {
   };
   /* A saved customer typed by hand is priced like one picked from the list: by phone, or by the exact name when neither has a phone (nameOnly on the server). */
   const findTyped = () => {
+    if (!$('#pPhone', body)) return null; // paid within the typing delay: the window is already gone
     const ph = phKey($('#pPhone', body).value), key = ph || $('#pName', body).value.trim().toLowerCase();
     if (!o.getDue || S.customerId || key === tyKey) return tyRun;
     tyKey = key; tyRun = null;
@@ -2801,18 +2938,31 @@ async function loadOrders(quiet) {
 function paintOrders(list, d, more) {
   $('#btnDebtList').hidden = !hutangOn();
   $('#btnTopup').hidden = !(depositOn() && !(S.user && (S.user.role === 'manager' || S.user.role === 'supervisor')));
-  $('#stats').innerHTML =
-    `<div class="stat"><small>Penjualan</small><b>${money(d.sales)}</b></div>` +
-    `<div class="stat"><small>Diproses</small><b>${d.active}</b></div>` +
-    `<div class="stat"><small>Belum lunas</small><b>${d.unpaidCount}</b></div>` +
-    (depositOn() ? `<div class="stat dep"><small>Dibayar dengan saldo hari ini</small><b>${money(d.saldo || 0)}</b></div>` : '');
-  $('#orderList').innerHTML = list.length ? list.map(o => `
-    <div class="order${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" data-p="${esc(o.payStatus)}">
-      <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<span class="badge sm ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
-      <div class="meta"><span class="idrow"><span>${esc(o.orderNo)}</span><b>${esc(shortDT(o.createdAt))}</b></span>${o.dueDate ? `<span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span>` : ''}${o.status !== 'Void' && o.payStatus !== 'Paid' ? `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa' : 'Hutang'} ${money(o.balance > 0 ? o.balance : o.total)}</span>` : ''}</div></div>
-      <div class="oa"><b class="tot">${money(o.total)}</b>${advBtn(o)}</div>
-    </div>`).join('') + (!more ? '' : list.length < ORD_MAX ? '<button class="btn" type="button" id="ordMore">Tampilkan lagi</button>'
-      : `<div class="ordend">${ORD_MAX} pesanan terbaru. Untuk yang lebih lama, cari nama atau pilih tanggal.</div>`) :'<div class="empty">Tidak ada pesanan</div>';
+  $('#stats').innerHTML = `<div><span>Penjualan hari ini</span><b>${money(d.sales)}</b></div>` + (depositOn() ? `<div class="dep"><span>Dibayar dengan saldo</span><b>${money(d.saldo || 0)}</b></div>` : '');
+  $('#nActive').textContent = d.active; $('#nReady').textContent = d.ready; $('#nUnpaid').textContent = d.unpaidCount;
+  const box = $('#orderList'), board = S.filter === 'active' && list.length > 0;
+  box.className = board ? 'board' : '';
+  box.innerHTML = !list.length ? '<div class="empty">Tidak ada pesanan</div>' : (board
+    ? [['Ready', 'Siap diambil'], ['Washing', 'Sedang diproses'], ['Received', 'Baru diterima']].map(([st, t]) => {
+      const l = list.filter(o => o.status === st);
+      return `<section class="grp${l.length ? '' : ' none'}" data-s="${st}"><h2>${t}<span class="${badgeClass(st)}">${l.length}${more ? '+' : ''}</span></h2><div class="tks">${l.map(ticket).join('')}</div></section>`;
+    }).join('')
+    : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
+    (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore">Tampilkan lagi</button>'
+      : `<div class="ordend">${ORD_MAX} pesanan terbaru. Untuk yang lebih lama, cari nama atau pilih tanggal.</div>`);
+}
+/* The stub shows the last part of the order number: the same number as on the bag tag. */
+function ticket(o) {
+  const no = String(o.orderNo).split('-').pop(), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status);
+  const what = (o.items || []).map(i => i.name + (Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + (i.unit === 'kg' ? ' kg' : '\u00d7'))).join(', ');
+  const debt = o.status === 'Void' || o.payStatus === 'Paid' ? '' : `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa bayar' : 'Belum bayar'}<b>${money(o.balance)}</b></span>`;
+  return `<div class="order${debt ? ' owe' : ''}${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" title="${esc(o.orderNo)}">
+    <div class="stub ${badgeClass(o.status)}${no.length > 4 ? ' long' : ''}"><b>${esc(no)}</b><span>${esc(dt.slice(0, cutAt))}</span><span>${esc(dt.slice(cutAt + 1))}</span></div>
+    <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<b class="tot">${money(o.total)}</b></div>
+      <div class="ino">${esc(o.orderNo)}</div><div class="what">${esc(what)}</div>
+      ${o.dueDate ? `<div class="meta"><span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span></div>` : ''}
+      <div class="oa">${debt || `<span class="trk">${k < 0 ? '' : '<i aria-hidden="true">' + STATUS.map((x, n) => `<u${n <= k ? ' class="on"' : ''}></u>`).join('') + '</i>'}${esc(slabel(o.status))}</span>`}${advBtn(o)}</div></div>
+  </div>`;
 }
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -2826,7 +2976,7 @@ $('#q').addEventListener('keydown', e => { // Enter on a full order number (type
 });
 function syncDate() { // show the chosen date as text (or compact "Tanggal") and the clear button
   const v = $('#fDate').value;
-  $('#fDateTxt').textContent = v ? fmtD(v) : 'Tanggal';
+  $('#fDateTxt').textContent = v ? fmtD(v).replace(/^\S+, /, '') : 'Tanggal'; // no weekday: the row stays on one line
   $('.dbox').classList.toggle('none', !v);
   $('#fDateClr').hidden = !v;
 }
@@ -2839,7 +2989,7 @@ syncDate();
 initSearchBoxes(document);
 $('#btnDebtList').addEventListener('click', openDebts);
 $('#btnTopup').addEventListener('click', openTopup);
-const NEXT = { 'Received': ['Washing', 'Proses'], 'Washing': ['Ready', 'Siap'], 'Ready': ['Picked Up', 'Ambil'] };
+const NEXT = { 'Received': ['Washing', 'Proses'], 'Washing': ['Ready', 'Tandai siap'], 'Ready': ['Picked Up', 'Ambil'] };
 function advBtn(o) {
   const n = NEXT[o.status]; if (!n) return '';
   const pay = n[0] === 'Picked Up' && o.payStatus !== 'Paid';
@@ -4091,10 +4241,7 @@ $('#tab-more').addEventListener('click', async e => {
     if (!await askConfirm('Hapus logo struk?', 'Logo tidak akan dicetak lagi di struk.', 'Hapus', true)) return;
     try { S.settings = Object.assign(S.settings, await rpc('saveSettings', { Logo: '' })); S.settings.Logo = ''; toast('Logo dihapus'); renderMore(); } catch (err) { fail(err); }
   }
-  else if (e.target.closest('#btnLogout')) {
-    if (!await askConfirm('Keluar dari akun?', 'Keranjang yang belum dibayar akan dikosongkan.', 'Keluar', true)) return;
-    S.cart = []; resetDisc(); renderServices(); updateTotal(); needPin('');
-  }
+  else if (e.target.closest('#btnLogout')) logOut();
 });
 $('#tab-more').addEventListener('change', async e => {
   if (e.target.id === 'logoFile') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setLogo(f); return; }
@@ -4119,7 +4266,7 @@ showToday(); setInterval(showToday, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) showToday(); });
 { // keep the page scrollable above the cart bar, whatever its height
   const ck = $('#checkout');
-  const fit = () => { document.body.style.paddingBottom = 'calc(' + (ck.offsetHeight || 0) + 'px + var(--tab) + env(safe-area-inset-bottom) + 12px)'; };
+  const fit = () => { document.body.style.paddingBottom = 'calc(' + (ck.offsetHeight || 0) + 'px + var(--tab) + env(safe-area-inset-bottom) + 28px)'; };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(ck);
   fit();
 }
