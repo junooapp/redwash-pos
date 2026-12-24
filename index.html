@@ -1431,7 +1431,7 @@ $('#pwToggle').addEventListener('click', () => {
 
 /* ======================= OFFLINE QUEUE ======================= */
 /* New orders made without internet are kept on this device (localStorage) and sent when the connection returns.
-   Until then the receipt carries a temporary number (OFF-yymmdd-001); after sending, the real number is mapped to it. */
+   Until then the receipt carries a temporary number (OFF-yymmdd-7QK4, random: another phone can be offline too); the server remembers it, so every device finds the order. */
 const NET = { bad: false };
 const OFFQ = { busy: false };
 function netBad(b) {
@@ -1449,11 +1449,8 @@ function offMapSet(ref, real) {
   lsSet('offMap', JSON.stringify(m));
 }
 function offRef() {
-  const key = ymd(new Date());
-  let n = offLoad('offSeq', { d: '', n: 0 });
-  if (n.d !== key) n = { d: key, n: 0 };
-  n.n++; lsSet('offSeq', JSON.stringify(n));
-  return 'OFF-' + key.replace(/-/g, '').slice(2) + '-' + String(n.n).padStart(3, '0');
+  const c = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', r = crypto.getRandomValues(new Uint8Array(4)); // letters as in nextOrderNo on the server
+  return 'OFF-' + ymd(new Date()).replace(/-/g, '').slice(2) + '-' + Array.from(r, b => c[b % c.length]).join('');
 }
 /* The order as the server would return it, built from the cart (used for the receipt while offline). */
 function offSnapshot(t, cust, method, amount) {
@@ -1538,7 +1535,7 @@ async function flushQueue(manual) {
     for (let k = 0; k < todo.length; k++) {
       const it = todo[k];
       try {
-        const got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t }, it.payload)), real = got.orderNo; // sent twice is saved once: see clientRef
+        const got = await rpcQ('createOrder', Object.assign({ ageMs: Date.now() - it.t, offRef: it.bg && it.state === 'wait' && Date.now() - it.t < 60000 ? '' : it.ref }, it.payload)), real = got.orderNo; // sent twice is saved once: see clientRef
         offMapSet(it.ref, real); offRemove(it.ref); if (it.bg) bgDone++; else sent++;
         if (BGW[it.ref]) { BGW[it.ref].res(got); delete BGW[it.ref]; }
         priceWarn(it.order, got, Number(it.payload.payAmount) || 0);
@@ -1560,7 +1557,7 @@ async function flushQueue(manual) {
 }
 async function logOut() {
   if (!await askConfirm('Keluar dari akun?', 'Keranjang yang belum dibayar akan dikosongkan.', 'Keluar', true)) return;
-  S.cart = []; resetDisc(); renderServices(); updateTotal(); needPin('');
+  S.cart = []; resetDisc(); cartSave(); renderServices(); updateTotal(); needPin('');
 }
 $('#kasirPill').addEventListener('click', logOut);
 function kasirPill() {
@@ -1588,6 +1585,7 @@ function openQueue() {
       <div class="small muted">${esc(it.ref)} \u00b7 ${esc(String(it.order.createdAt).slice(11, 16))}</div>
       <div class="small" style="color:var(--${it.state === 'wait' ? 'muted' : 'warn'})">${offHere(it) ? esc(OQL[it.state] || '') : 'Milik outlet ' + esc(it.out) + '. Terkirim setelah akun outlet itu masuk di perangkat ini'}${it.msg ? ': ' + esc(it.msg) : ''}</div>
       <div class="row"><button class="btn" type="button" data-oq="rc">Struk</button>${it.state !== 'wait' ? '<button class="btn" type="button" data-oq="re">Kirim ulang</button>' : ''}<button class="btn danger" type="button" data-oq="del">Hapus</button></div>
+      ${it.state === 'err' && offHere(it) ? '<button class="btn primary block" type="button" data-oq="fix">Buka lagi di keranjang</button>' : ''}
     </div>`).join('') : '<div class="empty">Semua pesanan sudah terkirim</div>'}
     <div class="btnrow"><button class="btn" id="oqClose" type="button">Tutup</button><button class="btn primary" id="oqSend" type="button"${list.length ? '' : ' disabled'}>Kirim sekarang</button></div>`, true);
   $('#oqClose', body).onclick = closeSheet;
@@ -1604,10 +1602,21 @@ function openQueue() {
       const go = () => { offPatch(it.ref, x => { if (x.state === 'err') x.state = 'wait'; }); flushQueue(true).then(() => { if ($('#oqSend')) openQueue(); }); };
       if (it.state === 'unsure') askConfirm('Kirim ulang pesanan?', 'Pesanan ini mungkin sudah tersimpan di server. Sistem akan mengecek dulu sebelum mengirim ulang.', 'Lanjut').then(ok => { if (ok) go(); });
       else go();
+    } else if (b.dataset.oq === 'fix') {
+      askConfirm('Perbaiki pesanan?', 'Isi pesanan ' + it.order.customer + ' masuk ke keranjang untuk diperbaiki, lalu tekan Bayar lagi. Pesanan ini hilang dari daftar offline.' +
+        (it.order.paid > 0 ? ' Uang ' + money(it.order.paid) + ' sudah diterima, jangan minta lagi.' : '') + (S.cart.length ? ' Keranjang yang sekarang diganti.' : ''), 'Buka').then(ok => { if (ok) offFix(it); });
     } else if (b.dataset.oq === 'del') {
       askConfirm('Hapus pesanan?', 'Pesanan offline ' + it.ref + ' akan dihapus. Data tidak bisa dikembalikan.', 'Hapus', true).then(ok => { if (ok) { offRemove(it.ref); updateNet(); openQueue(); } });
     }
   };
+}
+/* A rejected order goes back into the cart. It was never saved, so it is paid and sent as a new one. */
+function offFix(it) {
+  const p = it.payload, l = cartItems(p.items.map((x, i) => x.custom ? Object.assign({ serviceId: 'c' + it.t + i, unit: '' }, x) : Object.assign({}, x)));
+  if (!l.length) return toast('Layanan di pesanan ini sudah tidak ada. Buat pesanan baru.', true);
+  S.cart = l; S.disc = { type: 'amt', value: p.discount > 0 ? money(p.discount) : '' }; S.note = p.notes || ''; S.back = S.forCust = p.customer;
+  cartSave(); offRemove(it.ref); updateNet(); closeSheet(); renderServices(); renderCart(); showTab('new');
+  if (l.length < p.items.length) toast('Sebagian layanan sudah tidak ada. Periksa keranjang.', true);
 }
 $('#netPill').addEventListener('click', openQueue);
 $('#offBanner').addEventListener('click', openQueue);
@@ -1697,7 +1706,7 @@ async function boot() {
     S.settings = Object.assign(S.settings, c0.settings || {}); S.services = c0.services; S.promos = c0.promos || [];
     S.sheetUrl = c0.sheetUrl || ''; S.adminUrl = c0.adminUrl || '';
     $('#lock').hidden = true; showShop();
-    renderServices(); renderCart();
+    cartBack(); renderServices(); renderCart();
   }
   try {
     const d = S.bootPre || await rpc('bootstrap'); S.bootPre = null;
@@ -1707,7 +1716,7 @@ async function boot() {
     $('#lock').hidden = true;
     showShop();
     lsSet('shopName', S.settings.ShopName || '');
-    renderServices(); renderCart();
+    cartBack(); renderServices(); renderCart();
     refreshShift();
     openDeepLink();
     updateNet(); flushQueue();
@@ -2036,6 +2045,7 @@ function totals() {
   return cut(0);
 }
 function updateTotal() {
+  if (!S.cart.length) S.back = null;
   const t = totals();
   { const el = $('#totalTxt'), v = money(t.total); if (el.textContent !== v) { const had = el.textContent; el.textContent = v; if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } } // nudge on change
   $('#itemCount').textContent = S.cart.length + ' item'; 
@@ -2061,8 +2071,26 @@ $('#cartItems').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ta
 /* The bar's Bayar opens the payment sheet, which also holds the cart (one screen, fewer taps). */
 function openCart() { if (S.cart.length) startPay(); }
 
+/* The cart is kept on the device when the page is hidden or closed: a phone may drop the page to free memory. */
+const cartItems = l => l.map(i => { if (i.custom) return i; const v = S.services.find(x => x.id === i.serviceId); return v && Object.assign(i, { name: v.name, unit: v.unit, price: v.price }); }).filter(Boolean);
+function cartSave() {
+  if (S.staff) lsSet('cart', S.cart.length ? JSON.stringify({ u: S.staff, t: Date.now(), items: S.cart, disc: S.disc, note: S.note, forCust: S.forCust, back: S.back }) : '');
+}
+let cartAsked = false;
+function cartBack() { // once per page load, for the same person, within 12 hours
+  if (cartAsked) return;
+  cartAsked = true;
+  const c = offLoad('cart', null);
+  if (!c || c.u !== S.staff || Date.now() - c.t > 43200000 || S.cart.length) return;
+  S.cart = cartItems(c.items); if (!S.cart.length) return;
+  S.disc = c.disc; S.note = c.note || ''; S.forCust = c.forCust; S.back = c.back;
+  toast('Keranjang terakhir dikembalikan');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) cartSave(); });
+window.addEventListener('pagehide', cartSave);
+
 function clearForm() {
-  S.cart = []; S.customerId = ''; S.forCust = null; resetDisc();
+  S.cart = []; S.customerId = ''; S.forCust = null; resetDisc(); cartSave();
   $('#svcQ').value = ''; $('#svcQx').hidden = true; // the next order starts with the full list
   renderServices(); renderCart();
 }
@@ -2251,7 +2279,7 @@ function openPaySheet(o) {
       else if (e.target.id === 'cDisc') { if (S.disc.type === 'amt') curInput(e.target); S.disc.value = e.target.value; reprice(); }
     };
     const dt = $('#cDiscT', body);
-    if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === S.disc.type) return; S.disc.type = b.dataset.t; { const v = curVal(S.disc.value); S.disc.value = $('#cDisc', body).value = !v ? '' : S.disc.type === 'amt' ? money(v) : String(v); } $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
+    if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === S.disc.type) return; S.disc.type = b.dataset.t; S.disc.value = $('#cDisc', body).value = ''; /* Rp 10.000 must not become 10000% */ $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
   let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {}, showSame = () => {};
@@ -2367,9 +2395,11 @@ function openPaySheet(o) {
       box.innerHTML = l.length ? `<div class="samehint"><span>${l.length === 1 ? 'Ada ' + esc(l[0].name) + ' dengan No. HP ' + esc(l[0].phone) : 'Ada ' + l.length + ' pelanggan bernama ini dengan No. HP'}</span><button class="btn sm" type="button">Pilih</button></div>` : '';
       if (l.length) $('button', box).onclick = () => l.length === 1 ? pick(l[0]) : find();
     };
-    if (o.preset) { // customer-only service: its customer is already known
-      const c0 = o.preset; pick(c0);
-      if (navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && amt.isConnected && S.customerId === c0.id) pick(f); }, () => {});
+    if (o.preset) { // customer-only service, or an order opened again: its customer is already known
+      const c0 = o.preset;
+      if (c0.id) pick(c0);
+      else { $('#pName', body).value = c0.name; const ph = $('#pPhone', body); ph.value = c0.phone; ph.dispatchEvent(new Event('input')); } // typed, not picked from the list
+      if (c0.id && navigator.onLine) rpcQ('searchCustomers', c0.phone || c0.name).then(r => { const f = (r || []).find(x => x.id === c0.id); if (f && amt.isConnected && S.customerId === c0.id) pick(f); }, () => {});
     }
   }
   ['#pName', '#pPhone', '#payAmt'].forEach(id => { const el = $(id, body); if (el) el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#payOk', body).click(); } }); });
@@ -2581,7 +2611,7 @@ function startPay() {
   resetPctx(); S.customerId = ''; const t0 = totals();
   let clientRef = '', refFor = '', tok = ''; // kept while the order stays the same: Bayar after a lost answer saves it once
   openPaySheet({
-    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, split: true, preset: forCustInCart() ? S.forCust : null,
+    title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, split: true, preset: forCustInCart() ? S.forCust : S.back,
     onCancel: () => { resetPctx(); closeSheet(); },
     onSubmit: async (method, amount, change, cust, rest) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
@@ -2618,7 +2648,7 @@ function startPay() {
         if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
       resetPctx(true); clearForm(); showReceipt(order, { change, loads });
-      if (autoPrintOn() && (PR.dev || ethOn())) autoPrintClose(order, loads);
+      if (autoPrintOn() && (PR.dev || ethOn())) autoPrintClose(order, loads, change);
     }
   });
 }
@@ -2954,7 +2984,7 @@ $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTime
 $('#q').addEventListener('keydown', e => { // Enter on a full order number (typed or scanned) opens that order
   if (e.key !== 'Enter') return;
   const v = orderFromCode(e.target.value);
-  if (/^([A-Z0-9]{2,4}-)?\d{6}-(\d{3,}|[A-Z0-9]{4})$/i.test(v) && !/^OFF-/i.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v.toUpperCase()); }
+  if (/^([A-Z0-9]{2,4}-)?\d{6}-(\d{3,}|[A-Z0-9]{4})$/i.test(v)) { e.preventDefault(); e.target.value = ''; openScanned(v.toUpperCase()); }
 });
 function syncDate() { // show the chosen date as text (or compact "Tanggal") and the clear button
   const v = $('#fDate').value;
@@ -2984,9 +3014,9 @@ async function advance(no, to, needPay, from) {
     undoStatus(no, from, to);
   } catch (e) { fail(e); loadOrders(true); }
 }
-function undoStatus(no, from, to, after) { // status changes go out at once; the toast offers a way back
-  if (!from || from === to) return toast(no + ': ' + slabel(to));
-  toast(no + ': ' + slabel(to), false, { label: 'Urungkan', run: async () => {
+function undoStatus(no, from, to, after, who = '') { // status changes go out at once; the toast offers a way back
+  if (!from || from === to) return toast(who + no + ': ' + slabel(to));
+  toast(who + no + ': ' + slabel(to), false, { label: 'Urungkan', run: async () => {
     try { const r = await rpc('setStatus', no, from, S.staff, to); toast(no + ': kembali ke ' + slabel(from)); loadOrders(true); if (after) after(r); }
     catch (e) { fail(e); loadOrders(true); }
   } });
@@ -3436,7 +3466,7 @@ async function showScanned(o) {
   if (out || !yes) return renderDetail(o);
   try {
     await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status);
-    toast('Sudah diambil: ' + o.customer + ' \u00b7 ' + o.orderNo);
+    undoStatus(o.orderNo, o.status, 'Picked Up', null, o.customer + ' \u00b7 ');
     if (document.body.dataset.tab === 'orders') loadOrders(true);
   } catch (e) { fail(e); }
   focusScan();
@@ -4138,8 +4168,9 @@ async function printPaid(o, loads) {
   try { return await printOrder(o, oneRc(o.customerId) ? 1 : loads, copiesFor(o)); } finally { if (b) b.disabled = false; }
 }
 /* Printer connected: print right after payment and close the receipt (no taps). */
-async function autoPrintClose(o, loads) {
-  if (await printPaid(o, loads)) setTimeout(() => { if ($('#rcDone')) closeSheet(); }, 900);
+async function autoPrintClose(o, loads, change) {
+  const rc = $('#rcDone'); // with Kembalian the receipt stays until Selesai
+  if (await printPaid(o, loads) && !(change > 0)) setTimeout(() => { if (rc && $('#rcDone') === rc) closeSheet(); }, 900);
 }
 
 function openChangePin() {
