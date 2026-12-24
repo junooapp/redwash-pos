@@ -1027,7 +1027,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 })();
 </script>
 <script src="config.js?v=3"></script><!-- bump v when config.js changes: phones keep cached copies -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script defer src="lib/qrcode.min.js"></script><!-- qrcode-generator 1.4.4 -->
 <style>
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
 .tab.active{animation:rise .26s var(--ease)} /* tab switch: content settles up into place */
@@ -1196,6 +1196,7 @@ function curInput(el) {
   const d = String(el.value).replace(/\D/g, '');
   el.value = d ? money(Number(d)) : '';
 }
+const qtyIn = v => Math.round((parseFloat(v) || 0) * 100) / 100; // a typed weight or count: two decimals, as shown and printed
 const qtyTxt = q => String(Math.round((Number(q) || 0) * 100) / 100);
 const qtyId = q => qtyTxt(q).replace('.', ','); // to read: 3,5 (an input box needs qtyTxt)
 const pad = n => String(n).padStart(2, '0');
@@ -1961,8 +1962,13 @@ $('#svcGroups').addEventListener('keydown', e => {
 $('#svcGroups').addEventListener('input', e => {
   const id = e.target.dataset.tq; if (id === undefined) return;
   const it = S.cart.find(c => c.serviceId === id); if (!it) return;
-  it.qty = parseFloat(e.target.value) || 0;
+  it.qty = qtyIn(e.target.value);
   renderCart();
+});
+
+document.addEventListener('change', e => { // the box shows the weight that is charged
+  const t = e.target, d = t.dataset || {};
+  if ((d.tq !== undefined || d.qty !== undefined || d.eq !== undefined) && t.value) t.value = qtyTxt(t.value);
 });
 
 function renderCart() { updateTotal(); }
@@ -2064,7 +2070,7 @@ $('#cartItems').addEventListener('click', e => {
 });
 $('#cartItems').addEventListener('input', e => {
   const it = S.cart[+e.target.dataset.qty]; if (!it) return;
-  it.qty = parseFloat(e.target.value) || 0; renderServices(); renderCart();
+  it.qty = qtyIn(e.target.value); renderServices(); renderCart();
 });
 $('#cartItems').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.qty !== undefined) { e.preventDefault(); e.target.blur(); openCart(); } });
 
@@ -2273,7 +2279,7 @@ function openPaySheet(o) {
       if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
       items.innerHTML = coItemsHtml(); reprice();
     });
-    items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = parseFloat(e.target.value) || 0; subs(); reprice(); });
+    items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = qtyIn(e.target.value); subs(); reprice(); });
     body.oninput = e => { // not addEventListener: sheetBody stays, so handlers would pile up
       if (e.target.id === 'cNote') S.note = e.target.value;
       else if (e.target.id === 'cDisc') { if (S.disc.type === 'amt') curInput(e.target); S.disc.value = e.target.value; reprice(); }
@@ -3113,7 +3119,7 @@ function renderDetail(o) {
     if (gap) { gap.focus(); return toast('Jumlah masih kosong. Isi 0 untuk menghapus item.', true); }
     si.disabled = true;
     try {
-      const qtys = $$('[data-eq]', body).map(i => parseFloat(i.value));
+      const qtys = $$('[data-eq]', body).map(i => qtyIn(i.value));
       const tok = isBoss() ? '' : await askApproval('Ubah berat atau jumlah ' + o.orderNo + '.', { kind: 'edit', ref: o.orderNo, qtys });
       if (!isBoss() && !tok) { si.disabled = false; return; }
       const r = await rpc('updateItems', o.orderNo, qtys, tok); toast('Pesanan diperbarui'); renderDetail(r);
@@ -3256,9 +3262,7 @@ function stopScan() { if (scanCtl) { try { scanCtl.stop(); } catch (e) {} scanCt
    Decoders, in order: the browser's BarcodeDetector (Chrome on Android), then jsQR, then ZXing (loaded on demand).
    Note: no double slashes inside strings (Apps Script treats them as a comment start). */
 function scanEngine(video, say, found, camFail) {
-  var H = 'https:/' + '/';
-  var JSQR = [H + 'cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', H + 'unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
-  var ZXU = [H + 'cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js', H + 'unpkg.com/@zxing/library@0.21.3/umd/index.min.js'];
+  var JSQR = ['lib/jsQR.js'], ZXU = ['lib/zxing.min.js']; /* jsqr 1.4.0, @zxing/library 0.21.3 */
   var stream = null, timer = 0, stopped = false, bd = null, tries = 0, jsDone = false, zxDone = false;
   var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   function hasJs() { return typeof window.jsQR === 'function'; }
@@ -3360,7 +3364,6 @@ function scanEngine(video, say, found, camFail) {
 }
 /* Loads jsQR and ZXing for the photo fallback (the live scanner loads them itself). */
 function loadScanLibs(cb) {
-  const H = 'https:/' + '/';
   const pull = (urls, ok, done) => {
     let i = 0;
     const next = () => {
@@ -3370,8 +3373,7 @@ function loadScanLibs(cb) {
     };
     next();
   };
-  pull([H + 'cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', H + 'unpkg.com/jsqr@1.4.0/dist/jsQR.js'], () => !!window.jsQR,
-    () => pull([H + 'cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js', H + 'unpkg.com/@zxing/library@0.21.3/umd/index.min.js'], () => !!window.ZXing, cb));
+  pull(['lib/jsQR.js'], () => !!window.jsQR, () => pull(['lib/zxing.min.js'], () => !!window.ZXing, cb));
 }
 
 /* Scanner sheet: camera preview, then the text box (filled from the QR) and the search button. */
@@ -3885,7 +3887,7 @@ function closingRows() {
   R.push({ t: 'hr' }, { t: 'c', text: 'LAPORAN TUTUP KASIR', bold: true }, { t: 'c', text: fmtD(c.date) }, { t: 'hr' });
   kv('Kasir', by);
   if (c.startedAt) kv('Mulai', fmtDT(c.startedAt));
-  kv('Tutup', c.closedAt ? fmtDT(c.closedAt) : fmtDT(nowStr()));
+  kv('Tutup', c.closedAt ? fmtDT(c.closedAt) : 'Belum ditutup');
   head('PESANAN');
   kv('Jumlah pesanan', c.orders); kv('Lunas', c.paidCount); kv('Belum lunas', c.unpaidCount);
   kv('Sudah diambil', c.picked); if (c.voided) kv('Dibatalkan', c.voided);

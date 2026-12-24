@@ -1950,6 +1950,8 @@ function rcRedraw() {
   if (!$('#overlay').hidden || (ae && $('#view').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
   show(A.tab, true); return true;
 }
+/* The customer list as it is now, not the kept answer: for choosing, importing and exporting customers. */
+const freshCust = () => { RC.map.delete(curOutlet() + '|customerList|[]'); return rpc('customerList').then(l => (A.cust.list = l || [])); };
 const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
 function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
@@ -2773,7 +2775,7 @@ async function vOverview() {
     { // the last closing of each outlet; one outlet (or an older server): just the last one
       const L = (all.lastClose || [all.closing]).filter(Boolean);
       $('#ovClose').innerHTML = '<h2>Tutup kasir terakhir</h2>' + (L.length ? `<div class="cl-os">${L.map(c => `<div class="cl-o">${olTag(c.outlet)}<b class="cl-d">${esc(fmtDS(c.date))}</b><div class="small muted">${c.orders} pesanan${c.closedBy ? ' · ' + esc(c.closedBy) : ''}</div>
-        <div class="cl-row"><span>Omset</span><b>${money(c.received)}</b></div>
+        <div class="cl-row"><span>Total diterima</span><b>${money(c.received)}</b></div>
         <div class="cl-row"><span>Selisih kas</span><b class="${c.closedBy === 'Otomatis' ? 'muted' : c.difference === 0 ? 'ok' : 'bad'}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div></div>`).join('')}</div>
         <button class="btn" type="button" data-go="closings">Semua tutup kasir</button>` : '<div class="empty">Belum ada tutup kasir</div>');
     }
@@ -2953,10 +2955,10 @@ function reportTable(v, d) {
       csvHead: ['Kasir', 'Pesanan', 'Penjualan', 'Diskon', 'Void', 'Selisih kas', 'Shift ditutup', 'Shift dengan selisih', 'Omset'],
       csv: cs.map(x => [x.cashier, x.orders, x.sales, x.discount || 0, x.voids || 0, x.diff || 0, x.closings || 0, x.mismatch || 0, x.received]) };
   }
-  const ms = d.months, rows = ms.map((m, i) => { const pv = ms[i - 1];
+  const now = ymd(new Date()).slice(0, 7), ms = d.months, rows = ms.map((m, i) => { const pv = m.month === now ? null : ms[i - 1]; // the running month is not finished
     return [monthLbl(m.month), m.orders, m.sales, pv ? deltaTxt(m.sales, pv.sales) : '', m.avg, m.received, pv ? deltaTxt(m.received, pv.received) : ''] ; }).reverse();
   return { head: ['Bulan', 'Pesanan', 'Penjualan', 'Penjualan vs bulan lalu', 'Rata-rata Penjualan', 'Omset', 'Omset vs bulan lalu'], num: [1, 2, 3, 4, 5, 6], empty: false, rows: rows, foot: null, money: [2, 4, 5], raw: [3, 6],
-    csv: ms.map((m, i) => { const pv = ms[i - 1]; return [m.month, m.orders, m.sales, pv && pv.sales ? Math.round((m.sales - pv.sales) / pv.sales * 1000) / 10 : '', m.avg, m.received, pv && pv.received ? Math.round((m.received - pv.received) / pv.received * 1000) / 10 : '']; }),
+    csv: ms.map((m, i) => { const pv = m.month === now ? null : ms[i - 1]; return [m.month, m.orders, m.sales, pv && pv.sales ? Math.round((m.sales - pv.sales) / pv.sales * 1000) / 10 : '', m.avg, m.received, pv && pv.received ? Math.round((m.received - pv.received) / pv.received * 1000) / 10 : '']; }),
     csvHead: ['Bulan', 'Pesanan', 'Penjualan', 'Penjualan vs bulan lalu %', 'Rata-rata Penjualan', 'Omset', 'Omset vs bulan lalu %'] };
 }
 function paintReport() {
@@ -2966,10 +2968,10 @@ function paintReport() {
   const cell = (c, i, raw) => (tb.money && tb.money.indexOf(i) >= 0 && typeof c === 'number') ? money(c) : (raw ? c : esc(String(c)));
   let extra = '';
   if (R.view === 'month') {
-    const ms = d.months, cur = ms[ms.length - 1], prv = ms[ms.length - 2];
-    const row = (l, a, b, isMoney) => `<div class="kv"><span>${l}</span><span><b>${isMoney ? money(a) : a}</b> <span class="muted small">vs ${isMoney ? money(b) : b}</span> ${deltaTxt(a, b)}</span></div>`;
+    const ms = d.months, cur = ms[ms.length - 1], prv = ms[ms.length - 2], run = cur.month === ymd(new Date()).slice(0, 7);
+    const row = (l, a, b, isMoney) => `<div class="kv"><span>${l}</span><span><b>${isMoney ? money(a) : a}</b> <span class="muted small">vs ${isMoney ? money(b) : b}</span>${run ? '' : ' ' + deltaTxt(a, b)}</span></div>`;
     extra = `<div class="card"><h2>${monthLbl(cur.month)} vs ${monthLbl(prv.month)}</h2>${row('Penjualan', cur.sales, prv.sales, true)}${row('Pesanan', cur.orders, prv.orders, false)}${row('Rata-rata Penjualan', cur.avg, prv.avg, true)}${row('Omset', cur.received, prv.received, true)}
-      <div class="muted small" style="margin-top:8px">Per bulan selalu menampilkan 12 bulan terakhir, apa pun rentang tanggal di atas.</div></div>`;
+      <div class="muted small" style="margin-top:8px">Per bulan selalu menampilkan 12 bulan terakhir, apa pun rentang tanggal di atas.${run ? ' ' + monthLbl(cur.month) + ' belum selesai, jadi persentasenya baru muncul bulan depan.' : ''}</div></div>`;
   }
   $('#rpBody').className = '';
   $('#rpBody').innerHTML = extra + (tb.empty ? '<div class="empty">Tidak ada penjualan di periode ini.</div>' : `<div class="card flush"><div class="tbl"><table class="rp-${R.view}">
@@ -3124,7 +3126,7 @@ function editService(v) {
   const fCus = new Set((v && v.custIds) || []), fNames = {};
   ((v && v.custList) || []).forEach(c => { fNames[c.id] = c.name; });
   let fCusP = null;
-  const fLoad = () => fCusP || (fCusP = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { A.cust.list = A.cust.list || []; fail(e); }));
+  const fLoad = () => fCusP || (fCusP = freshCust().catch(e => { A.cust.list = A.cust.list || []; fail(e); }));
   const fPaint = () => {
     const all = A.cust.list || [];
     all.forEach(c => { fNames[c.id] = c.name; });
@@ -3259,6 +3261,8 @@ function genCode() {
 function editPromo(v) {
   const sel = new Set(v ? promoSvcIds(v) : ['ALL']);          // services this promotion applies to
   const mopts = methodsList().concat(depOnA() ? ['Saldo'] : []), msel = new Set(v && v.methods ? v.methods : []);
+  const moff = [...msel].filter(x => !mopts.includes(x)); mopts.push(...moff); // chosen earlier, switched off now: still shown
+  const metN = x => (x === 'Saldo' ? 'Deposit' : x) + (moff.includes(x) ? ' (nonaktif)' : '');
   const cus = new Set(v ? (v.customerIds || []) : []);         // customers who can get it (empty = everyone)
   const olAll = olList().length === A.outlets.length, osel = new Set(v ? (v.outlets || []) : (olList().length === 1 ? [olList()[0].code] : []));
   let who = v && v.code ? 'code' : (cus.size ? 'some' : (v && v.audience ? v.audience.toLowerCase() : 'all')), limit = v && v.singleUse ? 'single' : (v && v.oncePerCustomer ? 'once' : 'none'), dsel = new Set(v && v.days ? v.days : []);
@@ -3299,7 +3303,7 @@ function editPromo(v) {
       <div class="hint" id="pDaysHint"></div></div>
     <div class="field"><span>Metode pembayaran yang diterima</span>
       <button type="button" class="msbtn" id="pMetBtn"><span id="pMetTxt"></span>${chev}</button>
-      <div class="mspanel" id="pMetPanel" hidden><label class="mrow"><input type="checkbox" value="ALL"><b>Semua metode pembayaran</b></label>${mopts.map(x => `<label class="mrow"><input type="checkbox" value="${esc(x)}"><span>${esc(x === 'Saldo' ? 'Deposit' : x)}</span></label>`).join('')}</div>
+      <div class="mspanel" id="pMetPanel" hidden><label class="mrow"><input type="checkbox" value="ALL"><b>Semua metode pembayaran</b></label>${mopts.map(x => `<label class="mrow"><input type="checkbox" value="${esc(x)}"><span>${esc(metN(x))}</span></label>`).join('')}</div>
       <div class="hint">Promo hanya berlaku jika pesanan dibayar dengan metode yang dicentang. Hutang (bayar nanti) tidak dihitung. Kosong berarti semua metode.</div></div>
     <div class="field"><span>Siapa yang dapat</span>
       <div class="seg full" id="pWho" style="margin-bottom:0"><button type="button" data-w="all">Semua</button><button type="button" data-w="guest">Guest</button><button type="button" data-w="member">Member</button><button type="button" data-w="some">Pelanggan</button><button type="button" data-w="code">Kode</button></div>
@@ -3386,7 +3390,7 @@ function editPromo(v) {
   $('#pCodeGen', m).onclick = () => { $('#pCode', m).value = genCode(); };
   const paintMet = () => {
     $$('#pMetPanel input', m).forEach(c => { c.checked = c.value === 'ALL' ? msel.size === 0 : msel.has(c.value); });
-    $('#pMetTxt', m).textContent = msel.size ? mopts.filter(x => msel.has(x)).map(x => x === 'Saldo' ? 'Deposit' : x).join(', ') : 'Semua metode pembayaran';
+    $('#pMetTxt', m).textContent = msel.size ? mopts.filter(x => msel.has(x)).map(metN).join(', ') : 'Semua metode pembayaran';
   };
   $('#pMetBtn', m).onclick = () => { const pn = $('#pMetPanel', m); pn.hidden = !pn.hidden; };
   $('#pMetPanel', m).onchange = e => {
@@ -3396,7 +3400,7 @@ function editPromo(v) {
   };
   paintMet();
   let cusP = null; // once per form: the kept list answers at once, a stale one is refreshed behind it
-  const loadCus = () => cusP || (cusP = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { A.cust.list = A.cust.list || []; fail(e); }));
+  const loadCus = () => cusP || (cusP = freshCust().catch(e => { A.cust.list = A.cust.list || []; fail(e); }));
   const paintCus = () => {
     const all = A.cust.list || [], byId = {}; all.forEach(c => { byId[c.id] = c; });
     $('#pCustSel', m).innerHTML = cus.size ? Array.from(cus).map(id => `<button type="button" class="chip on" data-rm="${esc(id)}">${esc(byId[id] ? byId[id].name : 'Pelanggan')} &times;</button>`).join('')
@@ -4118,7 +4122,7 @@ function addCustomer() {
 let xlsxLib = null;
 const loadXlsx = () => xlsxLib || (xlsxLib = new Promise((ok, no) => {
   if (window.XLSX) return ok(window.XLSX);
-  const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  const sc = document.createElement('script'); sc.src = 'lib/xlsx.full.min.js'; /* xlsx 0.18.5 */
   sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxLib = null; no(new Error('Gagal memuat pembaca Excel. Cek internet lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -4179,7 +4183,7 @@ function importCustomers() {
   const normPhone = raw => { let d = String(raw || '').replace(/\D/g, ''); if (!d) return ''; if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d; return d; }; // same rule as Code.gs normPhone_
   const tiers = tiersOfA(), on = {}, col = {};
   let head = [], rows = [], keep = [], phones = new Set(), names = new Set(), opts = '';
-  rpc('customerList').then(l => { A.cust.list = l || []; (l || []).forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); else names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
+  freshCust().then(l => { l.forEach(c => { if (c.phone) phones.add(normPhone(c.phone)); else names.add(String(c.name || '').trim().toLowerCase()); }); if (rows.length) paint(); }).catch(() => {});
   $('#iCancel', m).onclick = closeModal;
   const find = re => head.findIndex(h => re.test(String(h).trim().toLowerCase()));
   function optCols() { // one column picker per ticked chip
@@ -4203,7 +4207,7 @@ function importCustomers() {
     opts = head.map((h, i) => `<option value="${i}">${esc(h || 'Kolom ' + (i + 1))}</option>`).join('');
     $('#iName', m).innerHTML = opts; $('#iPhone', m).innerHTML = '<option value="-1">(tidak ada)</option>' + opts;
     $('#iName', m).value = Math.max(0, find(/nama|name|pelanggan|customer/));
-    $('#iPhone', m).value = find(/hp|phone|telp|tel|wa|no/);
+    const ph = find(/hp|phone|telp|tel|wa/); $('#iPhone', m).value = ph >= 0 ? ph : find(/no/); // "No" is usually the row number
     IMP_OPT.forEach(o => { const i = find(o[2]); col[o[0]] = i; if (i >= 0 && !on[o[0]]) $(`#iOpt [data-k="${o[0]}"]`, m).click(); }); // a column that clearly matches is ticked for you
     IMP_OPT.forEach(o => { if (!(col[o[0]] >= 0)) col[o[0]] = 0; });
     optCols(); $('#iCols', m).hidden = false; paint();
@@ -4260,18 +4264,17 @@ function importCustomers() {
 async function exportCustomers(ev) {
   const b = ev && ev.currentTarget; if (b) b.disabled = true;
   try {
-    const [X, list] = await Promise.all([loadXlsx(), A.cust.list ? Promise.resolve(A.cust.list) : rpc('customerList')]);
-    A.cust.list = list || [];
+    const [X, list] = await Promise.all([loadXlsx(), freshCust()]);
     const day = s => { const p = cellDate(String(s || '').slice(0, 19)); return p ? new Date(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) : ''; };
     const bday = s => /^\d{2}-\d{2}$/.test(String(s || '')) ? +String(s).slice(3) + ' ' + MON3[+String(s).slice(0, 2) - 1] : '';
     const rows = [['Nama', 'No HP', 'Tanggal daftar', 'Kategori', 'Alamat', 'Catatan', 'Tier', 'Ulang tahun', 'Jumlah pesanan', 'Total belanja', 'Kunjungan terakhir', 'Poin', 'Saldo']]
-      .concat(A.cust.list.map(c => [c.name || '', c.phone || '', day(c.createdAt), c.category || 'Guest', c.address || '', c.note || '', c.tier || '', bday(c.birthday),
+      .concat(list.map(c => [c.name || '', c.phone || '', day(c.createdAt), c.category || 'Guest', c.address || '', c.note || '', c.tier || '', bday(c.birthday),
         +c.orders || 0, +c.spent || 0, day(c.lastVisit), +c.points || 0, +c.deposit || 0]));
     const ws = X.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' }), wb = X.utils.book_new();
     ws['!cols'] = [24, 16, 14, 10, 30, 30, 10, 12, 10, 14, 16, 8, 12].map(w => ({ wch: w }));
     X.utils.book_append_sheet(wb, ws, 'Pelanggan');
     X.writeFile(wb, 'pelanggan-' + ymd(new Date()) + '.xls', { bookType: 'biff8' });
-    toast(A.cust.list.length + ' pelanggan diekspor');
+    toast(list.length + ' pelanggan diekspor');
   } catch (e) { fail(e); }
   finally { if (b) b.disabled = false; }
 }
@@ -4302,8 +4305,7 @@ function editCustomer(c) {
 /* ---- Merge customers into this one (manual pick) ---- */
 async function mergeInto(c) {
   const C = A.cust;
-  let list = C.list;
-  if (!list) { try { list = C.list = await rpc('customerList'); } catch (e) { return fail(e); } }
+  let list; try { list = await freshCust(); } catch (e) { return fail(e); }
   const pick = new Set();
   const m = openModal(`
     <h3>Gabungkan duplikat ke ${esc(c.name)}</h3>
@@ -4708,9 +4710,7 @@ async function openCustPicker(onPick) {
   list.addEventListener('click', e => { const b = e.target.closest('.pkrow'); if (!b) return; const c = rows[+b.dataset.i]; if (c) { close(); onPick(c); } });
   $('#pkX', ov).onclick = close;
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
-  if (!A.cust.list) {
-    try { A.cust.list = await rpc('customerList'); } catch (e) { close(); return fail(e); }
-  }
+  try { await freshCust(); } catch (e) { close(); return fail(e); }
   if (document.body.contains(ov)) paint();
 }
 
@@ -5335,7 +5335,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
     };
     let ld = null;
     $('#oneQ').oninput = () => {
-      if (!ld) ld = rpc('customerList').then(d => { A.cust.list = d || []; }, e => { ld = null; fail(e); }).then(() => { if ($('#oneQ')) paint(); });
+      if (!ld) ld = freshCust().catch(e => { ld = null; fail(e); }).then(() => { if ($('#oneQ')) paint(); });
       paint();
     };
     $('#sOne').onclick = e => {
@@ -6597,7 +6597,6 @@ function normRow(r) {
   return o;
 }
 let lastRaw = '', lastVer = '', lastFull = 0, noVer = false, noBatch = false, wbuf = [], wtimer = 0, lastSync = 0, syncing = false, syncErr = '', wver = 0, loading = false, pending = 0, wq = Promise.resolve();
-const softSynced = {};
 function cacheLoad() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || 'null');
@@ -6641,9 +6640,6 @@ async function write(sheet, op, row) {
   const p = send(op === 'delete' ? {action: 'delete', sheet, id: row.id} : {action: op, sheet, row});
   try { await p; }
   catch (e) {
-    const msg = String(e.message || e);
-    const missingSheet = SOFT.includes(sheet) && !softSynced[sheet] && !/Koneksi terlalu lama|Tidak ada koneksi|Respons bukan JSON/i.test(msg);
-    if (missingSheet) { if (!write.warned) { write.warned = 1; toast('Tersimpan di perangkat. Sheet "' + sheet + '" belum bisa ditulis: ' + msg, 'err'); } return; }
     if (op === 'add') local(sheet, 'delete', row); else if (old) local(sheet, op === 'update' ? 'update' : 'add', old);
     wver++; cacheSave(); throw e;
   } finally { pending--; setSync(); }
@@ -6668,7 +6664,6 @@ async function sync() {
       if (v !== wver || pending) continue;
       lastVer = j.ver || ''; lastFull = Date.now();
       const g = sig(JSON.stringify(j.data || {})); changed = g !== lastRaw; lastRaw = g;
-      SOFT.forEach(k => { if (Array.isArray((j.data || {})[k])) softSynced[k] = true; });
       if (changed) SHEETS.forEach(k => { const v = (j.data || {})[k]; if (v || !SOFT.includes(k)) S[k] = (v || []).map(normRow); });
       lastSync = Date.now(); cacheSave(); fin = true; break;
     }
@@ -7566,7 +7561,7 @@ async function rpImage(y, m) {
   R.inc.forEach((r, i) => row(r[0], r[1], 386 + i * 60));
   row('Pengeluaran', R.peng, ph, true); L(ph + 30);
   R.out.forEach((r, i) => row(r[0], r[1], p0 + i * 60));
-  L(ft); row('Laba/rugi kotor', R.gross, ft + 37, true); row('Pembagian Wendy', R.wendy, ft + 102, true); row('Pembagian Lain', R.lain, ft + 164, true); L(ft + 195);
+  L(ft); row('Laba/rugi kotor', R.gross, ft + 37, true); row('Pembagian ' + ((R.ps.pihak[R.ps.penerima] || {}).nama || 'Wendy'), R.wendy, ft + 102, true); row('Pembagian Lain', R.lain, ft + 164, true); L(ft + 195);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
 function rpTL(y, m) {
@@ -7744,6 +7739,7 @@ const report = {
       const pmY = rm === 1 ? ry - 1 : ry, pmM = rm === 1 ? 12 : rm - 1, PV = rpCalc(pmY, pmM);
       const dl = (cur, prev, goodUp) => {
         if (!prev) return '';
+        if (today().slice(0, 7) === ry + '-' + pad2(rm)) return `<em class="dl">${MONTHS[pmM - 1].slice(0, 3)} ${sg(prev)}</em>`; // not finished yet: no percentage against a whole month
         const pc = Math.round((cur - prev) / Math.abs(prev) * 100);
         if (!pc) return `<em class="dl">Sama vs ${MONTHS[pmM - 1].slice(0, 3)}</em>`;
         const up = pc > 0;

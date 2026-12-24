@@ -15,3 +15,5 @@
 !admin-apple-touch-icon.png
 !favicon.png
 !admin-favicon.png
+!lib/
+!lib/*.js
