@@ -2699,6 +2699,14 @@ function includesOf(i) {
 
 const owes = o => o.paid > 0 ? 'Sisa Bayar' : 'Belum Bayar'; // the same words as on the ticket
 const paperMM = () => S.settings.PaperMM === '80' ? 80 : 58;
+/* The "Bayar" lines of a receipt: [['Bayar (QRIS)', 45000]]; a split payment gets one line per method. A method that was fully refunded is left out.
+   An order the server has not answered yet has no payments list, only the chosen method. */
+const paidRows = o => {
+  const by = {}; (o.payments || (o.paid > 0 && o.method ? [{ method: o.method, amount: o.paid }] : [])).forEach(p => { by[p.method] = (by[p.method] || 0) + p.amount; });
+  const ms = Object.keys(by).filter(m => by[m] > 0);
+  if (ms.length > 1 && ms.reduce((a, m) => a + by[m], 0) === o.paid) return ms.map(m => ['Bayar (' + m + ')', by[m]]);
+  return [['Bayar' + (ms.length ? ' (' + ms.join(' + ') + ')' : ''), o.paid]]; // also when money went back another way: the lines must add up to what was paid
+};
 function receiptHtml(o) {
   const s = S.settings, mm = paperMM();
   const L = (a, b, c) => `<div class="rl${c ? ' ' + c : ''}"><span>${a}</span><span>${b}</span></div>`;
@@ -2719,7 +2727,7 @@ function receiptHtml(o) {
     ${o.items.map(itemHtml).join('')}
     <hr>
     ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Diskon', '-' + num(o.discount)) : ''}
-    ${L('TOTAL', money(o.total), 'b')}${L('Bayar', money(o.paid))}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}
+    ${L('TOTAL', money(o.total), 'b')}${paidRows(o).map(([a, n]) => L(esc(a), money(n))).join('')}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
@@ -2861,7 +2869,7 @@ async function receiptCanvas(o) {
     includesOf(i).forEach(n => T('- ' + n));
   });
   HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Diskon', '-' + num(o.discount));
-  L('TOTAL', money(o.total)); L('Bayar', money(o.paid)); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft));
+  L('TOTAL', money(o.total)); paidRows(o).forEach(([a, n]) => L(a, money(n))); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft));
   { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? owes(o) : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: o.balance > 0 }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
   HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
@@ -3076,7 +3084,7 @@ function renderDetail(o) {
     <div class="between"><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3><span class="badge ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
     <div class="muted small">${esc(o.orderNo)} \u00b7 ${esc(fmtDT(o.createdAt))}${o.phone ? ' \u00b7 ' + esc(o.phone) : ''}</div>
     ${o.dueDate ? `<div class="small muted">Estimasi selesai ${esc(fmtD(o.dueDate))}</div>` : ''}
-    ${o.pickedAt ? `<div class="small muted">Diambil ${esc(fmtDT(o.pickedAt))}${o.pickedBy ? ' \u00b7 ' + esc(o.pickedBy) : ''}</div>` : ''}
+    ${o.pickedAt ? `<div class="small muted">Diambil ${esc(fmtDT(o.pickedAt))}${o.pickedBy ? ' \u00b7 Diserahkan oleh ' + esc(o.pickedBy) : ''}</div>` : ''}
     ${noteParts(o.notes).pcs ? `<div class="small"><b>Jumlah: ${noteParts(o.notes).pcs} pcs</b></div>` : ''}${noteParts(o.notes).text ? `<div class="small">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr>
     ${o.items.map((i, k) => canEdit
@@ -3460,7 +3468,7 @@ async function showScanned(o) {
   if (o.status === 'Void') return toast('Order ' + o.orderNo + ' dibatalkan', true);
   if (o.balance > 0) return renderDetail(o);
   const out = o.status === 'Picked Up', title = 'Lunas \u00b7 ' + slabel(o.status);
-  const text = o.customer + ' \u00b7 ' + o.orderNo + '\nTotal ' + money(o.total) + (out && o.pickedAt ? '\nDiambil ' + fmtDT(o.pickedAt) + (o.pickedBy ? ' \u00b7 ' + o.pickedBy : '') : '');
+  const text = o.customer + ' \u00b7 ' + o.orderNo + '\nTotal ' + money(o.total) + (out && o.pickedAt ? '\nDiambil ' + fmtDT(o.pickedAt) + (o.pickedBy ? ' \u00b7 Diserahkan oleh ' + o.pickedBy : '') : '');
   const yes = await (out ? askConfirm(title, text, 'Lihat detail', false, 'Tutup') : askConfirm(title, text, 'Sudah diambil', false, 'Lihat detail'));
   if (yes === null || (out && !yes)) return focusScan();
   if (out || !yes) return renderDetail(o);
@@ -4030,7 +4038,7 @@ function receiptText(o) {
   });
   L.push(hr, ln('Subtotal', money(o.subtotal)));
   if (o.discount) L.push(ln('Diskon', '-' + num(o.discount)));
-  L.push(bold(ln('TOTAL', money(o.total))), ln('Bayar', money(o.paid)));
+  L.push(bold(ln('TOTAL', money(o.total))), ...paidRows(o).map(([a, n]) => ln(a, money(n))));
   if (o.balance > 0) L.push(bold(ln('SISA', money(o.balance))));
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
