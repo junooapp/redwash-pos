@@ -2678,7 +2678,7 @@ function receiptHtml(o) {
       (i.off || i.free ? L('  Promo ' + esc(i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)) : '') +
       (inc.length ? inc.map(n => `<div class="isi">- ${esc(n)}</div>`).join('') : '');
   };
-  return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:${mm === 80 ? '44mm' : '36mm'}">
+  return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:29mm">
     ${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}
     <div class="c b">${esc(s.ShopName)}</div>
     ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(s.Phone)}</div>` : ''}
@@ -2693,7 +2693,7 @@ function receiptHtml(o) {
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
-    <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c">${esc(o.orderNo)}</div></div>
+    <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c b">${esc(o.orderNo)}</div></div>
   </div>`;
 }
 /* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
@@ -4023,6 +4023,25 @@ function encBold(te, str) {
   out.forEach(b => { all.set(b, at); at += b.length; });
   return all;
 }
+/* A canvas as an ESC/POS raster image (GS v 0). */
+function rasterOf(cv) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, wb = Math.ceil(w / 8), out = new Uint8Array(8 + wb * h);
+  out.set([0x1D, 0x76, 0x30, 0x00, wb & 255, wb >> 8, h & 255, h >> 8]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (lum < 140) out[8 + y * wb + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  return out;
+}
+/* Extra bold text as a picture, `px` dots high, smaller when it is wider than the paper: the printer's own bold hardly shows. */
+function heavyText(t, px) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), max = paperCols() * 12, font = p => '800 ' + p + 'px ' + getComputedStyle(document.body).fontFamily;
+  g.font = font(px); const tw = g.measureText(t).width; if (tw > max) px = Math.floor(px * max / tw);
+  cv.width = Math.min(max, Math.ceil(tw)); cv.height = Math.ceil(px * 1.25);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000'; g.font = font(px); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(t, cv.width / 2, cv.height / 2, cv.width);
+  return rasterOf(cv);
+}
 /* Store logo as an ESC/POS raster image (GS v 0), or null when there is no usable logo. */
 function logoBytes() {
   return new Promise(res => {
@@ -4035,25 +4054,18 @@ function logoBytes() {
         const w = Math.max(8, Math.min(maxW, img.width)), h = Math.max(1, Math.round(img.height * w / img.width));
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
-        const d = cx.getImageData(0, 0, w, h).data, wb = Math.ceil(w / 8), bits = new Uint8Array(wb * h);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4, lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          if (lum < 140) bits[y * wb + (x >> 3)] |= 0x80 >> (x & 7);
-        }
-        const head = Uint8Array.of(0x1D, 0x76, 0x30, 0x00, wb & 255, wb >> 8, h & 255, h >> 8);
-        const out = new Uint8Array(head.length + bits.length); out.set(head); out.set(bits, head.length);
-        res(out);
+        res(rasterOf(cv));
       } catch (e) { res(null); }
     };
     img.onerror = () => res(null);
     img.src = src;
   });
 }
-/* The receipt QR as a picture (GS v 0, dots doubled), the size of the preview: the printer does not have to work the code out itself, which is slow. null = no QR library, the printer draws its own. */
+/* The receipt QR as a picture (GS v 0, dots doubled): 8 dots (1 mm) per module, 21 mm for an order number, as in the preview. null = no QR library, the printer draws its own. */
 function qrBytes(text) {
   if (!window.qrcode || !text) return null;
   const q = qrcode(0, 'L'); q.addData(text); q.make();
-  const n = q.getModuleCount(), px = Math.max(2, Math.round((paperMM() === 80 ? 44 : 36) * 4 / (n + 8))), wb = Math.ceil(n * px / 8), h = n * px; // 44 / 36 mm with its white edge, 4 doubled dots per mm
+  const n = q.getModuleCount(), px = 4, wb = Math.ceil(n * px / 8), h = n * px;
   const out = new Uint8Array(8 + wb * h); out.set([0x1D, 0x76, 0x30, 0x03, wb & 255, wb >> 8, h & 255, h >> 8]);
   for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) if (q.isDark(Math.floor(y / px), Math.floor(x / px))) out[8 + y * wb + (x >> 3)] |= 0x80 >> (x & 7);
   return out;
@@ -4070,13 +4082,16 @@ async function printOrder(o, loads, copies) {
       const lab = statusLabel(o);
       const stLine = ' '.repeat(Math.max(0, Math.floor((Math.floor(w / 2) - lab.length) / 2))) + lab + '\n';
       const qd = te.encode(qrPayload(o.orderNo));
-      const sz = S.settings.PaperMM === '80' ? 6 : 5, k = qd.length + 3;
+      const sz = 8, k = qd.length + 3;
       const logo = await logoBytes(), qr = qrBytes(qrPayload(o.orderNo));
+      // Extra bold lines go out as pictures on the Ethernet printer only: over Bluetooth they would be slow, so there the printer's own bold is used.
+      const heavy = (t, px, own) => ethOn() && t ? [[0x1B, 0x61, 0x01], heavyText(t, px), [0x1B, 0x4A, 8, 0x1B, 0x61, 0x00]] : own;
+      const nl = halves[0].indexOf('\n') + 1; // the first line is the shop name
       const parts = [
         prInit(),
         ...(logo ? [[0x1B, 0x61, 0x01], logo, [0x0A, 0x1B, 0x61, 0x00]] : []), // logo above the store name
-        encBold(te, halves[0]),
-        [0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00],
+        ...heavy(S.settings.ShopName, 32, [encBold(te, halves[0].slice(0, nl))]), encBold(te, halves[0].slice(nl)),
+        ...heavy(lab, 44, [[0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00]]),
         encBold(te, (halves[1] || '').replace(/^\n/, '')),
         [0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
         ...(qr ? [qr] : [[0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
@@ -4084,8 +4099,9 @@ async function printOrder(o, loads, copies) {
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30,
          0x1D, 0x28, 0x6B, k & 255, k >> 8, 0x31, 0x50, 0x30], qd,
         [0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]]),
-        [0x1B, 0x4A, 24], qd, // order number under the QR, as in the preview
-        [0x0A, 0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
+        [0x1B, 0x4A, 24], // order number under the QR, as in the preview
+        ...heavy(qrPayload(o.orderNo), 26, [encBold(te, '\x01' + qrPayload(o.orderNo) + '\x02\n')]),
+        [0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
       ];
       const join = () => { const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; }); return out; };
       const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
