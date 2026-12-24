@@ -1542,7 +1542,11 @@ function openDeepLink() {
       if (no) openOrder(String(no));
     };
     if (window.google && google.script && google.script.url && google.script.url.getLocation) google.script.url.getLocation(go);
-    else go({ parameter: { order: new URLSearchParams(location.search).get('order') } }); // hosted page: ?order=...
+    else {
+      const q = new URLSearchParams(location.search);
+      go({ parameter: { order: q.get('order') } }); // hosted page: ?order=...
+      if (q.get('scan')) { history.replaceState(null, '', location.pathname); openScanSheet(); } // home screen widget and app icon shortcut: ?scan=1
+    }
   } catch (e) { /* no deep link */ }
 }
 /* ======================= LIVE SYNC (several browsers / devices) ======================= */
