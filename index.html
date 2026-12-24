@@ -582,7 +582,8 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .debt b{display:block;font:800 17px/22px var(--font-display);letter-spacing:-.02em}
 @container (max-width:215px){.order .debt b{font-size:14px;letter-spacing:-.04em}} /* narrow ticket: room for millions */
 .order .oa{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:auto;padding-top:var(--s-2)}
-.order .trk{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.order .trk{min-width:0;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.order .trk small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:inherit}
 .order .trk i{display:flex;gap:3px;margin-bottom:var(--s-1)}
 .order .trk i u{width:16px;height:5px;border-radius:3px;background:var(--trk-off)}
 .order .trk i u.on{background:var(--acc)}
@@ -2953,15 +2954,15 @@ function paintOrders(list, d, more) {
 }
 /* The stub shows the last part of the order number: the same number as on the bag tag. */
 function ticket(o) {
-  const no = String(o.orderNo).split('-').pop(), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status);
-  const what = (o.items || []).map(i => i.name + (Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + (i.unit === 'kg' ? ' kg' : '\u00d7'))).join(', ');
+  const no = String(o.orderNo).split('-').pop(), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status), gone = o.status === 'Picked Up';
+  const what = (o.items || []).map(i => i.name + (i.qty == null || Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + (i.unit === 'kg' ? ' kg' : '\u00d7'))).join(', ');
   const debt = o.status === 'Void' || o.payStatus === 'Paid' ? '' : `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa bayar' : 'Belum bayar'}<b>${money(o.balance)}</b></span>`;
   return `<div class="order${debt ? ' owe' : ''}${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" title="${esc(o.orderNo)}">
     <div class="stub ${badgeClass(o.status)}${no.length > 4 ? ' long' : ''}"><b>${esc(no)}</b><span>${esc(dt.slice(0, cutAt))}</span><span>${esc(dt.slice(cutAt + 1))}</span></div>
     <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<b class="tot">${money(o.total)}</b></div>
       <div class="ino">${esc(o.orderNo)}</div><div class="what">${esc(what)}</div>
       ${o.dueDate ? `<div class="meta"><span>Jatuh tempo ${esc(fmtShort(o.dueDate))}</span></div>` : ''}
-      <div class="oa">${debt || `<span class="trk">${k < 0 ? '' : '<i aria-hidden="true">' + STATUS.map((x, n) => `<u${n <= k ? ' class="on"' : ''}></u>`).join('') + '</i>'}${esc(slabel(o.status))}</span>`}${advBtn(o)}</div></div>
+      <div class="oa">${debt || `<span class="trk">${k < 0 ? '' : '<i aria-hidden="true">' + STATUS.map((x, n) => `<u${n <= k ? ' class="on"' : ''}></u>`).join('') + '</i>'}${esc(slabel(o.status))}${gone && o.pickedAt ? ' ' + esc(shortDT(o.pickedAt)) : ''}${gone && o.pickedBy ? `<small>Diserahkan oleh ${esc(o.pickedBy)}</small>` : ''}</span>`}${advBtn(o)}</div></div>
   </div>`;
 }
 $('#filters').addEventListener('click', e => {
