@@ -3899,7 +3899,7 @@ function closingHtml(rows) {
 const prBrk = (t, w) => t.length > w ? t.match(new RegExp('\\S.{0,' + (w - 1) + '}(?=\\s|$)|\\S{' + w + '}', 'g')) || [t] : [t];
 const prPair = (a, b, w) => { a = String(a); b = String(b); return a.length + b.length < w ? a + ' '.repeat(w - a.length - b.length) + b : prBrk(a, w).concat(prBrk(b, w).map(x => x.padStart(w))).join('\n'); };
 function closingText(rows) {
-  const w = S.settings.PaperMM === '80' ? 48 : 32;
+  const w = paperCols();
   const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), L = [];
@@ -3916,7 +3916,7 @@ function closingText(rows) {
 async function printClosing(rows) { // rows: another slip drawn the same way (top-up)
   if (ethOn() || (PR.dev && await ensurePrinter())) {
     try {
-      const slip = Uint8Array.from([0x1B, 0x40, ...new TextEncoder().encode(closingText(rows) + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+      const slip = Uint8Array.from([...prInit(), ...new TextEncoder().encode(closingText(rows) + '\n'), 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
       if (ethOn()) sendEth(slip); else await sendBytes(slip);
       return;
     } catch (e) { toast('Printer gagal. Memakai cetak browser.', true); }
@@ -3966,6 +3966,11 @@ const sendBytes = bytes => sendQ = sendQ.catch(() => {}).then(async () => {
 /* Ethernet printer (Android): Chrome hands the bytes to the ReQue Ethernet app on this device, which prints them with no print screen.
    Chrome opens an app only just after a tap; false = too late, the cashier taps Cetak. */
 const ethOn = () => lsGet('ethPrinter') === '1';
+/* Characters per line. The 80 mm Ethernet printer (Epson TM-T82X) leaves 3 mm more white on the left: 46 instead of 48 makes both margins the same.
+   shortcut: measured on this one printer; make it a setting when another Ethernet printer prints off-centre. */
+const ethNarrow = () => ethOn() && paperMM() === 80;
+const paperCols = () => paperMM() !== 80 ? 32 : ethNarrow() ? 46 : 48;
+const prInit = () => ethNarrow() ? [0x1B, 0x40, 0x1D, 0x57, 0x28, 0x02] : [0x1B, 0x40]; // reset; GS W: 46 x 12 = 552 dots wide, so centred parts follow
 function sendEth(bytes) {
   if (navigator.userActivation && !navigator.userActivation.isActive) { toast('Ketuk Cetak untuk mencetak struk', true); return false; }
   let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); });
@@ -3975,10 +3980,10 @@ function sendEth(bytes) {
 const statusLabel = o => o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? owes(o).toUpperCase() : 'LUNAS');
 /* Plain receipt text for the thermal printer. \x01 and \x02 mark where bold starts and ends (see encBold). */
 function receiptText(o) {
-  const s = S.settings, w = s.PaperMM === '80' ? 48 : 32;
+  const s = S.settings, w = paperCols();
   const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
-  const hr = '-'.repeat(w), L = [ctr(s.ShopName || '')];
+  const hr = '-'.repeat(w), bold = t => '\x01' + t + '\x02', L = [bold(ctr(s.ShopName || ''))]; // bold where the preview is bold
   headLines(s).forEach(l => L.push(...prBrk(l, w).map(ctr)));
   if (s.Phone) L.push(ctr(s.Phone));
   const cn = String(o.customer || '');
@@ -3995,11 +4000,11 @@ function receiptText(o) {
   });
   L.push(hr, ln('Subtotal', money(o.subtotal)));
   if (o.discount) L.push(ln('Diskon', '-' + num(o.discount)));
-  L.push(ln('TOTAL', money(o.total)), ln('Bayar', money(o.paid)));
-  if (o.balance > 0) L.push(ln('SISA', money(o.balance)));
+  L.push(bold(ln('TOTAL', money(o.total))), ln('Bayar', money(o.paid)));
+  if (o.balance > 0) L.push(bold(ln('SISA', money(o.balance))));
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
-  { const np = noteParts(o.notes); if (np.pcs) L.push(ln('Jumlah', np.pcs + ' pcs')); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
+  { const np = noteParts(o.notes); if (np.pcs) L.push(bold(ln('Jumlah', np.pcs + ' pcs'))); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
   { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
     if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => prBrk(l, w)).map(ctr)); }
   return L.join('\n').replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
@@ -4044,6 +4049,15 @@ function logoBytes() {
     img.src = src;
   });
 }
+/* The receipt QR as a picture (GS v 0, dots doubled), the size of the preview: the printer does not have to work the code out itself, which is slow. null = no QR library, the printer draws its own. */
+function qrBytes(text) {
+  if (!window.qrcode || !text) return null;
+  const q = qrcode(0, 'L'); q.addData(text); q.make();
+  const n = q.getModuleCount(), px = Math.max(2, Math.round((paperMM() === 80 ? 44 : 36) * 4 / (n + 8))), wb = Math.ceil(n * px / 8), h = n * px; // 44 / 36 mm with its white edge, 4 doubled dots per mm
+  const out = new Uint8Array(8 + wb * h); out.set([0x1D, 0x76, 0x30, 0x03, wb & 255, wb >> 8, h & 255, h >> 8]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) if (q.isDark(Math.floor(y / px), Math.floor(x / px))) out[8 + y * wb + (x >> 3)] |= 0x80 >> (x & 7);
+  return out;
+}
 /* `copies` receipts, then the load tags. */
 async function printOrder(o, loads, copies) {
   let left = copies || 1; // receipts still to print
@@ -4051,26 +4065,27 @@ async function printOrder(o, loads, copies) {
   if (ethOn() || (PR.dev && await ensurePrinter())) {
     try {
       const te = new TextEncoder();
-      const w = S.settings.PaperMM === '80' ? 48 : 32;
+      const w = paperCols();
       const halves = (receiptText(o) + '\n').split('<<ST>>');
       const lab = statusLabel(o);
       const stLine = ' '.repeat(Math.max(0, Math.floor((Math.floor(w / 2) - lab.length) / 2))) + lab + '\n';
       const qd = te.encode(qrPayload(o.orderNo));
       const sz = S.settings.PaperMM === '80' ? 6 : 5, k = qd.length + 3;
-      const logo = await logoBytes();
+      const logo = await logoBytes(), qr = qrBytes(qrPayload(o.orderNo));
       const parts = [
-        [0x1B, 0x40],
+        prInit(),
         ...(logo ? [[0x1B, 0x61, 0x01], logo, [0x0A, 0x1B, 0x61, 0x00]] : []), // logo above the store name
         encBold(te, halves[0]),
-        [0x1D, 0x21, 0x11], te.encode(stLine), [0x1D, 0x21, 0x00],
-        te.encode((halves[1] || '').replace(/^\n/, '')),
-        [0x1B, 0x61, 0x01,
-         0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
+        [0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00],
+        encBold(te, (halves[1] || '').replace(/^\n/, '')),
+        [0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
+        ...(qr ? [qr] : [[0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, sz,
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30,
          0x1D, 0x28, 0x6B, k & 255, k >> 8, 0x31, 0x50, 0x30], qd,
-        [0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30,
-         0x0A, 0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
+        [0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]]),
+        [0x1B, 0x4A, 24], qd, // order number under the QR, as in the preview
+        [0x0A, 0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
       ];
       const join = () => { const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; }); return out; };
       const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
@@ -4079,7 +4094,7 @@ async function printOrder(o, loads, copies) {
       const asc = t => te.encode(String(t).replace(/[^\x20-\x7E\n]/g, '?'));
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
-        parts.push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n'),
+        parts.push([...prInit(), 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('LOAD ' + k + '/' + n + '\n'),
           [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDT(o.createdAt))));
         const its = tagItems(o, k, n);
