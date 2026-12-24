@@ -639,6 +639,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .b-Unpaid,.b-Void,.b-Expired{background:var(--bad-soft);color:var(--bad)}
 .b-Sup{background:var(--acc-soft);color:var(--acc)}
 .hst{display:flex;flex-wrap:wrap;gap:var(--s-1)}
+.pnm{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2)}
 .cx-h td:first-child{white-space:nowrap}
 .hst .badge{white-space:normal}
 @media (min-width:1200px){.hst{min-width:250px}.tbl .cx-h :is(th,td){padding-left:var(--s-3);padding-right:var(--s-3)}} /* both pills side by side, also when another row has a long name */
@@ -1040,7 +1041,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
     grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);
     gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);align-items:start;
   }
-  table.rc.cx-p td:nth-child(1){grid-column:1;grid-row:1;align-self:center;font-size:15px;line-height:1.25;color:var(--ink);min-width:0}
+  table.rc.cx-p td:nth-child(1){grid-column:1/-1;grid-row:1;padding-right:84px;align-self:center;font-size:15px;line-height:1.25;color:var(--ink);min-width:0}
   table.rc.cx-p td:nth-child(8){
     grid-column:2;grid-row:1;justify-self:end;align-self:center;
     display:flex;align-items:center;gap:var(--s-1);flex-wrap:nowrap;
@@ -3054,7 +3055,7 @@ function svcList() {
   return ['Paket', 'Non-Paket'].map(c => {
     const rows = list.filter(s => s.category === c);
     return rows.length ? `<div class="sec"><h2>${c}</h2><span>${rows.length} item</span></div>
-      <div class="card flush"><div class="tbl"><table class="cx-s"><thead><tr><th>Layanan</th><th class="num">Harga</th><th>Promo</th><th>Di POS</th><th></th></tr></thead><tbody>${rows.map(svcRow).join('')}</tbody></table></div></div>` : '';
+      <div class="card flush"><div class="tbl"><table class="cx-s"><thead><tr><th>Layanan</th><th class="num">Harga</th><th>Promo</th><th>POS</th><th></th></tr></thead><tbody>${rows.map(svcRow).join('')}</tbody></table></div></div>` : '';
   }).join('');
 }
 function vServices() {
@@ -3207,11 +3208,11 @@ function vPromos() {
   const rowOf = p => {
     const st = promoState(p);
     const mine = promoMine(p);
-    return `<tr${mine ? ` class="click" data-ed="${esc(p.id)}"` : ''}><td>${mine ? `<button class="pname" type="button">${esc(p.name)}</button>` : `<b>${esc(p.name)}</b>`}${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
+    return `<tr${mine ? ` class="click" data-ed="${esc(p.id)}"` : ''}><td><div class="pnm">${mine ? `<button class="pname" type="button">${esc(p.name)}</button>` : `<b>${esc(p.name)}</b>`}${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</div>${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
       <td class="small">${esc(whoTxt(p))}</td>
       <td>${p.minQty ? qtyId(p.minQty) : '–'}</td>
       <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}</td>
-      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Nonaktif'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label>${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</td>
+      <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Nonaktif'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label></td>
       <td class="num">${mine ? `<button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
   };
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
