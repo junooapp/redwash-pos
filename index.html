@@ -2344,7 +2344,7 @@ function openPaySheet(o) {
     };
     cpGo.addEventListener('click', applyCode);
     const cpScan = $('#pCouponScan', body);
-    if (cpScan) cpScan.addEventListener('click', () => scanForCode(c => {
+    if (cpScan) cpScan.addEventListener('click', () => scanOverlay(c => {
       if (!body.contains(cpIn)) return;
       cpIn.value = couponFromScan(c); applyCode();
     }));
@@ -3253,13 +3253,15 @@ async function collect(o, thenPickup, fromList) {
 }
 
 /* ======================= SCAN QR ======================= */
-/* Scan QR opens the scanner in a new window by default (the camera works there). If the browser blocks the
-   pop-up, the in-page scanner sheet opens instead. What a scan opens: showScanned. */
-let scanCtl = null, scanBusy = false, scanWin = null;
+/* The scanner always opens inside this page, never in a new window: when a window closes, the browser decides which
+   page shows next, and that is not always the POS. What a scan opens: showScanned. */
+let scanCtl = null, scanBusy = false;
+/* The phone's back button closes the scanner instead of leaving the POS. */
+function scanBack() { if (!(history.state && history.state.scan)) history.pushState({ scan: 1 }, ''); }
+window.addEventListener('popstate', () => { if ($('#skX')) $('#skX').click(); else if ($('#scManual')) closeSheet(); });
 function stopScan() { if (scanCtl) { try { scanCtl.stop(); } catch (e) {} scanCtl = null; } }
 
-/* Scanning engine. Self-contained on purpose: the same source also runs inside the pop-up scanner window.
-   Decoders, in order: the browser's BarcodeDetector (Chrome on Android), then jsQR, then ZXing (loaded on demand).
+/* Scanning engine. Decoders, in order: the browser's BarcodeDetector (Chrome on Android), then jsQR, then ZXing (loaded on demand).
    Note: no double slashes inside strings (Apps Script treats them as a comment start). */
 function scanEngine(video, say, found, camFail) {
   var JSQR = ['lib/jsQR.js'], ZXU = ['lib/zxing.min.js']; /* jsqr 1.4.0, @zxing/library 0.21.3 */
@@ -3384,13 +3386,12 @@ function openScanSheet() {
     <div class="scanbox"><video id="scVideo" playsinline muted></video><div class="scanframe"></div></div>
     <div class="nm"><input id="scManual" placeholder="No. order (dari QR)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn primary" id="scGo" type="button">Cari</button></div>
     <button class="btn block" id="scShot" type="button" style="margin:0 0 10px">Foto QR (kamera bawaan HP)</button>
-    <input id="scPhoto" type="file" accept="image/*" capture="environment" hidden>
-    <button class="btn block" id="scWin" type="button" style="margin:0 0 10px" hidden>Buka scanner di jendela baru</button>`, true);
+    <input id="scPhoto" type="file" accept="image/*" capture="environment" hidden>`, true);
+  scanBack();
   $('#scClose', body).onclick = closeSheet;
   const pick = $('#scPhoto', body);
   $('#scShot', body).onclick = () => pick.click();
   pick.onchange = () => { const f = pick.files && pick.files[0]; if (f) decodePhoto(f); pick.value = ''; };
-  $('#scWin', body).onclick = () => openScannerWindow();
   const input = $('#scManual', body);
   const manual = () => { const v = input.value.trim(); if (v) handleScan(v); };
   $('#scGo', body).onclick = manual;
@@ -3412,8 +3413,7 @@ function openScanSheet() {
         : name === 'Timeout' ? 'Kamera belum terbuka. Izinkan kamera bila diminta.'
         : name === 'Unsupported' ? 'Browser ini tidak mendukung kamera.'
         : 'Kamera gagal dibuka.';
-      msg(why + ' Coba "Buka scanner di jendela baru", "Foto QR", atau ketik no. order.', true);
-      const w = $('#scWin'); if (w) w.hidden = false;
+      msg(why + ' Coba "Foto QR", atau ketik no. order.', true);
     });
 }
 /* Fallback when live camera is blocked: decode a QR from a photo taken with the phone's own camera app. */
@@ -3481,81 +3481,17 @@ async function showScanned(o) {
   } catch (e) { fail(e); }
   focusScan();
 }
-async function handleScan(code, fromPopup) {
+async function handleScan(code) {
   if (scanBusy) return;
   code = orderFromCode(code);
   scanBusy = true; stopScan();
   let o;
   try { o = await rpc('getOrder', code); }
-  catch (e) { fail(e); if (!fromPopup && (!e || e.message !== 'AUTH')) openScanSheet(); return; }
+  catch (e) { fail(e); if (!e || e.message !== 'AUTH') openScanSheet(); return; }
   finally { scanBusy = false; }
   showScanned(o);
 }
 
-/* ---------- Scanner in its own top-level window ----------
-   Apps Script runs the page in a sandboxed iframe where the camera can be blocked. A window opened with window.open
-   is a normal page, so the camera can work there. The result comes back with postMessage. */
-function scannerPageHtml(ttl, ph) {
-  // Note: no double slashes inside these strings (Apps Script treats them as a comment start).
-  const CSS = 'html,body{margin:0;height:100%;background:#000;color:#fff;font:16px -apple-system,Arial,sans-serif}' +
-    'body{display:flex;flex-direction:column}' +
-    '.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}' +
-    '.top b{font-size:18px}.top button{background:#333;color:#fff;border:0;border-radius:20px;padding:8px 16px;font:inherit}' +
-    '#m{padding:0 16px 10px;color:#bbb;font-size:14px;min-height:36px}' +
-    '.cam{position:relative;flex:1;min-height:0;background:#111}' +
-    '.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
-    '.frame{position:absolute;left:15%;right:15%;top:50%;aspect-ratio:1/1;transform:translateY(-50%);border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}' +
-    '.man{display:flex;gap:8px;padding:12px 16px 18px}' +
-    '.man input{flex:1;min-width:0;border:0;border-radius:12px;padding:13px 14px;font:inherit;background:#222;color:#fff}' +
-    '.man button{border:0;border-radius:12px;padding:0 20px;font:inherit;font-weight:600;background:#0a84ff;color:#fff}';
-  const JS = [
-    'var v=document.getElementById("v"),m=document.getElementById("m"),o=document.getElementById("o"),done=false,ctl=null;',
-    'var scanEngine = ' + scanEngine.toString() + ';',
-    'function say(t,bad){m.textContent=t;m.style.color=bad?"#ff6b6b":"#bbb";}',
-    'function stop(){if(ctl){try{ctl.stop();}catch(e){}ctl=null;}}',
-    'function send(c){c=String(c||"").trim();if(!c||done)return;done=true;stop();try{window.opener.postMessage({type:"laundry-scan",code:c},"*");}catch(e){}setTimeout(function(){window.close();},150);}',
-    'document.getElementById("go").onclick=function(){send(o.value);};',
-    'o.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();send(o.value);}};',
-    'document.getElementById("x").onclick=function(){stop();window.close();};',
-    'window.addEventListener("pagehide",stop);',
-    'ctl=scanEngine(v,say,function(code){o.value=code;say("Terbaca: "+code+" - mencari...");setTimeout(function(){send(code);},400);},',
-    '  function(n){say("Kamera gagal ["+n+"]. Izinkan kamera di browser, atau ketik no. order di bawah.",true);});'
-  ].join('\n');
-  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scan QR</title>' +
-    '<style>' + CSS + '</style></head><body>' +
-    '<div class="top"><b>' + esc(ttl || 'Scan QR struk') + '</b><button id="x" type="button">Tutup</button></div>' +
-    '<div id="m">Membuka kamera...</div>' +
-    '<div class="cam"><video id="v" playsinline muted></video><div class="frame"></div></div>' +
-    '<div class="man"><input id="o" placeholder="' + esc(ph || 'No. order (dari QR)') + '" autocomplete="off" autocapitalize="off"><button id="go" type="button">Cari</button></div>' +
-    '<scr' + 'ipt>' + JS + '</scr' + 'ipt></body></html>';
-}
-/* Must run directly from a tap, otherwise the browser blocks the window.
-   withFallback: when the window cannot open, open the in-page scanner sheet instead. */
-function openScannerWindow(withFallback) {
-  if (scanWin && !scanWin.closed) { try { scanWin.focus(); return; } catch (e) {} }
-  let w = null;
-  try { w = window.open('', '_blank'); } catch (e) { w = null; }
-  if (!w) {
-    if (withFallback) { toast('Pop-up diblokir. Memakai scanner di halaman ini.', true); return openScanSheet(); }
-    toast('Pop-up diblokir. Izinkan pop-up untuk halaman ini, atau pakai Foto QR.', true); return;
-  }
-  try { w.document.open(); w.document.write(scannerPageHtml()); w.document.close(); scanWin = w; stopScan(); }
-  catch (e) {
-    try { w.close(); } catch (x) {} scanWin = null;
-    if (withFallback) return openScanSheet();
-    toast('Scanner jendela baru gagal dibuka', true);
-  }
-}
-window.addEventListener('message', e => {
-  const d = e.data;
-  if (!d || d.type !== 'laundry-scan' || !scanWin || e.source !== scanWin) return; // only our own scanner window
-  const code = String(d.code || '').trim().slice(0, 200);
-  if (!code) return;
-  try { window.focus(); } catch (x) {}
-  if (scanCb) { const f = scanCb; scanCb = null; f(code); } else handleScan(code, true);
-});
-let scanCb = null;
 /* QR text -> coupon code. A link with ?code=... also works. */
 function couponFromScan(t) {
   t = String(t || '').trim();
@@ -3563,18 +3499,7 @@ function couponFromScan(t) {
   if (m) { try { t = decodeURIComponent(m[1]); } catch (e) { t = m[1]; } }
   return t.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
 }
-/* Scan a QR for the coupon box. A pop-up window comes first, so the payment dialog stays open. If pop-ups are blocked, a small camera box opens on top. */
-function scanForCode(cb) {
-  scanCb = cb;
-  if (scanWin && !scanWin.closed) { try { scanWin.close(); } catch (e) {} scanWin = null; }
-  let w = null;
-  try { w = window.open('', '_blank'); } catch (e) { w = null; }
-  if (w) {
-    try { w.document.open(); w.document.write(scannerPageHtml('Scan QR kupon', 'Kode kupon')); w.document.close(); scanWin = w; stopScan(); return; }
-    catch (e) { try { w.close(); } catch (x) {} scanWin = null; }
-  }
-  scanCb = null; scanOverlay(cb);
-}
+/* Scan a QR for the coupon box: a small camera box on top, so the payment dialog stays open. */
 function scanOverlay(cb) {
   const old = $('#pickOv'); if (old) old.remove();
   const ov = document.createElement('div'); ov.id = 'pickOv';
@@ -3582,7 +3507,7 @@ function scanOverlay(cb) {
     '<div class="small muted" id="skMsg">Membuka kamera...</div>' +
     '<div class="scanbox"><video id="skVideo" playsinline muted></video><div class="scanframe"></div></div>' +
     '<div class="nm"><input id="skIn" placeholder="Kode kupon" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn primary" id="skGo" type="button">Pakai</button></div></div>';
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); scanBack();
   const msg = (t, bad) => { const m = $('#skMsg', ov); if (m) { m.textContent = t; m.style.color = bad ? 'var(--bad)' : ''; } };
   let ctl = null;
   const close = () => { if (ctl) { try { ctl.stop(); } catch (e) {} ctl = null; } ov.remove(); };
@@ -3594,8 +3519,7 @@ function scanOverlay(cb) {
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   ctl = scanEngine($('#skVideo', ov), msg, give, name => msg('Kamera gagal (' + name + '). Ketik kode kupon di bawah.', true));
 }
-function openScan() { scanCb = null; openScannerWindow(true); } // default: new window; falls back to the sheet
-$('#btnScan').addEventListener('click', openScan);
+$('#btnScan').addEventListener('click', openScanSheet);
 
 /* ---------- hardware scanner (USB / Bluetooth keyboard-style) ----------
    The field on the Pesanan tab keeps focus. The scanner types the code and presses Enter; showScanned does the rest.
