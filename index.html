@@ -3855,18 +3855,18 @@ const lateTxt = l => 'Kas ' + fmtD(l.date) + (l.auto ? ' ditutup otomatis dan be
 async function lateAsk(c) {
   if (!c || !c.late || lateAsked === c.date || !$('#lock').hidden || !$('#overlay').hidden || $('#cfOv') || S.cart.length) return; // never in the middle of a sale
   lateAsked = c.date;
-  if (await askConfirm('Hitung kas dulu', lateTxt(c.late) + ' Hitung uang cash di laci sekarang.', 'Hitung kas', false, 'Nanti')) lateSheet(c);
+  if (await askConfirm('Hitung kas dulu', lateTxt(c.late) + ' Isi uang cash dari hari itu saja.', 'Hitung kas', false, 'Nanti')) lateSheet(c);
 }
 function lateCard(c) {
   $('#clLate').innerHTML = c.late ? `<div class="cl-diff bad"><span>${esc(lateTxt(c.late))}</span><button class="btn" type="button" id="clLateGo" data-ic="calc">Hitung kas</button></div>` : '';
   if (c.late) $('#clLateGo').onclick = () => lateSheet(c);
 }
 function lateSheet(c) {
-  const l = c.late, exp = l.expected + c.cash;
+  const l = c.late, exp = l.expected;
   const b = openSheet(`<h3>Hitung kas ${esc(fmtD(l.date))}</h3>
-    <div class="small muted" style="margin-bottom:10px">Hitung semua uang cash di laci sekarang.${c.cash ? ' Cash hari ini ' + money(c.cash) + ' dikurangi otomatis.' : ''}</div>
-    <div class="kv"><span>Seharusnya di laci sekarang</span><span>${money(exp)}</span></div>
-    <input id="ltCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Uang di laci" aria-label="Uang cash di laci sekarang">
+    <div class="small muted" style="margin-bottom:10px">Isi uang cash dari hari itu saja, termasuk kas awal. Cash hari ini tidak ikut dihitung.</div>
+    <div class="kv"><span>Seharusnya di laci hari itu</span><span>${money(exp)}</span></div>
+    <input id="ltCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Uang cash hari itu" aria-label="Uang cash dari hari itu">
     <div class="cl-diff" id="ltBox"><span>Selisih</span><b id="ltDiff">\u2013</b></div>
     <input id="ltNote" class="cl-note" type="text" maxlength="300" placeholder="Catatan (opsional)" aria-label="Catatan">
     <div class="btnrow"><button class="btn" id="ltNo" data-ic="close" type="button">Batal</button><button class="btn primary" id="ltOk" data-ic="save" type="button">Simpan</button></div>`, true);
@@ -3882,7 +3882,7 @@ function lateSheet(c) {
     if (inp.value === '') return fieldErr(inp, 'Isi jumlah kas yang dihitung');
     morph(go);
     try {
-      await rpc('saveClosing', { date: l.date, late: true, counted: curVal(inp.value), notes: $('#ltNote', b).value.trim(), cashier: S.staff });
+      await rpc('saveClosing', { date: l.date, late: 'day', counted: curVal(inp.value), notes: $('#ltNote', b).value.trim(), cashier: S.staff });
       if (await morphOk(go, 'Tersimpan')) closeSheet();
       toast('Kas ' + fmtD(l.date) + ' tersimpan');
       if (document.body.dataset.tab === 'close') loadClosing(); else refreshShift(true);

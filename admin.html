@@ -3690,12 +3690,12 @@ function closeDayForm(d, t) {
   const m = openModal(`<div class="mhd"><h3>${t.kind === 'auto' ? 'Hitung kas' : 'Tutup kasir'} ${esc(fmtD(d.date))}</h3><button class="xbtn" id="tcX" type="button" aria-label="Tutup">&times;</button></div>
     ${multiOl() ? `<div class="muted small" style="margin-bottom:12px">Outlet ${esc(olName(t.outlet))}</div>` : ''}
     ${d.today ? '<div class="muted small" style="margin-bottom:12px">Kasir masih buka. Setelah ditutup, kasir perlu persetujuan untuk membukanya lagi.</div>' : ''}
-    ${d.late ? '<div class="muted small" style="margin-bottom:12px">Hitung semua uang cash di laci sekarang. Cash hari ini dikurangi otomatis.</div>' : ''}
-    ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${d.extra ? kv('Cash hari ini', money(d.extra)) : ''}${kv(d.today || d.late ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
+    ${d.last ? '<div class="muted small" style="margin-bottom:12px">Isi uang cash dari hari itu saja, termasuk kas awal. Cash hari ini tidak ikut dihitung.</div>' : ''}
+    ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${kv(d.today ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
     <label class="field"><span>Kas dihitung</span><input id="tcN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0"></label>
     ${kv('Selisih', '<span id="tcD">-</span>')}
     <label class="field"><span>Catatan (opsional)</span><input id="tcNote" maxlength="300" autocomplete="off"></label>
-    <div class="acts"><button class="btn" id="tcNo" type="button">Batal</button>${d.today || d.late ? '' : '<button class="btn" id="tcBlind" type="button">Tutup tanpa hitung</button>'}<button class="btn primary" id="tcOk" type="button">Simpan</button></div>`);
+    <div class="acts"><button class="btn" id="tcNo" type="button">Batal</button>${d.today || d.last ? '' : '<button class="btn" id="tcBlind" type="button">Tutup tanpa hitung</button>'}<button class="btn primary" id="tcOk" type="button">Simpan</button></div>`);
   const inp = $('#tcN', m), val = () => inp.value.replace(/\D/g, '');
   inp.oninput = () => {
     const v = val(), x = Number(v) - d.expected, o = $('#tcD', m);
