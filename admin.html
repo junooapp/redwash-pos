@@ -182,7 +182,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .sbt{min-width:0}
 .sbt b{display:block;font:800 14.5px/1.2 var(--font-display);letter-spacing:-0.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbt small{display:block;color:var(--muted);font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sbscroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--s-3) var(--s-2) var(--s-3);scrollbar-width:thin}
+.sbscroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:var(--s-3) var(--s-2) var(--s-3);scrollbar-width:thin}
 #nav .sb-top{margin-bottom:var(--s-2)}
 .sb-div{display:none}
 .sgrp{margin-bottom:var(--s-1)}
@@ -561,6 +561,7 @@ input[type=color]{-webkit-appearance:auto;appearance:auto;height:40px;padding:va
 .cl-sub[hidden]{display:none}
 .cl-sub>td{background:var(--fill)}
 .cl-more{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s-3)}
+.cl-ed{margin-top:var(--s-3)}.cl-card.click{cursor:pointer}
 .cl-more small{display:block;color:var(--muted);font-size:12px}.cl-more+.small{margin-top:var(--s-3)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cl-mob{display:none}
@@ -898,6 +899,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   body.sb-open #nav{transform:none;border-right-color:var(--line-strong)}
   #scrim{display:block;position:fixed;inset:0;z-index:35;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--dur-short) var(--ease)}
   body.sb-open #scrim{opacity:1;pointer-events:auto}
+  html:has(body.sb-open),body.sb-open{overflow:hidden} /* a drag on the open menu never moves the page behind it */
   #nav #sbToggle{display:none}
   #top .crumb{display:none}
   .kbtn{min-width:0;width:36px;padding:0;justify-content:center}.kbtn span,.kbtn kbd{display:none}
@@ -2197,7 +2199,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   }
   if (v === 'reports') { v = 'overview'; A.goRep = true; } // Laporan merged into Ringkasan
   A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
-  $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
+  $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && !quiet && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, ops: vOps, services: vServicesLoad, promos: vPromosLoad, tx: vTx, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
   if (SUBSET[v]) SUB_OPEN.add(v);
@@ -3716,11 +3718,42 @@ function closeDayForm(d, t) {
   if ($('#tcBlind', m)) $('#tcBlind', m).onclick = send(true);
   setTimeout(() => inp.focus(), 50);
 }
+/* An admin corrects a closed day. The cash sales stay; what should be in the drawer follows Kas awal. */
+function editCloseForm(c) {
+  const auto = c.closedBy === 'Otomatis', cash = c.expected - c.opening;
+  const kv = (a, b) => `<div class="kv" style="margin-bottom:6px"><span>${a}</span><b>${b}</b></div>`;
+  const m = openModal(`<div class="mhd"><h3>Ubah tutup kasir ${esc(fmtD(c.date))}</h3><button class="xbtn" id="ceX" type="button" aria-label="Tutup">&times;</button></div>
+    <div class="muted small" style="margin-bottom:12px">${multiOl() ? 'Outlet ' + esc(olName(c.outlet)) + '. ' : ''}${auto ? 'Kas hari itu belum pernah dihitung.' : 'Ditutup oleh ' + esc(c.closedBy) + '.'} Perubahan tercatat di Log aktivitas.</div>
+    <label class="field"><span>Kas awal</span><input id="ceO" type="text" inputmode="numeric" autocomplete="off" value="${esc(money(c.opening))}"></label>
+    ${kv('Cash hari itu', money(cash))}${kv('Seharusnya di laci hari itu', '<span id="ceE"></span>')}
+    <label class="field"><span>Kas dihitung</span><input id="ceN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0" value="${auto ? '' : esc(money(c.counted))}"></label>
+    ${kv('Selisih', '<span id="ceD"></span>')}
+    <label class="field"><span>Catatan (opsional)</span><input id="ceNote" maxlength="300" autocomplete="off" value="${auto ? '' : esc(c.notes || '')}"></label>
+    <div class="acts"><button class="btn" id="ceNo" type="button">Batal</button><button class="btn primary" id="ceOk" type="button">Simpan</button></div>`);
+  const O = $('#ceO', m), N = $('#ceN', m), val = i => i.value.replace(/\D/g, '');
+  const calc = () => {
+    const exp = Number(val(O)) + cash, x = Number(val(N)) - exp, d = $('#ceD', m), no = val(O) === '' || val(N) === '';
+    $('#ceE', m).textContent = money(exp);
+    d.textContent = no ? '-' : x === 0 ? 'Cocok' : money(Math.abs(x)) + (x < 0 ? ' kurang' : ' lebih');
+    d.className = no ? '' : x === 0 ? 'pos' : 'neg';
+  };
+  [O, N].forEach(i => { i.oninput = () => { const v = val(i); i.value = v === '' ? '' : money(Number(v)); calc(); }; });
+  calc();
+  $('#ceX', m).onclick = $('#ceNo', m).onclick = closeModal;
+  $('#ceOk', m).onclick = async () => {
+    const miss = [O, N].find(i => val(i) === ''); if (miss) { miss.focus(); return toast(miss === O ? 'Isi kas awal' : 'Isi kas yang dihitung', true); }
+    const bs = $$('.acts .btn', m); bs.forEach(b => { b.disabled = true; });
+    try {
+      await rpc('editClosing', { date: c.date, outlet: c.outlet, opening: Number(val(O)), counted: Number(val(N)), notes: $('#ceNote', m).value.trim() });
+      closeModal(); toast('Tutup kasir ' + fmtD(c.date) + ' diubah'); if (A.tab === 'closings') vClosings();
+    } catch (err) { fail(err); bs.forEach(b => { b.disabled = false; }); }
+  };
+}
 async function vClosings() {
   $('#view').innerHTML = head('Tutup kasir', 'Rekap kas akhir hari: seharusnya vs dihitung, dan selisihnya.') + '<div class="card flush" id="clCard">' + SK.rows(8) + '</div>';
   try {
     const { rows, open, counted, todo } = await rpc('closings', true); if (A.tab !== 'closings') return;
-    const mayClose = A.role !== 'supervisor';
+    const mayClose = A.role !== 'supervisor', mayEdit = A.role === 'admin';
     if (mayClose && todo && todo.length) paintToClose(todo, counted);
     const warn = mayClose ? '' : closeWarn(open, counted, rows[0], true);
     if (warn) $('#clCard').insertAdjacentHTML('beforebegin', '<div class="alrt" style="margin-bottom:12px"><span>' + warn + '</span></div>');
@@ -3740,7 +3773,7 @@ async function vClosings() {
       ${rows.map((c, i) => `<tr class="click" data-cl="${i}"><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num"><b>${money(c.received)}</b></td><td class="num">${money(c.expected)}</td><td class="num">${c.closedBy === 'Otomatis' ? '-' : money(c.counted)}</td>
         <td class="num">${diffBadge(c)}${lim > 0 && Math.abs(c.difference) > lim ? ' <span class="badge b-Void">Peringatan</span>' : ''}</td><td>${esc(c.closedBy)}${c.notes ? `<div class="muted small cl-nt">${esc(c.notes)}</div>` : ''}${c.late ? `<div class="small neg">${lateTxt(c)}</div>` : ''}</td>
         <td class="num"><button type="button" class="cl-x" aria-expanded="false" aria-label="Rincian ${esc(fmtD(c.date))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></td></tr>
-      <tr class="sub cl-sub" hidden><td colspan="8"><div class="cl-more">${kv('Kas awal', money(c.opening))}${kv('Cash pesanan', money(c.cash - c.topCash))}${kv('QRIS pesanan', money(c.qris - c.topQris))}${kv('Transfer &amp; lainnya', money(c.transfer - (c.topup - c.topCash - c.topQris)))}${kv('Saldo Deposit', money(c.saldo))}${kv('Top-up saldo', money(c.topup))}</div>${c.notes ? `<div class="small">Catatan: ${esc(c.notes)}</div>` : ''}</td></tr>`).join('')}
+      <tr class="sub cl-sub" hidden><td colspan="8"><div class="cl-more">${kv('Kas awal', money(c.opening))}${kv('Cash pesanan', money(c.cash - c.topCash))}${kv('QRIS pesanan', money(c.qris - c.topQris))}${kv('Transfer &amp; lainnya', money(c.transfer - (c.topup - c.topCash - c.topQris)))}${kv('Saldo Deposit', money(c.saldo))}${kv('Top-up saldo', money(c.topup))}</div>${c.notes ? `<div class="small">Catatan: ${esc(c.notes)}</div>` : ''}${mayEdit ? `<button class="btn sm cl-ed" type="button" data-ce="${i}">Ubah</button>` : ''}</td></tr>`).join('')}
     </tbody></table></div></div>`;
     const pages = Math.max(1, Math.ceil(rows.length / PG));
     A.clPage = Math.min(A.clPage || 0, pages - 1);
@@ -3749,9 +3782,9 @@ async function vClosings() {
       const cards = slice.map(c => {
         const cashOrd = c.cash - c.topCash, qrisOrd = c.qris - c.topQris, trfOrd = c.transfer - (c.topup - c.topCash - c.topQris);
         const over = lim > 0 && Math.abs(c.difference) > lim;
-        return `<div class="cl-card">
+        return `<div class="cl-card${mayEdit ? ' click' : ''}" data-ce="${rows.indexOf(c)}">
           <div class="cl-hd">
-            <div><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}<small>${c.orders} pesanan${c.closedBy ? ' · oleh ' + esc(c.closedBy) : ''}</small></div>
+            <div>${mayEdit ? `<button class="pname" type="button"><b>${esc(fmtD(c.date))}</b></button>` : `<b>${esc(fmtD(c.date))}</b>`}${olTag(c.outlet)}<small>${c.orders} pesanan${c.closedBy ? ' · oleh ' + esc(c.closedBy) : ''}</small></div>
             <div class="cl-st">${diffBadge(c)}${over ? '<span class="badge b-Void">Peringatan</span>' : ''}</div>
           </div>
           <div class="cl-hero">
@@ -3780,6 +3813,7 @@ async function vClosings() {
     };
     $('#clCard').innerHTML = deskTable + '<div class="cl-mob" id="clMobHost"></div>' +
       '<div class="muted small cl-note-bar">Total diterima termasuk top-up, tanpa pembayaran Saldo Deposit. Klik satu hari untuk rincian per metode. Seharusnya = kas awal + cash + top-up cash.</div>';
+    if (mayEdit) $('#clCard').onclick = e => { const x = e.target.closest('[data-ce]'); if (x) editCloseForm(rows[x.dataset.ce]); };
     $('.cl-desk').onclick = e => {
       const tr = e.target.closest('tr[data-cl]'); if (!tr) return;
       const s = tr.nextElementSibling; s.hidden = !s.hidden; $('.cl-x', tr).setAttribute('aria-expanded', !s.hidden);
