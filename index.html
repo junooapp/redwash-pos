@@ -414,7 +414,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .grid .svc{container-type:inline-size;min-height:0;gap:2px;background:var(--svc-bg);border:0;border-radius:22px;padding:11px 12px 41px;box-shadow:0 1px 2px rgb(60 20 30/.06),0 6px 16px -8px rgb(60 20 30/.16)}
 .grid .svc.add{background:none;border:1px solid var(--line-strong);box-shadow:none;padding:10px 11px 11px}
 .grid .svc.in{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)} /* a shadow, not a border: it takes no room */
-.grid .svc b{display:block;max-width:100%;min-height:0;margin:0;padding:0;overflow-wrap:normal;font-size:clamp(16px,18cqi,20px);line-height:1.2}
+.grid .svc b{transition:none;display:block;max-width:100%;min-height:0;margin:0;padding:0;overflow-wrap:normal;font-size:clamp(16px,18cqi,20px);line-height:1.2}
 .grid .svc>:not(b){flex:none}
 .svc.in :is(.pr,small,.for){color:var(--acc)}
 .svc .pr{margin:0}
@@ -1411,7 +1411,7 @@ function rpcCore(quiet, method, args) {
     const ok = r => {
       if (done) return; done = true; clearTimeout(tm);
       busy(-1); netBad(false);
-      if (r && r.ok) return res(r.data);
+      if (r && r.ok) { if (r.reopened) closeAgain(r.reopened); return res(r.data); }
       if (!r) return rej(new Error('Respons server kosong. Coba lagi.'));
       const m = (r && r.error) || 'Kesalahan tidak diketahui';
       if (m === 'AUTH') needPin();
@@ -2686,7 +2686,7 @@ const payMark = o => { const v = o.status === 'Void', due = v || o.balance > 0; 
 /* Our own confirm dialog (replaces the browser confirm). Returns a promise: true = OK, false = cancel. */
 /** noLabel: a second answer (false); closing the dialog is then no answer (null).
     tiles: { head: html in place of title and text, no: icon, ok: icon, cls: class of the OK button } draws square buttons. */
-const CF_IC = { Keluar: 'out', Hapus: 'trash', 'Ya, terima': 'pay', 'Batalkan top-up': 'ban', 'Hitung kas': 'calc', Nanti: 'later' };
+const CF_IC = { Keluar: 'out', Hapus: 'trash', 'Ya, terima': 'pay', 'Batalkan top-up': 'ban', 'Hitung kas': 'calc', 'Tutup kasir': 'lock', Nanti: 'later' };
 function askConfirm(title, text, okLabel, danger, noLabel, tiles) {
   const none = noLabel ? null : false;
   return new Promise(res => {
@@ -3856,6 +3856,23 @@ async function lateAsk(c) {
   if (!c || !c.late || lateAsked === c.date || !$('#lock').hidden || !$('#overlay').hidden || $('#cfOv') || S.cart.length) return; // never in the middle of a sale
   lateAsked = c.date;
   if (await askConfirm('Hitung kas dulu', lateTxt(c.late) + ' Isi uang cash dari hari itu saja.', 'Hitung kas', false, 'Nanti')) lateSheet(c);
+}
+/* Money came in or went out after Tutup kasir, so the server opened that day again: ask to count and close it again, once the receipt is away and no sale is going on. */
+let againDay = '';
+function closeAgain(day) {
+  if (day !== ymd(new Date())) { lateAsked = ''; refreshShift(true); return; } // yesterday: the question of lateAsk
+  const first = !againDay; againDay = day;
+  if (first) setTimeout(askAgain, 700);
+}
+async function askAgain() {
+  if (againDay !== ymd(new Date())) { againDay = ''; return; }
+  if (!$('#lock').hidden || !$('#overlay').hidden || $('#cfOv') || S.cart.length) return setTimeout(askAgain, 700);
+  let c; try { c = await rpcQ('getClosing', againDay); } catch (e) { return setTimeout(askAgain, 5000); }
+  if (!$('#overlay').hidden || $('#cfOv') || S.cart.length) return setTimeout(askAgain, 700);
+  againDay = ''; shiftLabels(c);
+  if (!c.started) return; // closed on another phone meanwhile
+  if (document.body.dataset.tab === 'close') { S.cl = c; renderClosing(); }
+  if (await askConfirm('Tutup kasir lagi', 'Ada uang masuk atau keluar setelah kasir ditutup, jadi kasir dibuka lagi. Hitung uang di laci, lalu tutup kasir lagi.', 'Tutup kasir', false, 'Nanti')) { $('#clDate').value = c.date; showTab('close'); }
 }
 function lateCard(c) {
   $('#clLate').innerHTML = c.late ? `<div class="cl-diff bad"><span>${esc(lateTxt(c.late))}</span><button class="btn" type="button" id="clLateGo" data-ic="calc">Hitung kas</button></div>` : '';
