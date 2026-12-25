@@ -1586,8 +1586,6 @@ body.ops-on #view{max-width:none;padding:0}
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
 #view.pg>*{animation:rise .32s var(--ease) backwards} /* opening a page: blocks settle up in turn */
 #view.pg>*:nth-child(2){animation-delay:40ms}#view.pg>*:nth-child(3){animation-delay:80ms}#view.pg>*:nth-child(4){animation-delay:120ms}#view.pg>*:nth-child(n+5){animation-delay:160ms}
-#ovBody>.kpis>*{animation:rise .36s var(--ease) backwards} /* Ringkasan cards arrive one after another */
-#ovBody>.kpis>*:nth-child(2){animation-delay:45ms}#ovBody>.kpis>*:nth-child(3){animation-delay:90ms}#ovBody>.kpis>*:nth-child(4){animation-delay:135ms}#ovBody>.kpis>*:nth-child(n+5){animation-delay:180ms}
 .kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
 #nav button[data-v]:active{transform:scale(.98)}
 /* Choices and switches: the colour fades over, both ways */
@@ -1605,6 +1603,7 @@ body.ops-on #view{max-width:none;padding:0}
 :is(.acc-body,.sbsub)[hidden]{height:0;min-height:0;opacity:0;margin-block:0;overflow:clip}
 details::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-short) var(--ease),opacity var(--dur-short) var(--ease),content-visibility var(--dur-short) allow-discrete}
 details[open]::details-content{height:auto;opacity:1}
+@media (prefers-reduced-motion:no-preference){html,.sbscroll,.modal,.pklist,#pal ul{scroll-behavior:smooth}} /* jumps glide; opening a page starts at the top at once */
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 /* Skeleton loading. The shimmer stops with reduced motion (global rule), leaving still grey bars. */
 .sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
@@ -1939,20 +1938,34 @@ function leave(el, over) {
     const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
-    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTop = y; });
+    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
     const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
     if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
-const grow = el => { if (!still()) el.animate({ height: ['0px', el.offsetHeight + 'px'], opacity: [0, 1], overflow: ['clip', 'clip'] }, MV); };
-/* A tab, a period or a page number was tapped: what comes in its place fades in. A redraw that nobody asked for stays still. */
-{ let till = 0; const vw = $('#view'), PICK = '.seg,.tgl,.pager';
-  vw.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.closest(PICK) && !b.matches('.rdd')) till = performance.now() + 4000; }, true);
+/* One after another, 30 ms apart: the first 14 on the screen, the rest together with the last one. Taps work at once. */
+const ITEMS = 'tbody>tr,.kpis>:not(.sk-kpi),.set-grid>.card,.cl-mob>.cl-card,.need-l>*,.ol-s>*';
+function stagger(l) {
+  if (still()) return false;
+  l = l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
+  l.forEach((e, i) => e.animate({ opacity: [0, 1], transform: ['translateY(8px)', 'none'] }, { ...MV, duration: 320, delay: Math.min(i, 13) * 30, fill: 'backwards' }));
+  return l.length > 0;
+}
+const grow = el => { if (!still()) { el.animate({ height: ['0px', el.offsetHeight + 'px'], opacity: [0, 1], overflow: ['clip', 'clip'] }, MV); const l = $$(ITEMS, el); stagger(l.length ? l : [...el.children]); } };
+/* A page was opened, or a tab, a period or a page number was tapped: rows and cards come in one after another, anything else fades in.
+   Each place does so once (done): a second drawing with fresh data, or a redraw that nobody asked for, stays still. */
+let arm;
+{ let till = 0, done = []; const vw = $('#view'), PICK = '.seg,.tgl,.pager';
+  arm = quiet => { till = quiet ? 0 : performance.now() + 4000; done = []; };
+  vw.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !b.closest(PICK) || b.matches('.rdd')) return; arm();
+    const c = b.closest('.pager.pg,#setTabs'); if (c) requestAnimationFrame(() => stagger($$(ITEMS, c.id ? vw : c.parentNode))); }, true); // these two only show and hide what is there
   new MutationObserver(ms => {
-    if (performance.now() > till || vw.classList.contains('pg') || still()) return;
+    if (performance.now() > till || still()) return;
     const t = [...new Set(ms.filter(m => m.target.isConnected && !m.target.closest(PICK + ',[class*="tip"]') && [...m.addedNodes].some(n => n.nodeType === 1)).map(m => m.target))];
-    t.filter(x => !t.some(y => y !== x && y.contains(x))).forEach(x => (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => fadeIn(c, .2)));
+    t.filter(x => !t.some(y => y !== x && y.contains(x)) && !done.some(d => x.contains(d))).forEach(x => {
+      const l = $$(ITEMS, x); if (l.length) { done.push(x); stagger(l); return; }
+      if (!vw.classList.contains('pg')) (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => fadeIn(c, .2)); });
   }).observe(vw, { childList: true, subtree: true }); }
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 function busy(d) { A.busy += d; $('#busy').classList.toggle('on', A.busy > 0); }
@@ -2063,7 +2076,7 @@ function rpcRaw(method) {
 }
 
 /* ---------- modal ---------- */
-function openModal(html) { mdTyped = false; leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; return $('#modal'); }
+function openModal(html) { mdTyped = false; leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; stagger([...$('#modal').children]); return $('#modal'); }
 function closeModal() { mdTyped = false; leave($('#overlay')); $('#overlay').hidden = true; void $('#overlay').offsetWidth; $('#modal').innerHTML = ''; }
 /* Typed text is never dropped without asking: an open form, or Pengaturan that is not saved yet. */
 let mdTyped = false, SET = null; // SET: the open Pengaturan page, { el, dirty() }
@@ -2189,7 +2202,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   $('#view').onclick = null; $('#view').onchange = null;
   if (SUBSET[v]) SUB_OPEN.add(v);
   document.body.classList.toggle('ops-on', v === 'ops');
-  if (!quiet) window.scrollTo(0, 0); fn(); syncSub(); if (quiet) return; checkAlerts();
+  if (!quiet) window.scrollTo({ top: 0, behavior: 'instant' }); arm(quiet); fn(); syncSub(); if (quiet) return; checkAlerts();
   { const vw = $('#view'); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
 }
 /* Money figures count up from zero when they first appear (skipped with reduced motion; stops if the figure is redrawn). */
@@ -5773,7 +5786,9 @@ h1,h2,h3,h4,p{margin:0}
 
 main{padding:12px calc(12px + var(--sr)) 24px calc(12px + var(--sl));max-width:1180px;margin:0 auto}
 .page{display:none}
-.page.on{display:block;animation:pgIn .28s var(--ease) backwards}
+.page.on{display:block}
+.page.on :is(.datacol,.rp-wrap)>*{animation:pgIn .32s var(--ease) backwards}
+.page.on :is(.datacol,.rp-wrap)>:nth-child(2){animation-delay:50ms}.page.on :is(.datacol,.rp-wrap)>:nth-child(3){animation-delay:100ms}.page.on :is(.datacol,.rp-wrap)>:nth-child(n+4){animation-delay:150ms}
 @keyframes pgIn{from{opacity:0;transform:translateY(4px)}}
 
 /* ---------- floating bottom dock + Google Sites safe FAB ---------- */
@@ -6360,7 +6375,7 @@ html.kb body{padding-bottom:16px}
   .colw{bottom:calc(68px + var(--sb))}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
 <!--body-->

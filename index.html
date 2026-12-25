@@ -155,6 +155,7 @@
 
 /* Base & Reset */
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:no-preference){html,#sheet,.pklist,.scroll{scroll-behavior:smooth}} /* jumps glide; 'instant' in the script where the place must be right at once */
 html{margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none;overflow-x:clip;caret-color:var(--acc);scrollbar-color:var(--line-strong) transparent}
 body{
   margin:0;font-family:var(--font-sans);font-size:14.5px;line-height:1.45;font-weight:var(--fw-body);
@@ -1030,7 +1031,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent}
 .btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
 /* Save buttons that wait for the server (morph): a circle with a turning ring, then full size again in green with what was done, or burgundy with Gagal. */
-.btn.mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
+:is(.btn,.adv).mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
 .btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
 .btn.primary.mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
 .btn.primary.mo.go[disabled]{--s:cubic-bezier(.3,.2,.2,1);clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s var(--s),color .24s var(--s)} /* --s: moves at once; with --e the words were gone before the button shrank */
@@ -1043,6 +1044,18 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .mo:is(.ok,.bad) .say{opacity:1;transition:opacity .26s .16s var(--e)}
 .say svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .say span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* "Ambil" is green already: green ring, "Diambil" on the same green. Square tiles shrink to a 56 px circle. "Bayar & Ambil" shows only the ring: green comes after the payment. */
+.mo::after{animation:none!important;opacity:0}
+.btn.take.mo[disabled],.order .adv.take.mo{opacity:1;cursor:progress;background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px transparent}
+:is(.btn.take,.order .adv).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
+.order .adv.mo.go{clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
+.btn.sqbtn.mo{clip-path:inset(0 0 round var(--r-md))}
+.btn.sqbtn.mo.go[disabled]{clip-path:inset(calc(50% - 28px) calc(50% - 28px) round 28px);transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
+.btn.sqbtn.mo .ring{width:32px;height:32px;margin:-16px 0 0 -16px;stroke-width:2.6;stroke:var(--acc-ink)}
+.take.mo .ring,.btn.sqbtn.take.mo .ring{stroke:var(--ok)}
+:is(.btn,.order .adv).take.mo.bad[disabled]{border-color:var(--acc);box-shadow:inset 0 0 0 400px var(--acc)}
+.sqbtn .say{flex-direction:column}
+.adv .say{inset:0 2px;gap:4px}.adv .say svg{width:18px;height:18px}
 @keyframes moTurn{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.ring .ar{animation-duration:2s!important;animation-iteration-count:infinite!important}}
 .btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
@@ -1304,7 +1317,7 @@ function leave(el, over) {
     const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
-    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTop = y; });
+    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
     const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
     if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
@@ -1427,7 +1440,7 @@ function unlockScroll() {
   const b = document.body, y = lockY; lockY = null;
   b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = '';
   document.documentElement.style.overflow = '';
-  window.scrollTo(0, y);
+  window.scrollTo({ top: y, behavior: 'instant' });
 }
 function initSearchBoxes(root) {
   $$('input[type="search"]:not([data-sbox])', root || document).forEach(inp => {
@@ -1487,7 +1500,7 @@ function openSheet(html, dialog) {
     sheetFrom = document.activeElement;
     lockScroll(); SHEET_BG.forEach(id => { const el = document.getElementById(id); if (el) el.inert = true; });
   }
-  $('#overlay').hidden = false; $('#sheet').scrollTop = 0;
+  $('#overlay').hidden = false; $('#sheet').scrollTo({ top: 0, behavior: 'instant' });
   if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true });
   return sb;
 }
@@ -1803,14 +1816,15 @@ async function refreshView() {
     try {
       const o = await rpcQ('getOrder', S.open.no);
       if (S.open && S.open.no === o.orderNo && S.open.sig !== orderSig(o) && !typing()) {
-        const keep = $('#sheet').scrollTop; renderDetail(o); $('#sheet').scrollTop = keep;
+        const keep = $('#sheet').scrollTop; renderDetail(o); $('#sheet').scrollTo({ top: keep, behavior: 'instant' });
         toast('Pesanan diperbarui dari perangkat lain');
       }
     } catch (e) { /* ignore */ }
   }
 }
+let taking = 0; // tickets whose pickup is being saved
 async function syncTick(force) {
-  if (document.hidden || !S.pin || SYNC.busy || !$('#lock').hidden) return;
+  if (document.hidden || !S.pin || SYNC.busy || !$('#lock').hidden || taking || $('.sqbtn.mo')) return; // a pickup is being saved: next tick
   SYNC.busy = true;
   try {
     const r = await rpcQ('rev');
@@ -1870,6 +1884,7 @@ $('#svcGroups').addEventListener('click', e => { if (e.target.id === 'retryBoot'
 /* ---------- tabs ---------- */
 const TABS = ['new', 'orders', 'close', 'more'];
 function showTab(name) {
+  const again = document.body.dataset.tab === name; // the open tab tapped again: glide to the top
   $('#tab-' + name).style.setProperty('--dx', Math.sign(TABS.indexOf(name) - TABS.indexOf(document.body.dataset.tab)) * 12 + 'px');
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('#tabbar button[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -1877,7 +1892,7 @@ function showTab(name) {
   if (name === 'orders') loadOrders();
   if (name === 'close') loadClosing();
   if (name === 'more') renderMore();
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: again ? 'auto' : 'instant' });
   setTimeout(focusScan, 50);
 }
 $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); }); // Scan QR has its own handler
@@ -2673,7 +2688,7 @@ function askConfirm(title, text, okLabel, danger, noLabel, tiles) {
     const done = v => { document.removeEventListener('keydown', key, true); leave(ov); ov.remove(); res(v); };
     document.addEventListener('keydown', key, true);
     $('#cfNo', ov).onclick = () => done(false);
-    $('#cfYes', ov).onclick = () => done(true);
+    $('#cfYes', ov).onclick = async e => { if (!tiles || !tiles.run || await tiles.run(e.currentTarget)) done(true); };
     ov.addEventListener('click', e => { if (e.target === ov) done(none); });
   });
 }
@@ -3228,12 +3243,16 @@ function advBtn(o) {
   const pay = n[0] === 'Picked Up' && o.payStatus !== 'Paid';
   return `<button class="adv${pay ? ' topay' : n[0] === 'Picked Up' ? ' take' : ''}" type="button" data-ic="${pay ? 'pay' : n[0]}" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
 }
-async function advance(no, to, needPay, from) {
+async function advance(b) {
+  const { no, to, from } = b.dataset, take = to === 'Picked Up';
+  if (take) { taking++; morph(b); }
   try {
-    if (to === 'Picked Up' && needPay) { collect(await rpc('getOrder', no), true, true); return; }
-    const r = await rpc('setStatus', no, to, S.staff, from); loadOrders(true); // from: the server refuses when another device moved the order meanwhile
+    if (take && b.dataset.pay === '1') { await collect(await rpc('getOrder', no), true, true, b); return morphOff(b); }
+    const r = await rpc('setStatus', no, to, S.staff, from); // from: the server refuses when another device moved the order meanwhile
+    if (take) await morphOk(b, 'Diambil');
     undoStatus(no, from, to, null, '', r);
-  } catch (e) { fail(e); loadOrders(true); }
+  } catch (e) { fail(e); if (take) await morphBad(b, e); }
+  finally { if (take) taking--; if (!taking) loadOrders(true); } // the last ticket reloads the list, so no other one is repainted in the middle
 }
 function undoStatus(no, from, to, after, who = '', o) { // status changes go out at once; the toast offers a way back (not after a pickup), and for a ready order (o) the message to the customer
   if (!from || from === to || to === 'Picked Up') return toast(who + no + ': ' + slabel(to));
@@ -3245,7 +3264,7 @@ function undoStatus(no, from, to, after, who = '', o) { // status changes go out
 $('#orderList').addEventListener('click', e => {
   if (e.target.id === 'ordMore') { e.target.disabled = true; ordN = Math.min(ORD_MAX, $$('#orderList .order').length + 50); loadOrders(); return; }
   const wa = e.target.closest('[data-wa]'); if (wa) { sendWa(S.ords.find(o => o.orderNo === wa.dataset.wa)); return; }
-  const ad = e.target.closest('.adv'); if (ad) { advance(ad.dataset.no, ad.dataset.to, ad.dataset.pay === '1', ad.dataset.from); return; }
+  const ad = e.target.closest('.adv'); if (ad) { if (!ad.disabled) advance(ad); return; }
   const c = e.target.closest('.order');
   if (c) {
     S.tapNo = c.dataset.no;
@@ -3318,7 +3337,7 @@ function renderDetail(o) {
   $('#dCust', body).onclick = () => openHistory(o);
   const pay = $('#dPay', body);
   if (pay) pay.onclick = () => collect(o, false);
-  $$('[data-st]', body).forEach(b => { b.onclick = () => changeStatus(o, b.dataset.st); }); // Picked Up while unpaid opens payment first
+  $$('[data-st]', body).forEach(b => { b.onclick = () => changeStatus(o, b.dataset.st, b); }); // Picked Up while unpaid opens payment first
   $('#dReceipt', body).onclick = () => showReceipt(o);
   if ($('#dWa', body)) $('#dWa', body).onclick = () => sendWa(o);
   const vd = $('#dVoid', body);
@@ -3346,15 +3365,17 @@ function renderDetail(o) {
     setTimeout(() => { try { vn.focus(); } catch (x) {} }, 80);
   };
 }
-async function changeStatus(o, status) {
+async function changeStatus(o, status, b) {
   if (status === o.status) return;
-  if (status === 'Picked Up' && o.balance > 0) return collect(o, true); // pay first; the status changes after payment
+  const take = status === 'Picked Up'; if (take) morph(b);
+  if (take && o.balance > 0) return collect(o, true, false, b); // pay first; the status changes after payment
   try {
-    const r = await rpc('setStatus', o.orderNo, status, S.staff, o.status); renderDetail(r);
+    const r = await rpc('setStatus', o.orderNo, status, S.staff, o.status);
+    if (!take || await morphOk(b, 'Diambil')) renderDetail(r);
     if (document.body.dataset.tab === 'orders') loadOrders();
     undoStatus(o.orderNo, o.status, status, r2 => { if (S.open && S.open.no === o.orderNo && !$('#overlay').hidden) renderDetail(r2); }, '', r);
   }
-  catch (e) { fail(e); }
+  catch (e) { fail(e); if (take) await morphBad(b, e); }
 }
 /* ======================= HUTANG (customers with unpaid balances) ======================= */
 const ageTxt = c => { if (!c) return ''; const d = Math.floor((Date.now() - parseD(c).getTime()) / 864e5); return d <= 0 ? 'hari ini' : d + ' hari'; };
@@ -3420,9 +3441,10 @@ function renderDebtor(g, d) {
   body.onclick = e => { const r = e.target.closest('[data-no]'); if (r) openOrder(r.dataset.no); };
 }
 
-async function collect(o, thenPickup, fromList) {
+async function collect(o, thenPickup, fromList, b) { // b: the button that was tapped, it shows the ring until the window opens
   let dep = 0, off = 0;
   if (depositOn() && o.customerId && navigator.onLine) { try { const d = await rpcQ('depositOf', o.customerId, o.orderNo); dep = Number(d.balance) || 0; off = Number(d.off) || 0; } catch (e) { dep = 0; } }
+  if (b) { await moWait(420 - (Date.now() - b.moT)); if (!b.isConnected && !b.classList.contains('adv')) return; } // its window was closed meanwhile; a ticket can go because the list reloads
   openPaySheet({
     saldo: dep, saldoOff: off, title: thenPickup ? 'Pelunasan' : 'Terima pembayaran', due: o.balance, allowLater: false, split: true, who: o.customer,
     onCancel: () => fromList ? closeSheet() : renderDetail(o),
@@ -3431,7 +3453,7 @@ async function collect(o, thenPickup, fromList) {
       let late = null; // the payment is saved: a failed pick-up must not leave the payment window open
       if (thenPickup && r.balance <= 0) { try { r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); } catch (e) { late = e; } } // paid in full: now mark picked up
       if (late && late.message === 'AUTH') return;
-      const on = await morphOk(btn, (r.balance > 0 ? 'Dibayar ' : 'Lunas ') + moRp(amount + (rest ? rest.amount : 0)));
+      const on = await morphOk(btn, r.status === 'Picked Up' && thenPickup ? 'Lunas & diambil' : (r.balance > 0 ? 'Dibayar ' : 'Lunas ') + moRp(amount + (rest ? rest.amount : 0)));
       if (late) toast('Sudah dibayar' + (change > 0 ? ', kembalian ' + money(change) : '') + ', tetapi belum ditandai diambil. Tandai sekali lagi.', true);
       else toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
       if (on) { if (fromList) closeSheet(); else renderDetail(r); }
@@ -3659,6 +3681,17 @@ async function showScanned(o) {
   const out = o.status === 'Picked Up', due = o.balance > 0, ready = o.status === 'Ready', close = out && !due;
   const ok = due ? (ready ? 'Bayar & Ambil' : 'Bayar') : out ? 'Lihat detail' : 'Ambil'; // unpaid and not ready: only the payment
   const yes = await askConfirm(o.customer, '', ok, false, close ? 'Tutup' : 'Lihat detail', { no: close ? 'close' : 'detail', ok: due ? 'pay' : out ? 'detail' : 'Picked Up', cls: due ? 'primary topay' : out ? 'primary' : 'take', // tapping outside only closes the box
+    run: close ? null : async b => { // answers whether the box can close
+      morph(b);
+      if (due) { await collect(o, ready, ready, b); return true; }
+      const no = $('#cfNo'); no.disabled = true; // Lihat detail would show the old status
+      try {
+        await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); await morphOk(b, 'Diambil');
+        undoStatus(o.orderNo, o.status, 'Picked Up', null, o.customer + ' \u00b7 ');
+        if (document.body.dataset.tab === 'orders') loadOrders(true);
+        return true;
+      } catch (e) { fail(e); if (e && e.message === 'AUTH') return true; await morphBad(b, e); no.disabled = false; return false; }
+    },
     head: `<div class="paidhd"><div><h3>${esc(o.customer)}</h3><div class="muted small">${esc(o.orderNo)}</div></div>${payMark(o)}</div><hr>
       <div class="kv b"><span>Jumlah</span><span>${loadsOf(o)} Load</span></div>
       <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
@@ -3667,13 +3700,7 @@ async function showScanned(o) {
       ${out && o.pickedAt ? `<div class="kv"><span>Diambil</span><span>${esc(fmtDT(o.pickedAt))}</span></div>${o.pickedBy ? `<div class="kv"><span>Diserahkan oleh</span><span>${esc(o.pickedBy)}</span></div>` : ''}` : ''}` });
   if (yes === null || (close && !yes)) return focusScan();
   if (close || !yes) return renderDetail(o);
-  if (due) return collect(o, ready, ready);
-  try {
-    await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status);
-    undoStatus(o.orderNo, o.status, 'Picked Up', null, o.customer + ' \u00b7 ');
-    if (document.body.dataset.tab === 'orders') loadOrders(true);
-  } catch (e) { fail(e); }
-  focusScan();
+  if (!due) focusScan(); // the box did the rest: see run
 }
 async function handleScan(code) {
   if (scanBusy) return;
