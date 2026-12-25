@@ -3559,7 +3559,7 @@ async function orderDetail(no) {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h3 style="margin:0">${esc(o.customer)}</h3><div>${badge(o.status)} ${badge(o.payStatus)}</div></div>
       <div class="muted small" style="margin:4px 0 12px">${esc(o.orderNo)} · ${esc(fmtDT(o.createdAt))}${o.phone ? ' · ' + esc(o.phone) : ''}${o.cashier ? ' · oleh ' + esc(o.cashier) : ''}</div>
       ${o.dueDate ? `<div class="small">Estimasi selesai ${esc(fmtD(o.dueDate))}</div>` : ''}${o.pickedUpAt ? `<div class="small">Diambil ${esc(fmtDT(o.pickedUpAt))}${o.pickedBy ? ' · Diserahkan oleh ' + esc(o.pickedBy) : ''}</div>` : ''}
-      ${o.notes ? `<div class="small">Catatan: ${esc(o.notes)}</div>` : ''}<hr>
+      ${(m => (m ? `<div class="small">Jumlah: ${m[1]}</div>` : '') + (m && !m[2] || !o.notes ? '' : `<div class="small">Catatan: ${esc(m ? m[2] : o.notes)}</div>`))(String(o.notes || '').match(/^\[(\d+ (?:Load|pcs))\]\s*(?:\| )?([^]*)$/))}<hr>
       ${o.items.map(i => `<div class="kv"><span>${esc(i.name)} <span class="muted">· ${qtyId(i.qty)} × ${num(i.price)}</span></span><span>${money(i.base || i.total)}</span></div>
         ${i.off ? `<div class="kv small pos"><span>Promo: ${esc(i.promo ? i.promo.name : '')}</span><span>-${money(i.off)}</span></div>` : ''}`).join('')}<hr>
       <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>

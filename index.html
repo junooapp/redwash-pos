@@ -279,10 +279,22 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .btn[hidden]{display:none}
 .btnrow{display:flex;gap:var(--s-2);margin-top:var(--s-3)}.btnrow>.btn{flex:1;padding-left:var(--s-2);padding-right:var(--s-2)}
 .btnrow.compact .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-1);margin-top:var(--s-1)}
-.btn.step{min-height:40px;padding:0 var(--s-1);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,92px));justify-content:center;gap:var(--s-2);margin-top:var(--s-1)}
+/* Square button: icon above its label */
+.btn.sqbtn{position:relative;flex-direction:column;gap:6px;aspect-ratio:1/1;min-height:0;padding:var(--s-1);border-radius:var(--r-md);font-size:12.5px;line-height:1.15}
+.btn.sqbtn svg,.btnrow.compact svg{flex:none;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.sqbtn small{margin-top:-4px;font-size:11.5px}
+@media(max-width:359px){.btn.sqbtn.step{gap:2px}.btn.sqbtn.step svg{width:18px;height:18px}.btn.sqbtn.step small{margin-top:0}}
+.btnrow.compact svg{width:18px;height:18px}
+.btnrow.sqrow{gap:var(--s-3)}
+.btnrow.sqrow>.btn{aspect-ratio:auto;min-height:84px;font-size:14px}.btnrow.sqrow svg{width:28px;height:28px}
+/* "Lunas" or "Belum Bayar" mark in the corner of the scan box and the order details: square like the buttons, but flat, so it does not look like one */
+.paidhd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-3);padding-bottom:var(--s-1)}.paidhd>div{align-self:center;min-width:0;overflow-wrap:anywhere}#cfOv .paidhd h3{margin-bottom:var(--s-1)}
+.paidmark{flex:none;margin:calc(var(--s-1) * -1) 0;width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:var(--r-md);background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:700;line-height:1.1}
+.paidmark.due{background:var(--bad-soft);color:var(--bad);gap:2px;font-size:12px;text-align:center}.paidmark.due svg{width:18px;height:18px}
+.paidmark svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.step[disabled]{opacity:1;color:var(--muted)}
-.btn.step.on[disabled]{opacity:1;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);cursor:default}
+.btn.step.on[disabled]{opacity:1;background:color-mix(in oklch,var(--acc) 18%,var(--card));border-color:color-mix(in oklch,var(--acc) 45%,var(--card));color:var(--acc);cursor:default}
 .ferr{margin:calc(var(--s-1) * -1) 0 var(--s-2);font-size:12.5px;font-weight:600;color:var(--bad)}
 [aria-invalid=true]{border-color:var(--bad)}
 .hbtns{display:flex;gap:var(--s-1);align-items:center;flex:0 0 auto}
@@ -785,8 +797,8 @@ a.srow,button.srow{cursor:pointer}
 .oq{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-2)}
 .oq .row{margin-top:var(--s-2)}.oq .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
 .item{padding:var(--s-2) 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
-.item-row{display:flex;align-items:center;gap:var(--s-2);justify-content:space-between}
-.item-row{margin-top:var(--s-2)}
+/* A service in the order details, placed like on the receipt: name, then amount and price with the money at the right */
+.rcit{overflow-wrap:anywhere}.rcit+.rcit{margin-top:var(--s-2)}.rcit .kv{padding:0}
 .sub{margin-left:auto;font-weight:700;font-size:14.5px}
 #overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
@@ -1006,6 +1018,11 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
 .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
+/* Every "Ambil" button: muted green with a soft pulse. "Bayar" and "Bayar & Ambil" (.topay) pulse in burgundy. */
+.btn.take:not(.primary):not(.danger):not([disabled]),.btn.take:not(.primary):not(.danger):not([disabled]):hover,.order .adv.take,.order .adv.take:hover{position:relative;background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));color:var(--ok)}
+.topay{position:relative;--pulse:var(--acc)}
+.take::after,.topay::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 4px color-mix(in oklch,var(--pulse,var(--ok)) 38%,transparent);pointer-events:none;animation:takePulse 1.8s ease-in-out infinite}
+@keyframes takePulse{0%,100%{opacity:0}50%{opacity:1}}
 #btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent;color:var(--acc-ink)}
 #btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
 #tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
@@ -1615,7 +1632,7 @@ function openQueue() {
 function offFix(it) {
   const p = it.payload, l = cartItems(p.items.map((x, i) => x.custom ? Object.assign({ serviceId: 'c' + it.t + i, unit: '' }, x) : Object.assign({}, x)));
   if (!l.length) return toast('Layanan di pesanan ini sudah tidak ada. Buat pesanan baru.', true);
-  S.cart = l; S.disc = { type: 'amt', value: p.discount > 0 ? money(p.discount) : '' }; S.note = p.notes || ''; S.back = S.forCust = p.customer;
+  S.cart = l; S.disc = { type: 'amt', value: p.discount > 0 ? money(p.discount) : '' }; S.note = noteParts(p.notes).text; S.back = S.forCust = p.customer;
   cartSave(); offRemove(it.ref); updateNet(); closeSheet(); renderServices(); renderCart(); showTab('new');
   if (l.length < p.items.length) toast('Sebagian layanan sudah tidak ada. Periksa keranjang.', true);
 }
@@ -1968,7 +1985,7 @@ $('#svcGroups').addEventListener('input', e => {
 
 document.addEventListener('change', e => { // the box shows the weight that is charged
   const t = e.target, d = t.dataset || {};
-  if ((d.tq !== undefined || d.qty !== undefined || d.eq !== undefined) && t.value) t.value = qtyTxt(t.value);
+  if ((d.tq !== undefined || d.qty !== undefined) && t.value) t.value = qtyTxt(t.value);
 });
 
 function renderCart() { updateTotal(); }
@@ -1987,7 +2004,8 @@ function discAmount(sub) {
 }
 function resetDisc() { S.disc = { type: 'pct', value: '' }; S.note = ''; } // also clears the order note
 const noteStr = () => String(S.note || '').replace(/\s+/g, ' ').trim();
-function noteParts(n) { n = String(n || ''); const m = n.match(/^\[(\d+) pcs\]\s*/); return { pcs: m ? Number(m[1]) : 0, text: m ? n.slice(m[0].length) : n }; }
+/* A note can start with a count: "[3 Load]" (saved with every new order) or "[12 pcs]" (old orders). */
+function noteParts(n) { n = String(n || ''); const m = n.match(/^\[(\d+) (pcs|Load)\]\s*(?:\| )?/), c = m ? Number(m[1]) : 0; return { pcs: m && m[2] === 'pcs' ? c : 0, loads: m && m[2] === 'Load' ? c : 0, text: m ? n.slice(m[0].length) : n }; }
 const loyaltyOn = () => defOn(S.settings.LoyaltyOn);
 /* Saldo, membership tier and admin approval helpers */
 const depositOn = () => /^(true|1|on|yes)$/i.test(String(S.settings.DepositOn || ''));
@@ -2124,10 +2142,11 @@ function coItemsHtml() {
     <span class="t" data-sub="${i}">${money(cartLine(it).total)}</span><div class="promo-note" data-pn="${i}">${promoNoteTxt(it)}</div></div>`).join('');
 }
 /* Loads = total qty of Paket lines; Non-Paket (kg) is left to the cashier. Tags print for loads 2..n. */
-const autoLoads = () => Math.max(1, Math.min(20, Math.ceil(S.cart.reduce((a, c) => {
-  const sv = !c.custom && S.services.find(x => x.id === c.serviceId);
+const autoLoads = items => Math.max(1, Math.min(20, Math.ceil((items || S.cart).reduce((a, c) => {
+  const sv = !c.custom && !c.free && S.services.find(x => x.id === c.serviceId);
   return a + (sv && sv.category === 'Paket' ? Number(c.qty) || 0 : 0);
 }, 0))));
+const loadsOf = o => noteParts(o.notes).loads || autoLoads(o.items || []); // orders from before the count was saved: worked out from the items
 function openPaySheet(o) {
   // o: {title, due, customer (ask name/phone), onSubmit(method, amount, change, customer)}
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
@@ -2476,14 +2495,32 @@ function openCustPicker(q0, onPick, fixed) {
   load(String(q0 || '').trim());
   if (String(q0 || '').trim()) setTimeout(() => { try { input.focus(); } catch (x) {} }, 80);
 }
+/* Icon and label of a square button (.btn.sqbtn) */
+const TILE = {
+  Received: '<path d="M3 10h18l-1.8 9.2a1 1 0 0 1-1 .8H5.8a1 1 0 0 1-1-.8L3 10z"/><path d="M7.5 10L10 4M16.5 10L14 4M9 14v2.5M15 14v2.5"/>', // basket
+  Washing: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7.5h16M7 5.25h.01M10 5.25h.01"/><circle cx="12" cy="14" r="4"/><path d="M8.2 14.5c1.3-1 2.5-1 3.8 0s2.5 1 3.8 0"/>', // washing machine
+  Ready: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+  'Picked Up': '<path d="M5.5 8h13l1 12a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1l1-12z"/><path d="M8.5 8V7a3.5 3.5 0 0 1 7 0v1M9 14h6M12.5 11.5L15 14l-2.5 2.5"/>', // bag going out
+  detail: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>', // receipt
+  due: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  pay: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 12h.01M18 12h.01"/>', // banknote
+  print: '<path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/>',
+  wa: '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.2c-.6.3-1 1-.9 1.8.3 2.6 3.2 5.6 5.9 5.9.8.1 1.5-.3 1.8-.9l-2-1.4-1 .8c-1.1-.5-2-1.4-2.5-2.5l.8-1z"/>', // speech bubble with a phone
+  close: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const tileIn = (k, label) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + TILE[k] + '</svg><span>' + esc(label) + '</span>';
+const payMark = o => { const v = o.status === 'Void', due = v || o.balance > 0; return `<span class="paidmark${due ? ' due' : ''}">${v ? tileIn('close', slabel('Void')) : due ? tileIn('due', owes(o)) : tileIn('Ready', 'Lunas')}</span>`; };
 /* Our own confirm dialog (replaces the browser confirm). Returns a promise: true = OK, false = cancel. */
-/** noLabel: a second answer (false); closing the dialog is then no answer (null). */
-function askConfirm(title, text, okLabel, danger, noLabel) {
+/** noLabel: a second answer (false); closing the dialog is then no answer (null).
+    tiles: { head: html in place of title and text, no: icon, ok: icon, cls: class of the OK button } draws square buttons. */
+function askConfirm(title, text, okLabel, danger, noLabel, tiles) {
   const none = noLabel ? null : false;
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
-    ov.innerHTML = '<div class="cbox" role="alertdialog"><h3>' + esc(title) + '</h3>' + (text ? '<p>' + esc(text) + '</p>' : '') +
+    ov.innerHTML = tiles ? '<div class="cbox" role="alertdialog">' + tiles.head +
+      '<div class="btnrow sqrow"><button class="btn sqbtn" id="cfNo" type="button">' + tileIn(tiles.no, noLabel) + '</button><button class="btn sqbtn ' + tiles.cls + '" id="cfYes" type="button">' + tileIn(tiles.ok, okLabel) + '</button></div></div>'
+      : '<div class="cbox" role="alertdialog"><h3>' + esc(title) + '</h3>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="btnrow"><button class="btn" id="cfNo" type="button">' + esc(noLabel || 'Kembali') + '</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes" type="button">' + esc(okLabel || 'Ya') + '</button></div></div>';
     document.body.appendChild(ov);
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); done(none); } };
@@ -2627,16 +2664,17 @@ function startPay() {
         if (v.forWho === 'some' && !(cust && cust.id && v.custIds.includes(cust.id))) throw new Error(v.name + ' khusus untuk ' + (v.custList || []).map(c => c.name).join(', ') + '. Pilih pelanggannya dengan tombol cari.');
       });
       const loads = oneRc(cust && cust.id) ? 1 : 1 + Math.max(0, Math.min(19, parseInt(($('#ldN') || {}).value, 10) || 0)); // counter holds tags
+      const bags = oneRc(cust && cust.id) || !$('#ldN') ? autoLoads() : loads; // no labels printed: the automatic count
       const t = totals(); // priced for the customer picked in the dialog
       if (!navigator.onLine && t.redeemPts > 0) throw new Error('Tukar poin butuh internet. Matikan tukar poin atau tunggu koneksi.');
       if (!navigator.onLine && S.coupon) throw new Error('Kupon butuh internet. Hapus kupon atau tunggu koneksi.');
       if (method === 'Saldo' && !navigator.onLine) throw new Error('Bayar dengan saldo butuh internet');
       const payload = {
         customer: cust, items: S.cart.map(i => i.custom ? { custom: true, name: i.name, price: i.price, qty: Number(i.qty) } : { serviceId: i.serviceId, qty: Number(i.qty) }),
-        discount: t.disc, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: noteStr(), payMethod: method, payAmount: amount, cashier: S.staff
+        discount: t.disc, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: ('[' + bags + ' Load] ' + noteStr()).trim(), payMethod: method, payAmount: amount, cashier: S.staff
       };
       if (rest) { payload.saldoAmount = amount; payload.restMethod = rest.method; }
-      const same = JSON.stringify(Object.assign({}, payload, { customer: [cust.name, cust.phone] })); // not the id: a second lookup can fill it in
+      const same = JSON.stringify(Object.assign({}, payload, { customer: [cust.name, cust.phone], notes: noteStr() })); // not the id: a second lookup can fill it in; not the loads: another label count is still the same order
       if (same !== refFor) { refFor = same; tok = ''; clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
       if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
         if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan Back Office dan internet');
@@ -2644,7 +2682,7 @@ function startPay() {
         if (!tok) throw new Error('AUTH'); // cancelled: stays silent
       }
       payload.clientRef = clientRef; payload.approveToken = tok;
-      const snap = offSnapshot(t, cust, method, amount);
+      const snap = offSnapshot(t, cust, method, amount); snap.notes = payload.notes;
       let order;
       if (!navigator.onLine) order = offQueue(payload, snap);
       else if (!(method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon)) order = bgSave(payload, snap); // the server checks Saldo, approvals, points and coupons first
@@ -3019,7 +3057,7 @@ const NEXT = { 'Received': ['Washing', 'Proses'], 'Washing': ['Ready', 'Tandai s
 function advBtn(o) {
   const n = NEXT[o.status]; if (!n) return '';
   const pay = n[0] === 'Picked Up' && o.payStatus !== 'Paid';
-  return `<button class="adv" type="button" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
+  return `<button class="adv${pay ? ' topay' : n[0] === 'Picked Up' ? ' take' : ''}" type="button" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
 }
 async function advance(no, to, needPay, from) {
   try {
@@ -3081,23 +3119,18 @@ async function openOrder(no) {
   try { renderDetail(await rpc('getOrder', no)); } catch (e) { fail(e); }
 }
 function orderSig(o) { return [o.status, o.paid, o.total, (o.items || []).map(i => i.qty).join(',')].join('|'); }
-const STEPS = [['Received', 'Diterima'], ['Washing', 'Diproses'], ['Ready', 'Siap'], ['Picked Up', 'Diambil']];
+const STEPS = [['Received', 'Diterima'], ['Washing', 'Diproses'], ['Ready', 'Siap'], ['Picked Up', 'Ambil']];
 function renderDetail(o) {
   const editable = o.status !== 'Picked Up' && o.status !== 'Void';
-  const canEdit = editable; // a cashier asks for approval in Back Office
   const idx = STATUS.indexOf(o.status);
   const body = openSheet(`
-    <div class="between"><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3><span class="badge ${badgeClass(o.status)}">${esc(slabel(o.status))}</span></div>
-    <div class="muted small">${esc(o.orderNo)} \u00b7 ${esc(fmtDT(o.createdAt))}${o.phone ? ' \u00b7 ' + esc(o.phone) : ''}</div>
+    <div class="paidhd"><div><h3 id="dCust" class="lnk" role="button" tabindex="0">${esc(o.customer)}<span class="chev">\u203a</span></h3>
+    <div class="muted small">${o.phone ? esc(o.phone) + ' \u00b7 ' : ''}${esc(fmtDT(o.createdAt))} \u00b7 <span style="white-space:nowrap">${esc(o.orderNo)}</span></div></div>${payMark(o)}</div>
     ${o.dueDate ? `<div class="small muted">Estimasi selesai ${esc(fmtD(o.dueDate))}</div>` : ''}
     ${o.pickedAt ? `<div class="small muted">Diambil ${esc(fmtDT(o.pickedAt))}${o.pickedBy ? ' \u00b7 Diserahkan oleh ' + esc(o.pickedBy) : ''}</div>` : ''}
     ${noteParts(o.notes).pcs ? `<div class="small"><b>Jumlah: ${noteParts(o.notes).pcs} pcs</b></div>` : ''}${noteParts(o.notes).text ? `<div class="small">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr>
-    ${o.items.map((i, k) => canEdit
-      ? `<div class="item-row"><span style="flex:1">${esc(i.name)}<br><small class="muted">${i.free ? 'Gratis' : money(i.price)}${i.promo ? ' \u00b7 ' + esc(i.promo.name) : ''}</small></span>
-         <input style="width:90px;margin:0;text-align:center" type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(i.qty)}" data-eq="${k}"${i.free ? ' disabled' : ''}></div>`
-      : `<div class="kv"><span>${esc(i.name)} \u00b7 ${qtyId(i.qty)}</span><span>${i.free ? 'Gratis' : money(i.total)}</span></div>`).join('')}
-    ${canEdit ? '<button class="btn block" id="saveItems" hidden>' + (isBoss() ? 'Simpan perubahan berat / jumlah' : 'Minta persetujuan perubahan') + '</button>' : ''}
+    ${o.items.map(i => `<div class="rcit"><div>${esc(i.name)}</div><div class="kv"><small class="muted">${qtyId(i.qty)} \u00d7${i.free ? '' : ' ' + money(i.price)}</small><span>${i.free ? 'Gratis' : money(i.base || i.total)}</span></div>${i.off || i.free ? `<div class="kv"><small class="muted">Promo ${esc(i.promo ? i.promo.name : '')}</small><span>${i.free ? '' : '-' + money(i.off)}</span></div>` : ''}</div>`).join('')}
     <hr>
     <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
     ${o.discount ? `<div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
@@ -3105,31 +3138,13 @@ function renderDetail(o) {
     <div class="kv"><span>Bayar</span><span>${money(o.paid)}</span></div>
     ${o.balance > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Hutang</span><span>${money(o.balance)}</span></div>` : ''}
     ${o.payments.length ? `<div class="small muted" style="margin-top:6px">${o.payments.map(p => esc(fmtDT(p.date)) + ' \u00b7 ' + esc(p.method) + ' ' + (p.amount < 0 ? '-' : '') + money(Math.abs(p.amount))).join('<br>')}</div>` : ''}
-    ${o.balance > 0 ? `<button class="btn primary block" id="dPay">Bayar \u00b7 ${money(o.balance)}</button>` : ''}
+    ${o.balance > 0 ? `<button class="btn primary block topay" id="dPay">Bayar \u00b7 ${money(o.balance)}</button>` : ''}
     ${editable ? `<hr><span class="lbl">Status</span><div class="steps" role="group" aria-label="Status pesanan">${STEPS.map((st, k) =>
-      `<button class="btn step${k === idx ? ' on' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${st[1]}</button>`).join('')}</div>` : ''}
-    <div class="btnrow compact"><button class="btn" id="dReceipt">Cetak struk</button>${waOn() ? '<button class="btn" id="dWa">WhatsApp</button>' : ''}</div>
+      `<button class="btn sqbtn step${k === idx ? ' on' : ''}${st[0] === 'Picked Up' ? ' take' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${tileIn(st[0], st[1])}${st[0] === 'Picked Up' ? `<small>${loadsOf(o)} Load</small>` : ''}</button>`).join('')}</div>` : ''}
+    <div class="btnrow compact"><button class="btn" id="dReceipt">${tileIn('print', 'Cetak struk')}</button>${waOn() ? '<button class="btn" id="dWa">' + tileIn('wa', 'WhatsApp') + '</button>' : ''}</div>
     ${editable ? '<button class="btn danger block" id="dVoid">Batalkan Pesanan</button>' : ''}`);
   S.open = { no: o.orderNo, sig: orderSig(o) };
 
-  $$('[data-eq]', body).forEach(i => i.oninput = () => { $('#saveItems', body).hidden = false; });
-  const si = $('#saveItems', body);
-  if (si) si.onclick = async () => {
-    const gap = $$('[data-eq]', body).find(i => !(parseFloat(i.value) >= 0)); // an empty box would remove the item
-    if (gap) { gap.focus(); return toast('Jumlah masih kosong. Isi 0 untuk menghapus item.', true); }
-    si.disabled = true;
-    try {
-      const qtys = $$('[data-eq]', body).map(i => qtyIn(i.value));
-      const tok = isBoss() ? '' : await askApproval('Ubah berat atau jumlah ' + o.orderNo + '.', { kind: 'edit', ref: o.orderNo, qtys });
-      if (!isBoss() && !tok) { si.disabled = false; return; }
-      const r = await rpc('updateItems', o.orderNo, qtys, tok); toast('Pesanan diperbarui'); renderDetail(r);
-      const back = r.payments.filter(p => p.amount < 0 && !o.payments.some(q => q.date === p.date && q.method === p.method && q.amount === p.amount));
-      if (o.paid > r.paid && back.length) { // paid too much: the cashier must know what to give back
-        askConfirm('Kembalikan ' + money(o.paid - r.paid), back.map(p => p.method + ' ' + money(-p.amount)).join(', ') + '. Total baru ' + money(r.total) + '.', 'Mengerti'); $('#cfNo').remove();
-      }
-    }
-    catch (e) { fail(e); si.disabled = false; }
-  };
   $('#dCust', body).onclick = () => openHistory(o);
   const pay = $('#dPay', body);
   if (pay) pay.onclick = () => collect(o, false);
@@ -3468,12 +3483,18 @@ function decodePhoto(file) {
 async function showScanned(o) {
   if (!$('#overlay').hidden) closeSheet(); // close the scanner sheet if it is open
   if (o.status === 'Void') return toast('Order ' + o.orderNo + ' dibatalkan', true);
-  if (o.balance > 0) return renderDetail(o);
-  const out = o.status === 'Picked Up', title = 'Lunas \u00b7 ' + slabel(o.status);
-  const text = o.customer + ' \u00b7 ' + o.orderNo + '\nTotal ' + money(o.total) + (out && o.pickedAt ? '\nDiambil ' + fmtDT(o.pickedAt) + (o.pickedBy ? ' \u00b7 Diserahkan oleh ' + o.pickedBy : '') : '');
-  const yes = await (out ? askConfirm(title, text, 'Lihat detail', false, 'Tutup') : askConfirm(title, text, 'Sudah diambil', false, 'Lihat detail'));
-  if (yes === null || (out && !yes)) return focusScan();
-  if (out || !yes) return renderDetail(o);
+  const out = o.status === 'Picked Up', due = o.balance > 0, ready = o.status === 'Ready', close = out && !due;
+  const ok = due ? (ready ? 'Bayar & Ambil' : 'Bayar') : out ? 'Lihat detail' : 'Ambil'; // unpaid and not ready: only the payment
+  const yes = await askConfirm(o.customer, '', ok, false, close ? 'Tutup' : 'Lihat detail', { no: close ? 'close' : 'detail', ok: due ? 'pay' : out ? 'detail' : 'Picked Up', cls: due ? 'primary topay' : out ? 'primary' : 'take', // tapping outside only closes the box
+    head: `<div class="paidhd"><div><h3>${esc(o.customer)}</h3><div class="muted small">${esc(o.orderNo)}</div></div>${payMark(o)}</div><hr>
+      <div class="kv b"><span>Jumlah</span><span>${loadsOf(o)} Load</span></div>
+      <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
+      ${due && o.paid > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Sisa bayar</span><span>${money(o.balance)}</span></div>` : ''}
+      ${out || ready ? '' : `<div class="kv"><span>Status</span><span>${esc(slabel(o.status))}</span></div>`}
+      ${out && o.pickedAt ? `<div class="kv"><span>Diambil</span><span>${esc(fmtDT(o.pickedAt))}</span></div>${o.pickedBy ? `<div class="kv"><span>Diserahkan oleh</span><span>${esc(o.pickedBy)}</span></div>` : ''}` : ''}` });
+  if (yes === null || (close && !yes)) return focusScan();
+  if (close || !yes) return renderDetail(o);
+  if (due) return collect(o, ready, ready);
   try {
     await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status);
     undoStatus(o.orderNo, o.status, 'Picked Up', null, o.customer + ' \u00b7 ');
