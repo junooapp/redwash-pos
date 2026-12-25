@@ -3126,8 +3126,8 @@ async function advance(no, to, needPay, from) {
     undoStatus(no, from, to, null, '', r);
   } catch (e) { fail(e); loadOrders(true); }
 }
-function undoStatus(no, from, to, after, who = '', o) { // status changes go out at once; the toast offers a way back, and for a ready order (o) the message to the customer
-  if (!from || from === to) return toast(who + no + ': ' + slabel(to));
+function undoStatus(no, from, to, after, who = '', o) { // status changes go out at once; the toast offers a way back (not after a pickup), and for a ready order (o) the message to the customer
+  if (!from || from === to || to === 'Picked Up') return toast(who + no + ': ' + slabel(to));
   toast(who + no + ': ' + slabel(to), false, ...(to === 'Ready' && o && o.phone && waOn() ? [{ label: 'Kabari pelanggan', ic: 'wa', cls: 'wa', run: () => sendWa(o) }] : []), { label: 'Urungkan', ic: 'undo', run: async () => {
     try { const r = await rpc('setStatus', no, from, S.staff, to); toast(no + ': kembali ke ' + slabel(from)); loadOrders(true); if (after) after(r); }
     catch (e) { fail(e); loadOrders(true); }

@@ -3577,8 +3577,15 @@ async function orderDetail(no) {
       <div class="kv"><b>Total</b><b>${money(o.total)}</b></div><div class="kv"><span>Dibayar</span><span>${money(o.paid)}</span></div>
       ${o.balance > 0 ? `<div class="kv neg"><b>Sisa</b><b>${money(o.balance)}</b></div>` : ''}
       ${o.payments.length ? `<hr><div class="small muted" style="margin-bottom:4px">Riwayat pembayaran</div>${o.payments.map(p => `<div class="kv small"><span>${esc(fmtDT(p.date))} · ${esc(p.method)} · ${esc(STID[p.type] || p.type)}</span><span class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</span></div>`).join('')}` : ''}
-      <div class="acts"><button class="btn primary" id="mClose">Tutup</button></div>`);
+      <div class="acts">${A.role === 'admin' && o.status === 'Picked Up' ? '<button class="btn" id="mBack" type="button">Kembalikan ke Siap</button>' : ''}<button class="btn primary" id="mClose">Tutup</button></div>`);
     $('#mClose').onclick = closeModal;
+    if ($('#mBack')) $('#mBack').onclick = async ev => {
+      const b = ev.currentTarget;
+      if (!await askConfirm('Kembalikan ke Siap?', o.customer + ', ' + o.orderNo + '. Pakai ini kalau cucian belum diambil. Waktu ambil dan nama yang menyerahkan dihapus dari pesanan ini, dan perubahan ini tercatat di Log aktivitas.', 'Kembalikan')) return;
+      b.disabled = true;
+      try { await rpc('undoPickup', o.orderNo); closeModal(); toast(o.orderNo + ' kembali ke Siap'); rcRedraw(); }
+      catch (e) { fail(e); b.disabled = false; }
+    };
   } catch (e) { fail(e); }
 }
 /* The list on screen stops at the newest rows; the CSV asks the server for all of them. */
@@ -4496,7 +4503,7 @@ const LOG_ID = [
   [/^Imported (\d+) customers, skipped (\d+)$/, '$1 pelanggan diimpor, $2 dilewati'],
   [/^(Total .+?), paid /, '$1, dibayar '], [/^Discount (.+?) on subtotal /, 'Diskon $1 dari subtotal '], [/ \(includes ([^()]+?) from points\)/, ' (termasuk $1 dari poin)'], [/ \(includes ([^()]+?) tier\)/, ' (termasuk $1)'],
   [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],
-  [/^Order voided$/, 'Pesanan dibatalkan'], [/^Used on this order$/, 'Dipakai di pesanan ini'], [/^Returned: order changed$/, 'Dikembalikan: pesanan diubah'], [/^Birthday bonus /, 'Bonus ulang tahun ']
+  [/, status jadi Ready$/, ', status jadi Siap'], [/^Order voided$/, 'Pesanan dibatalkan'], [/^Used on this order$/, 'Dipakai di pesanan ini'], [/^Returned: order changed$/, 'Dikembalikan: pesanan diubah'], [/^Birthday bonus /, 'Bonus ulang tahun ']
 ];
 const LOG_CHG = ['Layanan', 'Promo', 'Pengaturan', 'Poin', 'Pelanggan', 'Quantity']; // the filter "Ubah"
 const logId = t => LOG_ID.reduce((s, r) => s.replace(r[0], r[1]), String(t || ''));
