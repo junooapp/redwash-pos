@@ -65,7 +65,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-pill:999px;--sbw:248px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:120ms;--dur-short:200ms;--ease:cubic-bezier(0.22,1,0.36,1);
+  --dur-micro:160ms;--dur-short:260ms;--ease:cubic-bezier(.3,.7,.2,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -1590,6 +1590,21 @@ body.ops-on #view{max-width:none;padding:0}
 #ovBody>.kpis>*:nth-child(2){animation-delay:45ms}#ovBody>.kpis>*:nth-child(3){animation-delay:90ms}#ovBody>.kpis>*:nth-child(4){animation-delay:135ms}#ovBody>.kpis>*:nth-child(n+5){animation-delay:180ms}
 .kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
 #nav button[data-v]:active{transform:scale(.98)}
+/* Choices and switches: the colour fades over, both ways */
+.chip,.seg button,.btn,.sw span,.msbtn,.pick{transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease),box-shadow var(--dur-micro) var(--ease)}
+/* Windows: closing is leave() in the script */
+#pickOv,#cfOv,#pal{animation:fadeIn var(--dur-short) var(--ease)}
+#lock{transition:opacity .3s var(--ease),display .3s allow-discrete}#lock[hidden]{opacity:0;pointer-events:none}
+.rwrap.open .tgl.rpop{transform-origin:0 0;animation:popIn var(--dur-micro) var(--ease)}
+/* What comes into view inside a page or a window */
+:is(.mspanel,.gr-auto,.drow,.savebar,.modal .field):not([hidden]){animation:rise var(--dur-short) var(--ease)}
+.cl-sub:not([hidden])>td>*{animation:rise var(--dur-short) var(--ease)}
+/* Folds close by height, where the browser can; they open by grow() */
+:root{interpolate-size:allow-keywords}
+.acc-body,.sbsub{transition:height var(--dur-short) var(--ease),opacity var(--dur-short) var(--ease),margin var(--dur-short) var(--ease),display var(--dur-short) allow-discrete}
+:is(.acc-body,.sbsub)[hidden]{height:0;min-height:0;opacity:0;margin-block:0;overflow:clip}
+details::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-short) var(--ease),opacity var(--dur-short) var(--ease),content-visibility var(--dur-short) allow-discrete}
+details[open]::details-content{height:auto;opacity:1}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 /* Skeleton loading. The shimmer stops with reduced motion (global rule), leaving still grey bars. */
 .sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
@@ -1904,7 +1919,42 @@ const svcName = id => id === 'ALL' ? 'Semua layanan' : ((A.services.find(s => s.
 
 /* Search boxes: redraw once typing pauses, not on every key press. */
 const afterTyping = f => { let t = 0; return e => { clearTimeout(t); t = setTimeout(() => f(e), 250); }; };
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 2600); }
+/* ---------- movement ---------- */
+const MV = { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fadeIn = (el, from) => { if (!still()) el.animate({ opacity: [from || 0, 1] }, MV); };
+/* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
+   The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
+let mvCss = null;
+function leave(el, over) {
+  if (!el || el.hidden || !el.isConnected || still()) return;
+  try {
+    if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
+    const c = el.cloneNode(true), h = document.createElement('div'), z = getComputedStyle(el).zIndex, from = $$('*', el), to = $$('*', c);
+    from.forEach((x, i) => {
+      if (x.type === 'password') to[i].value = '0'.repeat(x.value.length); // only the dots, never the PIN
+      else if (x.matches('input:not([type=file]),textarea,select')) { to[i].value = x.value; to[i].checked = x.checked; }
+      else if (x.matches('canvas') && x.width) to[i].getContext('2d').drawImage(x, 0, 0);
+    });
+    h.inert = true; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:relative;pointer-events:none;z-index:' + z;
+    const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
+    if (over) c.style.background = 'none';
+    const top = from.map(x => x.scrollTop);
+    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTop = y; });
+    const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
+    h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
+  } catch (e) {} // an old browser: the window closes as before
+}
+const grow = el => { if (!still()) el.animate({ height: ['0px', el.offsetHeight + 'px'], opacity: [0, 1], overflow: ['clip', 'clip'] }, MV); };
+/* A tab, a period or a page number was tapped: what comes in its place fades in. A redraw that nobody asked for stays still. */
+{ let till = 0; const vw = $('#view'), PICK = '.seg,.tgl,.pager';
+  vw.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.closest(PICK) && !b.matches('.rdd')) till = performance.now() + 4000; }, true);
+  new MutationObserver(ms => {
+    if (performance.now() > till || vw.classList.contains('pg') || still()) return;
+    const t = [...new Set(ms.filter(m => m.target.isConnected && !m.target.closest(PICK + ',[class*="tip"]') && [...m.addedNodes].some(n => n.nodeType === 1)).map(m => m.target))];
+    t.filter(x => !t.some(y => y !== x && y.contains(x))).forEach(x => (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => fadeIn(c, .2)));
+  }).observe(vw, { childList: true, subtree: true }); }
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 function busy(d) { A.busy += d; $('#busy').classList.toggle('on', A.busy > 0); }
 /* Skeleton loading: grey shimmering bars in the shape of what is coming, instead of a "Memuat…" line. */
 const SK = {
@@ -2013,8 +2063,8 @@ function rpcRaw(method) {
 }
 
 /* ---------- modal ---------- */
-function openModal(html) { mdTyped = false; $('#modal').innerHTML = html; $('#overlay').hidden = false; return $('#modal'); }
-function closeModal() { mdTyped = false; $('#overlay').hidden = true; $('#modal').innerHTML = ''; }
+function openModal(html) { mdTyped = false; leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; return $('#modal'); }
+function closeModal() { mdTyped = false; leave($('#overlay')); $('#overlay').hidden = true; void $('#overlay').offsetWidth; $('#modal').innerHTML = ''; }
 /* Typed text is never dropped without asking: an open form, or Pengaturan that is not saved yet. */
 let mdTyped = false, SET = null; // SET: the open Pengaturan page, { el, dirty() }
 const setDirty = () => !!SET && document.contains(SET.el) && SET.dirty();
@@ -2032,7 +2082,7 @@ function askConfirm(title, text, okLabel, danger) {
       '<div class="acts"><button class="btn" id="cfNo" type="button">Batal</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes" type="button">' + esc(okLabel || 'OK') + '</button></div></div>';
     document.body.appendChild(ov);
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
-    const done = v => { document.removeEventListener('keydown', key, true); ov.remove(); res(v); };
+    const done = v => { document.removeEventListener('keydown', key, true); leave(ov); ov.remove(); res(v); };
     document.addEventListener('keydown', key, true);
     $('#cfNo', ov).onclick = () => done(false);
     $('#cfYes', ov).onclick = () => done(true);
@@ -2179,7 +2229,7 @@ function syncSub() {
   let subLbl = '';
   $$('#nav .sbsub').forEach(box => {
     const p = box.dataset.for, open = SUB_OPEN.has(p), par = $('#nav button[data-v="' + p + '"]');
-    box.hidden = !open; if (par) par.setAttribute('aria-expanded', open);
+    const shut = box.hidden; box.hidden = !open; if (shut && open) grow(box); if (par) par.setAttribute('aria-expanded', open);
     $$('button', box).forEach(b => {
       const on = p === A.tab && b.dataset.k === cur[p];
       b.classList.toggle('on', on);
@@ -2257,7 +2307,7 @@ $('#alertWrap').addEventListener('click', e => { const b = e.target.closest('[da
 $('#nav').addEventListener('click', e => {
   const gh = e.target.closest('button.sbg');
   if (gh) {
-    const g = gh.closest('.sgrp'), fold = g.classList.toggle('fold'); gh.setAttribute('aria-expanded', !fold);
+    const g = gh.closest('.sgrp'), fold = g.classList.toggle('fold'); gh.setAttribute('aria-expanded', !fold); if (!fold) grow($('.sglist', g));
     const i = SB_FOLD.indexOf(g.dataset.grp); if (fold && i < 0) SB_FOLD.push(g.dataset.grp); if (!fold && i >= 0) SB_FOLD.splice(i, 1);
     try { localStorage.setItem('bo_fold', JSON.stringify(SB_FOLD)); } catch (x) {}
     return;
@@ -2302,7 +2352,7 @@ $('#nav').addEventListener('click', e => {
     paint();
   });
   const open = () => { $('#palQ').value = ''; at = 0; far = []; wait = 0; paint(); $('#pal').hidden = false; setTimeout(() => $('#palQ').focus(), 20); };
-  const close = () => { seq++; $('#pal').hidden = true; };
+  const close = () => { seq++; leave($('#pal')); $('#pal').hidden = true; };
   const go = i => { const x = res[i]; close(); if (x) x.go(); };
   $('#palBtn').addEventListener('click', open);
   $('#palQ').addEventListener('input', e => { at = 0; far = []; seq++; wait = e.target.value.trim().length > 1; paint(); look(); });
@@ -3902,7 +3952,7 @@ async function vCustomer(id) {
     btn.onclick = () => {
       const body = btn.nextElementSibling; if (!body) return;
       const open = body.hidden;
-      body.hidden = !open;
+      body.hidden = !open; if (open) grow(body);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
   });
@@ -4714,7 +4764,7 @@ async function openCustPicker(onPick) {
   const input = $('#pkQ', ov), list = $('#pkList', ov);
   let rows = [];
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
-  const close = () => { document.removeEventListener('keydown', key, true); ov.remove(); };
+  const close = () => { document.removeEventListener('keydown', key, true); leave(ov); ov.remove(); };
   document.addEventListener('keydown', key, true);
   const paint = () => {
     const q = input.value.trim().toLowerCase();

@@ -74,7 +74,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-pill:999px;--tab:64px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:120ms;--dur-short:200ms;--ease:cubic-bezier(0.22,1,0.36,1);
+  --dur-micro:160ms;--dur-short:260ms;--ease:cubic-bezier(.3,.7,.2,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -860,9 +860,9 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   font:600 13.5px/1.3 var(--font-sans);width:max-content;max-width:min(90vw,480px);
   opacity:0;pointer-events:none;transition:opacity var(--dur-short) var(--ease),transform var(--dur-short) var(--ease);
 }
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto}
 #toast.bad{background:var(--toast-bad-bg);color:var(--toast-bad-ink)}
-#toast.act{display:flex;align-items:center;gap:var(--s-3);pointer-events:auto;padding-right:var(--s-1)}
+#toast.act{display:flex;align-items:center;gap:var(--s-3);padding-right:var(--s-1)}
 #toast .tact{appearance:none;border:0;background:var(--charge-pill-bg);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
 #toast .tact.wa{background:var(--ok);color:var(--card)}
 #toast.two{flex-wrap:wrap;gap:var(--s-2);padding:var(--s-3)}#toast.two span{flex:1 0 100%}#toast.two .tact{flex:1;min-height:40px}
@@ -1029,6 +1029,22 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 /* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
 .btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent}
 .btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
+/* Save buttons that wait for the server (morph): a circle with a turning ring, then full size again in green with what was done, or burgundy with Gagal. */
+.btn.mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
+.btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
+.btn.primary.mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
+.btn.primary.mo.go[disabled]{--s:cubic-bezier(.3,.2,.2,1);clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s var(--s),color .24s var(--s)} /* --s: moves at once; with --e the words were gone before the button shrank */
+.btn.primary.mo.ok[disabled]{border-color:var(--ok);box-shadow:inset 0 0 0 400px var(--ok)}
+.mo .ring{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;fill:none;stroke:var(--acc-ink);stroke-width:2.6;stroke-linecap:round;opacity:0;transition:opacity .16s var(--e)}
+.mo.go .ring{opacity:1;transition:opacity .2s .2s var(--e)}
+.ring .tr{opacity:.28}.ring .ar{stroke-dasharray:26 100;transform-origin:50% 50%;animation:moTurn 1.1s var(--e) infinite}
+.mo .say{position:absolute;inset:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--acc-ink);line-height:1.2;white-space:normal;text-align:center;opacity:0;transition:opacity .16s var(--e)}
+.btn.primary.mo.ok[disabled]{border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px var(--ok-soft)}.mo.ok .say{color:var(--ok)}
+.mo:is(.ok,.bad) .say{opacity:1;transition:opacity .26s .16s var(--e)}
+.say svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.say span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@keyframes moTurn{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.ring .ar{animation-duration:2s!important;animation-iteration-count:infinite!important}}
 .btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
 .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
@@ -1039,7 +1055,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .topay{position:relative;--pulse:var(--acc)}
 .take::after,.topay::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 4px color-mix(in oklch,var(--pulse,var(--ok)) 38%,transparent);pointer-events:none;animation:takePulse 1.8s ease-in-out infinite}
 @keyframes takePulse{0%,100%{opacity:0}50%{opacity:1}}
-#btnCharge,#tabbar #btnScan,.chip.on,.pcard .chip.on{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent;color:var(--acc-ink)}
+#btnCharge,#tabbar #btnScan{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent;color:var(--acc-ink)}
 #btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
 #tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
 </style>
@@ -1063,7 +1079,8 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 <script defer src="lib/qrcode.min.js"></script><!-- qrcode-generator 1.4.4 -->
 <style>
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
-.tab.active{animation:rise .26s var(--ease)} /* tab switch: content settles up into place */
+.tab.active{animation:tabIn var(--dur-short) var(--ease)} /* tab switch: the page comes from the side where its button is */
+@keyframes tabIn{from{opacity:0;transform:translateX(var(--dx,0px))}}
 #tabbar button.active::after{animation:barIn .26s var(--ease)} /* active tab underline grows from the centre */
 @keyframes barIn{from{transform:scaleX(0)}}
 .svc.just{animation:svcPop .32s var(--ease)} /* the tapped service gives a small bounce */
@@ -1074,6 +1091,25 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 #totalTxt.bump{animation:bump .32s var(--ease)} /* total nudges when it changes */
 @keyframes bump{40%{transform:scale(1.07)}}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
+/* Choices: the colour fades over, both ways. A gradient cannot fade by itself, so it stands on a layer of its own. */
+.chip,.seg button,.btn,.svc,.order,.x{transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
+.chip{position:relative;isolation:isolate}
+.chip::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
+.chip.on:not(.debt)::after{opacity:1}
+.chip.on:not(.debt),.pcard .chip.on:not(.debt){background:var(--card);border-color:transparent;color:var(--acc-ink)}
+/* Windows: the dark behind them fades too. Closing: leave() in the script. */
+#overlay,#pickOv,#cfOv{animation:fadeIn var(--dur-short) var(--ease)}
+@keyframes fadeIn{from{opacity:0}}
+#lock{transition:opacity .3s var(--ease),display .3s allow-discrete}
+#lock[hidden]{opacity:0;pointer-events:none}
+/* What comes into view inside a page or a window */
+:is(#restCard,#amtCard,#debtCard,#ldCard,#oneCard,#offban,.offban,.netpill):not([hidden]),.ferr,body[data-tab=new] #checkout:not(.empty) .in{animation:rise var(--dur-short) var(--ease)}
+/* Folds open and close by height, where the browser can; else they open as before */
+:root{interpolate-size:allow-keywords}
+details::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-short) var(--ease),opacity var(--dur-short) var(--ease),content-visibility var(--dur-short) allow-discrete}
+details[open]::details-content{height:auto;opacity:1}
+/* Pesanan while another tab, search or date loads: the old list steps back */
+#orderList{transition:opacity var(--dur-micro) var(--ease)}#orderList.wait{opacity:.45;transition-delay:.12s}
 </style>
 <style>
 /* Skeleton loading, same look as the back office. The shimmer stops with reduced motion (global rule). */
@@ -1248,9 +1284,35 @@ const shortDT = s => { if (!s) return '-'; const d = parseD(s), tt = String(s).s
 const PAYL = { Unpaid: 'Hutang', Partial: 'Sebagian', Paid: 'Lunas' };
 const badgeClass = st => 'b-' + String(st).replace(' Up', '');
 
+/* ---------- movement ---------- */
+const MV = { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fadeIn = (el, from) => { if (!still()) el.animate({ opacity: [from || 0, 1] }, MV); };
+/* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
+   The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
+let mvCss = null;
+function leave(el, over) {
+  if (!el || el.hidden || !el.isConnected || still()) return;
+  try {
+    if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
+    const c = el.cloneNode(true), h = document.createElement('div'), z = getComputedStyle(el).zIndex, from = $$('*', el), to = $$('*', c);
+    from.forEach((x, i) => {
+      if (x.type === 'password') to[i].value = '0'.repeat(x.value.length); // only the dots, never the PIN
+      else if (x.matches('input:not([type=file]),textarea,select')) { to[i].value = x.value; to[i].checked = x.checked; }
+      else if (x.matches('canvas') && x.width) to[i].getContext('2d').drawImage(x, 0, 0);
+    });
+    h.inert = true; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:relative;pointer-events:none;z-index:' + z;
+    const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
+    if (over) c.style.background = 'none';
+    const top = from.map(x => x.scrollTop);
+    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTop = y; });
+    const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
+    h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
+  } catch (e) {} // an old browser: the window closes as before
+}
 function toast(msg, bad, ...acts) { // acts: { label, run, cls } adds a button each, e.g. undo
-  const t = $('#toast');
-  const hide = () => { t.className = ''; t.textContent = ''; };
+  const t = $('#toast'); t.style.bottom = ''; // morphBad can have moved it
+  const hide = () => { t.classList.remove('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; t.textContent = ''; }, 300); }; // colour and words stay until it has faded
   t.setAttribute('aria-live', bad ? 'assertive' : 'polite');
   t.innerHTML = '<span>' + esc(msg) + '</span>'; t.className = 'on' + (bad ? ' bad' : '') + (acts.length ? ' act' : '') + (acts.length > 1 ? ' two' : '');
   acts.forEach(a => {
@@ -1273,6 +1335,32 @@ function fieldErr(el, msg) { // error shown under its field (and announced), cle
   el.addEventListener('input', () => { m.remove(); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); }, { once: true });
   try { el.focus(); } catch (e) {}
 }
+/* Save buttons that wait for the server. morph(b) when the request goes out, then morphOk(b, what was done) or morphBad(b, error).
+   morphOk answers whether the button is still on screen: when the user has closed the window meanwhile, the next window must not open over their work. */
+const moWait = ms => new Promise(r => setTimeout(r, ms));
+function morph(b) {
+  b.style.setProperty('--h', b.offsetHeight + 'px'); b.disabled = true; b.setAttribute('aria-busy', 'true'); b.moT = Date.now();
+  if ($('#toast').classList.contains('bad')) $('#toast').classList.remove('on'); // tried again: the old error must not stand beside the new result
+  b.insertAdjacentHTML('beforeend', '<svg class="ring" viewBox="0 0 28 28" aria-hidden="true"><circle class="tr" cx="14" cy="14" r="11"/><circle class="ar" cx="14" cy="14" r="11" pathLength="100"/></svg><span class="say" aria-hidden="true"></span>');
+  b.classList.add('mo'); void b.offsetWidth; b.classList.add('go');
+}
+async function morphEnd(b, how, txt) {
+  await moWait(420 - (Date.now() - b.moT)); // never shorter than the shrinking itself
+  const s = $('.say', b); if (!s || !b.isConnected) return false;
+  s.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="' + (how === 'ok' ? 'M8 12.5l2.7 2.7L16 9.5' : 'M9 9l6 6M15 9l-6 6') + '"/></svg><span></span>';
+  s.lastChild.textContent = txt; b.classList.replace('go', how);
+  await moWait(420 + (how === 'ok' ? 600 : 1000));
+  return b.isConnected;
+}
+const morphOk = (b, txt) => morphEnd(b, 'ok', txt);
+function morphOff(b) { b.classList.remove('mo', 'go', 'ok', 'bad'); $$('.ring,.say', b).forEach(x => x.remove()); b.removeAttribute('aria-busy'); b.disabled = false; }
+async function morphBad(b, e) { // AUTH: a cancelled approval or an ended session, not a failed save
+  const t = $('#toast'), top = b.getBoundingClientRect().top; // the message must not cover the button
+  if (t.offsetTop + t.offsetHeight > top && t.offsetTop < top + b.offsetHeight) t.style.bottom = innerHeight - top + 8 + 'px';
+  if (b.classList.contains('go') && !(e && e.message === 'AUTH') && await morphEnd(b, 'bad', 'Gagal')) { b.classList.remove('bad'); await moWait(340); }
+  morphOff(b);
+}
+const moRp = v => money(v).replace(' ', '\u00a0'); // too long: the amount goes to a second row, whole
 function busy(d) { S.busy += d; $('#busy').classList.toggle('on', S.busy > 0); }
 const busyBar = busy;
 const fail = e => { if (e && e.message !== 'AUTH') toast(e.message || 'Terjadi kesalahan', true); };
@@ -1388,6 +1476,7 @@ const SHEET_BG = ['app', 'checkout', 'tabbar']; // made inert while the sheet is
 let sheetFrom = null;
 function openSheet(html, dialog) {
   const sb = $('#sheetBody');
+  leave($('#overlay'), true);
   sb.onclick = null; sb.oninput = null; // a previous dialog's handlers must not leak into this one
     $('#overlay').classList.toggle('dlg', true);
   S.open = null; // set again by renderDetail
@@ -1405,10 +1494,12 @@ function openSheet(html, dialog) {
 const PCTX = { id: '', used: [], cat: 'Guest', pts: 0, redeem: 0, dep: 0, tier: null, method: '' }; // pts = the Member's points, redeem = points being used on this order
 function closeSheet() {
   const sb = $('#sheetBody');
+  leave($('#overlay'));
   stopScan(); resetPctx();
   S.open = null;
   const wasOpen = !$('#overlay').hidden;
-  $('#overlay').hidden = true; sb.innerHTML = ''; sb.onclick = null; sb.oninput = null;
+  $('#overlay').hidden = true; void $('#overlay').offsetWidth; sb.innerHTML = ''; // offsetWidth: a window that opens right after this fades in again
+  sb.onclick = null; sb.oninput = null;
   SHEET_BG.forEach(id => { const el = document.getElementById(id); if (el) el.inert = false; });
   if (wasOpen) unlockScroll();
   const back = sheetFrom; sheetFrom = null;
@@ -1442,15 +1533,16 @@ async function doLogin() {
   const u = $('#loginUser').value.trim(), p = $('#loginPass').value;
   const err = m => { $('#pinErr').textContent = m; const bx = $('#loginForm'); bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake'); };
   if (!u || !p) return err('Isi username dan PIN');
-  const btn = $('#pinOk'); btn.disabled = true; btn.textContent = 'Memproses\u2026'; $('#pinErr').textContent = '';
+  const btn = $('#pinOk');
+  morph(btn); $('#pinErr').textContent = '';
   try {
     const r = await rpc('login', { username: u, password: p });
+    await morphOk(btn, 'Halo, ' + r.name);
     S.pin = r.token; S.user = { name: r.name, role: r.role, username: u }; S.staff = r.name; S.bootPre = r.boot || null;
     lsSet('pin', S.pin); lsSet('user', JSON.stringify(S.user)); lsSet('lastUser', u);
     $('#loginPass').value = '';
-    boot();
-  } catch (e) { if (e.message !== 'AUTH') err(e.message); }
-  finally { btn.disabled = false; btn.textContent = 'Masuk'; }
+    boot(); morphOff(btn);
+  } catch (e) { if (e.message !== 'AUTH') err(e.message); await morphBad(btn, e); }
 }
 $('#loginForm').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
 $('#loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#loginPass').focus(); } });
@@ -1776,7 +1868,9 @@ async function boot() {
 $('#svcGroups').addEventListener('click', e => { if (e.target.id === 'retryBoot') boot(); });
 
 /* ---------- tabs ---------- */
+const TABS = ['new', 'orders', 'close', 'more'];
 function showTab(name) {
+  $('#tab-' + name).style.setProperty('--dx', Math.sign(TABS.indexOf(name) - TABS.indexOf(document.body.dataset.tab)) * 12 + 'px');
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('#tabbar button[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.dataset.tab = name;
@@ -2047,7 +2141,7 @@ async function askApproval(text, what) {
     const no = $('#apNo', ov), t0 = Date.now(); let over = false;
     const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('#apSec', ov).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 1000);
     const stop = () => { over = true; clearInterval(tick); };
-    const done = v => { stop(); ov.remove(); res(v); };
+    const done = v => { stop(); leave(ov); ov.remove(); res(v); };
     const end = (title, msg) => { stop(); $('#apT', ov).textContent = title; $('#apTx', ov).textContent = msg; $('.apwait', ov).remove(); no.textContent = 'Tutup'; no.onclick = () => done(''); };
     no.onclick = () => { rpcQ('approvalCancel', id).catch(() => {}); done(''); };
     const ask = async () => {
@@ -2295,7 +2389,7 @@ function openPaySheet(o) {
     if (method !== 'Hutang') setBase();
     quick(); change(); payLbl();
   };
-  function payLbl() { if (o.cart) $('#payOk', body).textContent = method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
+  function payLbl() { if (o.cart) $('#payOk', body).firstChild.data = method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
   S.payRe = null;
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
@@ -2465,10 +2559,10 @@ function openPaySheet(o) {
     const debt = payM() === 'Hutang', received = getAmt(), need = base();
     if (method === 'Saldo' && !split() && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
     if (!debt && (o.customer ? received < need : received <= 0 && !split())) return fieldErr(amt, o.customer ? 'Jumlah kurang dari total' : 'Masukkan jumlah pembayaran');
-    btn.disabled = true;
+    if (o.cart) btn.disabled = true; else morph(btn); // a new order: startPay knows whether it has to wait
     const chg = payM() === 'Cash' ? Math.max(received - need, 0) : 0, part = debt ? 0 : Math.min(received, need);
-    try { await o.onSubmit(method, split() ? depNow() : part, chg, cust, split() ? { method: rest, amount: part } : null); }
-    catch (e) { fail(e); btn.disabled = false; }
+    try { await o.onSubmit(method, split() ? depNow() : part, chg, cust, split() ? { method: rest, amount: part } : null, btn); }
+    catch (e) { fail(e); await morphBad(btn, e); }
   });
 }
 
@@ -2487,7 +2581,7 @@ function openCustPicker(q0, onPick, fixed) {
   let rows = [], seq = 0, tm = 0, full = null; // full: the last search whose answer held every match (the server sends at most 30)
   const dig = q => q.replace(/\D/g, ''), alt = q => phoneAlt(q, S.settings.CountryCode);
   const pick = (cs, q) => { const l = q.toLowerCase(), d = dig(q), a = alt(q); return cs.filter(c => !l || String(c.name).toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d)) || (a && String(c.phone).includes(a))); }; // the same rule as searchCustomers
-  const close = () => { clearTimeout(tm); seq++; ov.remove(); };
+  const close = () => { clearTimeout(tm); seq++; leave(ov); ov.remove(); };
   const paint = () => {
     list.innerHTML = rows.length ? rows.map((c, i) => {
       const mem = c.category === 'Member', pts = Number(c.points) || 0;
@@ -2576,7 +2670,7 @@ function askConfirm(title, text, okLabel, danger, noLabel, tiles) {
       '<div class="btnrow"><button class="btn" id="cfNo" data-ic="' + (CF_IC[noLabel] || 'back') + '" type="button">' + esc(noLabel || 'Kembali') + '</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes" data-ic="' + (CF_IC[okLabel] || 'Ready') + '" type="button">' + esc(okLabel || 'Ya') + '</button></div></div>';
     document.body.appendChild(ov);
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); done(none); } };
-    const done = v => { document.removeEventListener('keydown', key, true); ov.remove(); res(v); };
+    const done = v => { document.removeEventListener('keydown', key, true); leave(ov); ov.remove(); res(v); };
     document.addEventListener('keydown', key, true);
     $('#cfNo', ov).onclick = () => done(false);
     $('#cfYes', ov).onclick = () => done(true);
@@ -2616,7 +2710,7 @@ function openTopup() {
     if (!w && bn) $('#tuBal', body).innerHTML += (cust ? '<br>' : '') + 'Termasuk bonus <b>' + money(bn) + '</b>';
     if (!w && cust && mm && v >= mm && cust.category !== 'Member') $('#tuBal', body).innerHTML += '<br>' + esc(cust.name) + ' akan menjadi Member';
     $$('#tuQ .chip, #tuP .chip', body).forEach(c => { c.classList.toggle('on', +c.dataset.a === v); c.disabled = !!wrong(+c.dataset.a); c.style.opacity = c.disabled ? .4 : ''; });
-    $('#tuOk', body).textContent = 'Terima' + (v > 0 && !w ? ' ' + money(v).replace(' ', '\u00a0') : ''); // too long: the amount goes to a second row, whole
+    $('#tuOk', body).firstChild.data = 'Terima' + (v > 0 && !w ? ' ' + moRp(v) : '');
   };
   $('#tuX', body).onclick = closeSheet; $('#tuList', body).onclick = openTopupList;
   amt.addEventListener('input', () => { curInput(amt); paint(); });
@@ -2633,9 +2727,11 @@ function openTopup() {
     const btn = ev.currentTarget; btn.disabled = true;
     if (ask && v >= ask && !(await askConfirm('Terima ' + money(v) + '?', 'Top-up ' + cust.name + ' dengan ' + method + (bonusFor(v) ? ', bonus ' + money(bonusFor(v)) : '') + '. Pastikan jumlah uangnya benar.', 'Ya, terima'))) { btn.disabled = false; return; }
     try {
+      morph(btn);
       const r = await payOnce(['topup', cust.id, cust.deposit, v, method], ref => rpc('topup', { customerId: cust.id, amount: v, bonus: bonusFor(v), method: method, cashier: S.staff, ref: ref }));
-      if (r.top) showTopup(r.top, 'Top-up berhasil'); else { closeSheet(); toast('Top-up ' + money(v) + ' berhasil. Saldo: ' + money(r.balance)); }
-    } catch (e) { fail(e); btn.disabled = false; }
+      const on = await morphOk(btn, 'Diterima ' + moRp(v));
+      if (r.top && on) showTopup(r.top, 'Top-up berhasil'); else { if (on) closeSheet(); toast('Top-up ' + money(v) + ' berhasil. Saldo: ' + money(r.balance)); }
+    } catch (e) { fail(e); await morphBad(btn, e); }
   };
 }
 /* The top-up slip: the same rows for the screen, the browser print and the Bluetooth printer. */
@@ -2708,7 +2804,7 @@ function startPay() {
   openPaySheet({
     title: 'Pembayaran', due: t0.total, getDue: () => totals().total, customer: true, cart: true, split: true, preset: forCustInCart() ? S.forCust : S.back,
     onCancel: () => { resetPctx(); closeSheet(); },
-    onSubmit: async (method, amount, change, cust, rest) => {
+    onSubmit: async (method, amount, change, cust, rest, btn) => {
       if (!S.cart.length || S.cart.some(i => !(i.qty > 0))) throw new Error('Periksa jumlah item');
       S.cart.forEach(i => { // customer-only services (the server checks again)
         const v = S.services.find(x => x.id === i.serviceId); if (!v) return;
@@ -2739,11 +2835,14 @@ function startPay() {
       if (!navigator.onLine) order = offQueue(payload, snap);
       else if (!(method === 'Saldo' || tok || t.redeemPts > 0 || S.coupon)) order = bgSave(payload, snap); // the server checks Saldo, approvals, points and coupons first
       else {
+        morph(btn);
         try { order = await rpc('createOrder', payload); }
         catch (e) { if (e.net) throw new Error('Koneksi terputus. Tekan Bayar lagi di sini: pesanan tidak akan tersimpan dua kali.'); refFor = ''; throw e; }
         if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
-      resetPctx(true); clearForm(); showReceipt(order, { change, loads });
+      resetPctx(true); clearForm(); // before the green button: a page reloaded in that second must not bring the saved cart back
+      if (btn.classList.contains('mo')) await morphOk(btn, 'Tersimpan');
+      showReceipt(order, { change, loads });
       if (autoPrintOn() && (PR.dev || ethOn())) autoPrintClose(order, loads, change);
     }
   });
@@ -3041,6 +3140,7 @@ async function loadOrders(quiet) {
   const q = $('#q').value.trim();
   $$('#filters .chip').forEach(c => c.classList.toggle('on', c.dataset.f === (q ? 'all' : S.filter))); // a search looks in all orders, not only this tab
   const seq = ++ordSeq, call = quiet === true ? rpcQ : rpc, k = ordKey(), empty = !$('#orderList').children.length;
+  if (k !== ordK && !empty) $('#orderList').classList.add('wait');
   if (k !== ordK || empty) { ordK = k; ordN = 50; } // other tab, search or date: start again from the newest
   if (empty) {
     const c = offLoad('ordCache', null); // last list saved on this device: shown now, replaced when the fresh one arrives
@@ -3052,7 +3152,7 @@ async function loadOrders(quiet) {
     if (seq !== ordSeq) return;
     paintOrders(r.list, r.dash, r.more);
     lsSet('ordCache', JSON.stringify({ k, t: Date.now(), list: r.list.slice(0, 50), d: r.dash, m: r.more || r.list.length > 50 }));
-  } catch (e) { fail(e); const b = $('#ordMore'); if (b) b.disabled = false; if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Pesanan gagal dimuat</div>'; }
+  } catch (e) { fail(e); if (seq === ordSeq) $('#orderList').classList.remove('wait'); const b = $('#ordMore'); if (b) b.disabled = false; if (seq === ordSeq && !$('#orderList .order')) $('#orderList').innerHTML = '<div class="empty">Pesanan gagal dimuat</div>'; }
 }
 function paintOrders(list, d, more) {
   S.ords = list;
@@ -3060,6 +3160,8 @@ function paintOrders(list, d, more) {
   $('#btnTopup').hidden = !(depositOn() && !(S.user && (S.user.role === 'manager' || S.user.role === 'supervisor')));
   $('#stats').innerHTML = `<div><span>Penjualan hari ini</span><b>${money(d.sales)}</b></div>` + (depositOn() ? `<div class="dep"><span>Dibayar dengan saldo</span><b>${money(d.saldo || 0)}</b></div>` : '');
   $('#nActive').textContent = d.active; $('#nReady').textContent = d.ready; $('#nUnpaid').textContent = d.unpaidCount;
+  const was = {}, key = ordKey(), same = paintOrders.k === key && !still(); paintOrders.k = key;
+  if (same) $$('#orderList .order').forEach(e => { was[e.dataset.no] = e.getBoundingClientRect(); });
   const box = $('#orderList'), board = S.filter === 'active' && !$('#q').value.trim() && list.length > 0;
   box.className = board ? 'board' : '';
   box.innerHTML = !list.length ? '<div class="empty">Tidak ada pesanan</div>' : (board
@@ -3070,6 +3172,13 @@ function paintOrders(list, d, more) {
     : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
     (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore" data-ic="down">Tampilkan lagi</button>'
       : `<div class="ordend">${ORD_MAX} pesanan terbaru. Untuk yang lebih lama, cari nama atau pilih tanggal.</div>`);
+  if (!same || !Object.keys(was).length) return fadeIn(box, .3);
+  $$('.order', box).forEach(e => { // the same list again: a ticket that moved slides to its new place, a new one fades in
+    const a = was[e.dataset.no], b = e.getBoundingClientRect();
+    if (b.top > innerHeight || b.bottom < 0) return;
+    if (!a || Math.abs(a.top - b.top) > innerHeight) fadeIn(e);
+    else if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 1) e.animate({ transform: ['translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px)', 'none'] }, MV);
+  });
 }
 /* Days a ready order waits for its customer; orders that were ready before this was stored count from the day it started. */
 const waitDays = o => o.status === 'Ready' && o.readyAt ? Math.floor((Date.now() - parseD(o.readyAt).getTime()) / 864e5) : 0;
@@ -3296,11 +3405,13 @@ function renderDebtor(g, d) {
     openPaySheet({
       saldo: dep, title: 'Terima pembayaran', due: g.unpaid, who: g.name,
       onCancel: () => renderDebtor(g, d),
-      onSubmit: async (method, amount, change) => {
+      onSubmit: async (method, amount, change, cust, rest, btn) => {
         const r = await payOnce(['debt', g.key, g.unpaid, amount, method], ref => rpc('collectDebt', { key: g.key, method: method, amount: amount, cashier: S.staff, ref: ref }));
+        const next = rpc('debtors').catch(() => null), on = await morphOk(btn, (r.debtor ? 'Dibayar ' : 'Lunas ') + moRp(r.applied));
         toast('Pembayaran ' + money(r.applied) + ' tersimpan' + (r.debtor ? '' : ' \u00b7 lunas') + (change > 0 ? ' \u00b7 kembalian ' + money(change) : ''));
         if (document.body.dataset.tab === 'orders') loadOrders(true);
-        let nd; try { nd = await rpc('debtors'); } catch (e) { closeSheet(); return; } // paid already: never let Bayar run twice
+        if (!on) return;
+        const nd = await next; if (!nd) { closeSheet(); return; } // paid already: never let Bayar run twice
         const ng = r.debtor && nd.list.find(x => x.key === g.key);
         if (ng) renderDebtor(ng, nd); else renderDebts(nd);
       }
@@ -3315,14 +3426,15 @@ async function collect(o, thenPickup, fromList) {
   openPaySheet({
     saldo: dep, saldoOff: off, title: thenPickup ? 'Pelunasan' : 'Terima pembayaran', due: o.balance, allowLater: false, split: true, who: o.customer,
     onCancel: () => fromList ? closeSheet() : renderDetail(o),
-    onSubmit: async (method, amount, change, cust, rest) => {
+    onSubmit: async (method, amount, change, cust, rest, btn) => {
       let r = await payOnce(['pay', o.orderNo, o.paid, amount, method, rest ? rest.method + rest.amount : ''], ref => rpc('addPayment', o.orderNo, amount, method, S.staff, ref, rest));
       let late = null; // the payment is saved: a failed pick-up must not leave the payment window open
       if (thenPickup && r.balance <= 0) { try { r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); } catch (e) { late = e; } } // paid in full: now mark picked up
       if (late && late.message === 'AUTH') return;
+      const on = await morphOk(btn, (r.balance > 0 ? 'Dibayar ' : 'Lunas ') + moRp(amount + (rest ? rest.amount : 0)));
       if (late) toast('Sudah dibayar' + (change > 0 ? ', kembalian ' + money(change) : '') + ', tetapi belum ditandai diambil. Tandai sekali lagi.', true);
       else toast(change > 0 ? 'Dibayar \u00b7 kembalian ' + money(change) : 'Pembayaran tersimpan');
-      if (fromList) closeSheet(); else renderDetail(r);
+      if (on) { if (fromList) closeSheet(); else renderDetail(r); }
       if (document.body.dataset.tab === 'orders') loadOrders();
     }
   });
@@ -3592,7 +3704,7 @@ function scanOverlay(cb) {
   document.body.appendChild(ov); scanBack();
   const msg = (t, bad) => { const m = $('#skMsg', ov); if (m) { m.textContent = t; m.style.color = bad ? 'var(--bad)' : ''; } };
   let ctl = null;
-  const close = () => { if (ctl) { try { ctl.stop(); } catch (e) {} ctl = null; } ov.remove(); };
+  const close = () => { if (ctl) { try { ctl.stop(); } catch (e) {} ctl = null; } leave(ov); ov.remove(); };
   const give = c => { close(); cb(c); };
   const manual = () => { const v = $('#skIn', ov).value.trim(); if (v) give(v); };
   $('#skX', ov).onclick = close;
@@ -3732,12 +3844,13 @@ function lateSheet(c) {
   $('#ltNo', b).onclick = closeSheet;
   go.onclick = async () => {
     if (inp.value === '') return fieldErr(inp, 'Isi jumlah kas yang dihitung');
-    go.disabled = true;
+    morph(go);
     try {
       await rpc('saveClosing', { date: l.date, late: true, counted: curVal(inp.value), notes: $('#ltNote', b).value.trim(), cashier: S.staff });
-      closeSheet(); toast('Kas ' + fmtD(l.date) + ' tersimpan');
+      if (await morphOk(go, 'Tersimpan')) closeSheet();
+      toast('Kas ' + fmtD(l.date) + ' tersimpan');
       if (document.body.dataset.tab === 'close') loadClosing(); else refreshShift(true);
-    } catch (e) { fail(e); go.disabled = false; }
+    } catch (e) { fail(e); await morphBad(go, e); }
   };
 }
 function renderStart() {
@@ -3756,9 +3869,9 @@ function renderStart() {
   $('#clOpen').addEventListener('input', e => { curInput(e.target); qOn(); });
   $('#clQ').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('#clOpen').value = curFmt(+b.dataset.v); qOn(); };
   $('#clStart').onclick = async () => {
-    const btn = $('#clStart'); btn.disabled = true;
-    try { S.cl = await rpc('startShift', { date: S.cl.date, opening: curVal($('#clOpen').value) }); toast('Kasir dimulai'); renderClosing(); }
-    catch (e) { fail(e); btn.disabled = false; }
+    const btn = $('#clStart'); morph(btn);
+    try { S.cl = await rpc('startShift', { date: S.cl.date, opening: curVal($('#clOpen').value) }); const on = await morphOk(btn, 'Kasir dibuka'); toast('Kasir dimulai'); if (on && S.cl) renderClosing(); }
+    catch (e) { fail(e); await morphBad(btn, e); }
   };
 }
 /* Riwayat tutup kasir: one month, read from the server only while the accordion is open. HIST.m '' = this month. */
@@ -3871,12 +3984,12 @@ async function saveClosing() {
   if ($('#clCount').value === '') return fieldErr($('#clCount'), 'Isi jumlah kas yang dihitung');
   { const lim = cashAlert(), diff = curVal($('#clCount').value) - (curVal($('#clOpen').value) + S.cl.cash);
     if (lim > 0 && Math.abs(diff) > lim && !$('#clNotes').value.trim()) return fieldErr($('#clNotes'), 'Selisih ' + money(Math.abs(diff)) + ' melebihi batas. Isi catatan dulu.'); }
-  const btn = $('#clSave'); btn.disabled = true;
+  const btn = $('#clSave'); morph(btn);
   try {
     S.cl = await rpc('saveClosing', { date: S.cl.date, opening: curVal($('#clOpen').value),
       counted: curVal($('#clCount').value), notes: $('#clNotes').value.trim(), cashier: S.staff });
-    toast('Tutup kasir tersimpan'); renderClosing();
-  } catch (e) { fail(e); btn.disabled = false; }
+    const on = await morphOk(btn, 'Kasir ditutup'); toast('Tutup kasir tersimpan'); if (on && S.cl) renderClosing();
+  } catch (e) { fail(e); await morphBad(btn, e); }
 }
 /* Closing statement: one list of rows, drawn as HTML (browser print / preview) and as plain text (Bluetooth printer). */
 const nowStr = () => { const d = new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
