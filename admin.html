@@ -2135,7 +2135,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   if (v === 'reports') { v = 'overview'; A.goRep = true; } // Laporan merged into Ringkasan
   A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
-  const fn = { overview: vOverview, ops: vOps, services: vServices, promos: vPromosLoad, tx: vTx, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
+  const fn = { overview: vOverview, ops: vOps, services: vServicesLoad, promos: vPromosLoad, tx: vTx, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
   if (SUBSET[v]) SUB_OPEN.add(v);
   document.body.classList.toggle('ops-on', v === 'ops');
@@ -2216,7 +2216,6 @@ const APV = { list: [], busy: false };
 function apvTxt(q) {
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
   if (q.kind === 'topup') return ['Batalkan top-up \u00b7 ' + money(q.disc), [q.name, q.method]];
-  if (q.kind === 'edit') return ['Ubah berat atau jumlah' + (q.disc ? ' \u00b7 uang kembali ' + money(q.disc) : ''), [q.order, q.name, q.text.replace(/->/g, '\u2192').replace(/removed/g, 'dihapus'), 'total ' + money(q.was) + ' jadi ' + money(q.sub)]];
   if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ' \u00b7 uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
   return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ' \u00b7 ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
 }
@@ -3060,6 +3059,17 @@ function svcList() {
       <div class="card flush"><div class="tbl"><table class="cx-s"><thead><tr><th>Layanan</th><th class="num">Harga</th><th>Promo</th><th>POS</th><th></th></tr></thead><tbody>${rows.map(svcRow).join('')}</tbody></table></div></div>` : '';
   }).join('');
 }
+/* Services and promos come with the first load: asked again when their page opens, so a form never starts from an old price. */
+async function freshCat(tab, draw) {
+  const s = A.services, p = A.promos;
+  try {
+    const d = await rpc('bootstrap');
+    if (A.services !== s || A.promos !== p || JSON.stringify([s, p]) === JSON.stringify([d.services, d.promos])) return; // saved here meanwhile, or nothing new
+    A.services = d.services; A.promos = d.promos;
+    if (A.tab === tab) draw();
+  } catch (e) { /* the list on screen stays */ }
+}
+function vServicesLoad() { vServices(); freshCat('services', vServices); }
 function vServices() {
   const F = A.sv;
   $('#view').innerHTML = head('Layanan', 'Layanan laundry, harga, isi Paket, dan tampilan di POS.',
@@ -3086,7 +3096,7 @@ function vServices() {
   $('#view').onchange = async e => {
     const id = e.target.dataset.tg; if (!id) return;
     const s = A.services.find(x => x.id === id);
-    try { A.services = await rpc('saveService', { id: s.id, name: s.name, unit: s.unit, price: s.price, category: s.category, items: s.items || [], active: e.target.checked }); toast(e.target.checked ? 'Tampil di POS' : 'Disembunyikan dari POS'); paint(); }
+    try { A.services = await rpc('saveService', { id: s.id, active: e.target.checked, onlyActive: true }); toast(e.target.checked ? 'Tampil di POS' : 'Disembunyikan dari POS'); paint(); }
     catch (err) { fail(err); vServices(); }
   };
 }
@@ -3199,7 +3209,7 @@ function promoState(p) {
 }
 
 function vPromosLoad() {
-  vPromos();
+  vPromos(); freshCat('promos', vPromos);
   rpc('promoBurned').then(u => {
     u = u || []; const a = JSON.stringify(u), b = JSON.stringify(A.pUsed || []);
     A.pUsed = u;
@@ -3244,7 +3254,7 @@ function vPromos() {
     const id = e.target.dataset.pt; if (!id) return;
     const p = A.promos.find(x => x.id === id); if (!p) return;
     try {
-      A.promos = await rpc('savePromo', Object.assign({}, p, { serviceIds: promoSvcIds(p), active: e.target.checked }));
+      A.promos = await rpc('savePromo', { id: p.id, active: e.target.checked, onlyActive: true });
       toast(e.target.checked ? 'Promo aktif' : 'Promo nonaktif'); vPromos();
     } catch (err) { fail(err); vPromos(); }
   };
@@ -4488,6 +4498,7 @@ const LOG_ID = [
   [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],
   [/^Order voided$/, 'Pesanan dibatalkan'], [/^Used on this order$/, 'Dipakai di pesanan ini'], [/^Returned: order changed$/, 'Dikembalikan: pesanan diubah'], [/^Birthday bonus /, 'Bonus ulang tahun ']
 ];
+const LOG_CHG = ['Layanan', 'Promo', 'Pengaturan', 'Poin', 'Pelanggan', 'Quantity']; // the filter "Ubah"
 const logId = t => LOG_ID.reduce((s, r) => s.replace(r[0], r[1]), String(t || ''));
 const PTS_T = { Earn: 'Didapat', Redeem: 'Ditukar', Adjust: 'Penyesuaian', Birthday: 'Ulang tahun', Void: 'Batal', Expire: 'Hangus' };
 /* Void and Discount details hold plain numbers ("Total 50000"): show them as money. Quantity details and the typed reason stay as they are. Works for old entries too. */
@@ -4500,9 +4511,9 @@ function auDetail(x) {
 async function vAudit() {
   const T = A.audit;
   const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas: pesanan, void, ubah item, diskon, persetujuan, tutup kasir, saldo, login dan pengguna, outlet, impor, dan reset.') + `
+  $('#view').innerHTML = head('Log aktivitas', 'Catatan aktivitas: pesanan, void, diskon, persetujuan, tutup kasir, layanan dan harga, promo, pengaturan, poin, saldo, pelanggan, login dan pengguna, outlet, impor, dan reset.') + `
     <div class="toolbar" id="auBar">
-      ${[['', 'Semua'], ['Void', 'Void'], ['Quantity', 'Jumlah'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Closing', 'Kasir'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
+      ${[['', 'Semua'], ['Void', 'Void'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Closing', 'Kasir'], ['Ubah', 'Ubah'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Cari pengguna, pesanan, detail" value="${esc(T.q)}" style="min-width:220px">
       <div class="dgrp">
         <label class="dpill${T.from ? '' : ' none'}" for="auFrom">${dIco}<span>${T.from ? esc(fmtD(T.from)) : 'Dari tanggal'}</span><input type="date" id="auFrom" value="${esc(T.from)}" aria-label="Dari tanggal"></label>
@@ -4514,7 +4525,7 @@ async function vAudit() {
     </div><div class="card flush" id="auCard">${SK.rows(8)}</div>`;
   const paint = () => {
     const q = T.q.toLowerCase();
-    const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f) && (!q || (x.user + ' ' + x.orderNo + ' ' + auDetail(x)).toLowerCase().indexOf(q) >= 0));
+    const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f || (T.f === 'Ubah' && LOG_CHG.includes(x.action))) && (!q || (x.user + ' ' + x.orderNo + ' ' + auDetail(x)).toLowerCase().indexOf(q) >= 0));
     $('#auCount').textContent = rows.length + ' catatan' + (T.capped ? '. Hanya 300 terbaru per jenis, persempit tanggal.' : '');
     $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
       ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}</td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
@@ -5203,6 +5214,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       <div class="card set-card" id="sWaCard"><h3>Pesan WhatsApp</h3>
         <div class="swrow"><div><b>Tombol &amp; template WhatsApp</b><small id="sWaTxt"></small></div><label class="sw"><input class="add-sw" id="sWaOn" type="checkbox"${waOn() ? ' checked' : ''} aria-label="Pesan WhatsApp"><span></span></label></div>
         <div id="sWaBox">
+          <div class="swrow"><div><b>Tombol Ingatkan di POS</b><small id="sWrTxt"></small></div><label class="sw"><input class="add-sw" id="sWrOn" type="checkbox"${featOn('WaRemindOn') ? ' checked' : ''} aria-label="Tombol Ingatkan"><span></span></label></div>
           <div class="wa-col">
           <label class="field"><span>Pengingat bayar (Hutang)</span><textarea id="sWaD" rows="3" placeholder="${esc(WA_DEBT_DEF)}">${esc(s.WaDebt)}</textarea></label>
             <div class="hint">Pakai: {name} {shop} {outlet} {address} {phone} {amount} {count} {orders}</div>
@@ -5279,6 +5291,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
   $('#sGrEdit').onclick = () => editGreets(paintGr);
   paintGr();
   bindSw('#sWaOn', '#sWaTxt', '#sWaBox', 'Aktif. Tombol WhatsApp tampil di POS dan Back Office.', 'Nonaktif. Tombol WhatsApp disembunyikan di POS dan Back Office.');
+  const wrTxt = () => { $('#sWrTxt').textContent = $('#sWrOn').checked ? 'Aktif. Tampil di cucian yang belum diambil 3 hari atau lebih.' : 'Nonaktif. Tulisan merah belum diambil tetap tampil.'; };
+  $('#sWrOn').onchange = wrTxt; wrTxt(); // not bindSw: it would dim the whole card
   bindSw('#sAlOn', '#sAlTxt', '#sAlBox', 'Aktif. Batas diskon kasir, catatan selisih kas, dan banner berlaku.', 'Nonaktif. Batas dan banner peringatan dijeda. Angka batas tetap tersimpan.');
   bindSw('#sDiOn', '#sDiTxt', null, 'Aktif. Kasir bisa memberi diskon manual di keranjang POS.', 'Nonaktif. Kotak Diskon disembunyikan di keranjang POS.');
   bindSw('#sPrOn', '#sPrTxt', null, 'Aktif. Promo otomatis dan kupon berjalan di POS.', 'Nonaktif. Promo dan kupon tidak berjalan di POS. Menu Promo tetap ada.');
@@ -5469,7 +5483,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
       ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value, Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
       PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayList: JSON.stringify(PL.map(x => ({ name: x.name, on: x.on }))),
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
-      WaOn: $('#sWaOn').checked ? 'true' : 'false', WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
+      WaOn: $('#sWaOn').checked ? 'true' : 'false', WaRemindOn: String($('#sWrOn').checked), WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
       AlertsOn: $('#sAlOn').checked ? 'true' : 'false', MaxDiscPct: $('#sMaxD').value, CashAlertAmt: $('#sCashA').value.replace(/\D/g, ''), VoidAlertN: $('#sVoidA').value.replace(/\D/g, ''), DiscAlertN: $('#sDiscA').value.replace(/\D/g, ''),
       DiscountOn: $('#sDiOn').checked ? 'true' : 'false',
       PromoOn: $('#sPrOn').checked ? 'true' : 'false',
