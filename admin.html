@@ -2592,30 +2592,25 @@ const mdrOf = m => { let r = {}; try { r = JSON.parse(A.settings.MdrRules || '{}
 const mdrRules = () => Object.fromEntries([...new Set(payList().map(x => x.name).concat(Object.keys(MDR_DEF)))].map(m => [m, mdrOf(m)]));
 const canMdr = () => A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')); // same rule as the Operasional menu
 window.opsCtx = () => ({ mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
-/* Operasional in the Back Office style: same title, button, colours and corners. Its own menus and icon are hidden. */
+/* Operasional in the Back Office style: same title, button, colours and corners. Its own menus and icon are hidden; the round + stays. */
 const OPS_CSS = `:root{--bg:oklch(0.972 0.004 12);--surface:oklch(0.996 0.002 12);--wash:oklch(0.946 0.007 12);--wash2:oklch(0.920 0.010 12);--line:oklch(0.885 0.008 12);--ink:oklch(0.185 0.014 12);--mute:oklch(0.475 0.010 12);--faint:oklch(0.545 0.010 12);--r-card:16px;--r-in:10px}
 @media (prefers-color-scheme:dark){:root{--bg:oklch(0.148 0.010 12);--surface:oklch(0.184 0.011 12);--wash:oklch(0.224 0.013 12);--wash2:oklch(0.268 0.015 12);--line:oklch(0.295 0.014 12);--ink:oklch(0.948 0.006 12);--mute:oklch(0.715 0.010 12);--faint:oklch(0.625 0.012 12)}}
 .side,.tabs,.top .tic,.top .bn,.top .sync{display:none!important}.app{margin-left:0!important}
 .top,main{max-width:1400px;margin-inline:auto}
 .top{position:static!important;border:0;padding:24px 24px 4px}
 .top h1{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
-.fab{position:static!important;display:inline-flex;align-items:center;gap:6px;width:auto!important;height:40px!important;padding:0 16px;border-radius:10px;background:linear-gradient(135deg,var(--hero-a),var(--accent) 50%,var(--hero-b));box-shadow:none;color:#fff;font:600 14px/1 var(--font-sans);translate:none!important}
-.fab .ic{width:16px;height:16px}.fab:hover .ic,.fab:active .ic{transform:none}
-html.pg-report .fab{display:none}
 .btn{border-radius:10px}
-@media (max-width:640px){.top{padding:12px 12px 4px}.top h1{font-size:22px}.fab{height:44px!important}.icon-btn{width:44px!important;height:44px!important}.mlabel,.cal-tab,.fp,.chip,.sortb,.pg-b,.rp-exp-bar,.btn.sm,#rk-in,#rk-fold,.cal-c,.acc-h,.rt-tab,.dpill,#rr-tgl,.tlb,.seg>button{min-height:44px!important}.wkc em{font-size:12px!important}}`;
+@media (max-width:640px){.top{padding:12px 12px 4px}.top h1{font-size:22px}.icon-btn{width:44px!important;height:44px!important}.mlabel,.cal-tab,.fp,.chip,.sortb,.pg-b,.rp-exp-bar,.btn.sm,#rk-in,#rk-fold,.cal-c,.acc-h,.rt-tab,.dpill,#rr-tgl,.tlb,.seg>button{min-height:44px!important}.wkc em{font-size:12px!important}}`;
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
-  if (w && typeof w.goTo === 'function') { if (typeof w.renderAll === 'function') w.renderAll(); w.goTo(k); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
+  if (w && typeof w.goTo === 'function') { w.goTo(k); if (typeof w.renderAll === 'function') w.renderAll(); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
   try { localStorage.setItem('catatan-toko-v2-tab', k); } catch (e) {} // app opens on this page
   const t = $('#opsTpl').innerHTML, b = t.indexOf('<!--body-->');
   $('#view').innerHTML = '<iframe id="opsFrame" class="opsf" title="Operasional"></iframe>';
-  $('#opsFrame').srcdoc = '<!DOCTYPE html><html lang="id"><head>' + t.slice(0, b) + '</head><body>' + t.slice(b + 11) + '</body></html>';
+  $('#opsFrame').srcdoc = '<!DOCTYPE html><html lang="id"><head>' + t.slice(0, b) + '<style>' + OPS_CSS + '</style></head><body>' + t.slice(b + 11) + '</body></html>';
   $('#opsFrame').onload = function () {
     try { // same site: hide the app's own menus, the back office sidebar replaces them
-      const d = this.contentDocument, st = d.createElement('style');
-      st.textContent = OPS_CSS; d.head.appendChild(st);
-      const add = d.getElementById('fab'); add.append('Tambah'); d.querySelector('.top').append(add); // the floating + becomes the page's normal button
+      const d = this.contentDocument;
       const src = d.getElementById('sync'), chip = $('#opsSync'); // its sync status moves to the top bar; tap = sync again
       const ICO = { ok: '<path d="M5 12l5 5 9-10"/>', err: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', busy: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>', '': '<path d="M7 18h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 18z"/>' };
       const mirror = () => { const st2 = ['ok', 'err', 'busy'].find(c => src.classList.contains(c)) || ''; chip.className = 'osync ' + st2; chip.title = src.title; chip.setAttribute('aria-label', 'Sinkron: ' + src.textContent.trim()); chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[st2] + '</svg><span>' + esc(src.textContent.trim()) + '</span>'; };
@@ -5787,8 +5782,8 @@ h1,h2,h3,h4,p{margin:0}
 main{padding:12px calc(12px + var(--sr)) 24px calc(12px + var(--sl));max-width:1180px;margin:0 auto}
 .page{display:none}
 .page.on{display:block}
-.page.on :is(.datacol,.rp-wrap)>*{animation:pgIn .32s var(--ease) backwards}
-.page.on :is(.datacol,.rp-wrap)>:nth-child(2){animation-delay:50ms}.page.on :is(.datacol,.rp-wrap)>:nth-child(3){animation-delay:100ms}.page.on :is(.datacol,.rp-wrap)>:nth-child(n+4){animation-delay:150ms}
+.page.in :is(.datacol,.rp-wrap)>*{animation:pgIn .32s var(--ease) backwards}
+.page.in :is(.datacol,.rp-wrap)>:nth-child(2){animation-delay:50ms}.page.in :is(.datacol,.rp-wrap)>:nth-child(3){animation-delay:100ms}.page.in :is(.datacol,.rp-wrap)>:nth-child(n+4){animation-delay:150ms}
 @keyframes pgIn{from{opacity:0;transform:translateY(4px)}}
 
 /* ---------- floating bottom dock + Google Sites safe FAB ---------- */
@@ -6757,6 +6752,7 @@ async function sync() {
   } catch (e) { syncErr = e.message || String(e); }
   syncing = false; loading = false; setSync();
   if (changed || wasLoading || (syncErr && !sync.errShown)) renderAll();
+  if (wasLoading) enter();
   sync.errShown = !!syncErr;
   if (!syncErr && fin) autoKas();
   clearTimeout(sync.rt);
@@ -8136,6 +8132,10 @@ function syncCol() {
   if (document.documentElement.classList.contains('emb')) setInterval(() => { if (!document.hidden) go(); }, 350);
 })();
 
+function enter() { // the open page's cards come in one after another; while data loads they wait for it
+  const p = $('pg-' + cur); clearTimeout(enter.t); document.querySelectorAll('.page.in').forEach(x => x.classList.remove('in')); if (!p || loading) return;
+  void p.offsetWidth; p.classList.add('in'); enter.t = setTimeout(() => p.classList.remove('in'), 700);
+}
 function route(id) {
   if (!DEFS.some(d => d.id === id)) id = DEFS[0].id;
   if (id === cur) return;
@@ -8146,7 +8146,7 @@ function route(id) {
   document.querySelectorAll('[data-go]').forEach(b => b.getAttribute('data-go') === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('ttl-t').textContent = NAVF[id]; $('ttl-ic').innerHTML = `<use href="#i-${NAVI[id]}"/>`;
   document.title = NAVF[id] + ' · Red Wash Laundromat';
-  DEFS[ni].api.show(); syncCol();
+  DEFS[ni].api.show(); syncCol(); enter();
   sTo(scrollMem[id] || 0);
   try { localStorage.setItem(CK + '-tab', id); } catch (e) {}
 }

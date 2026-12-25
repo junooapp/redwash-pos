@@ -861,12 +861,12 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   font:600 13.5px/1.3 var(--font-sans);width:max-content;max-width:min(90vw,480px);
   opacity:0;pointer-events:none;transition:opacity var(--dur-short) var(--ease),transform var(--dur-short) var(--ease);
 }
+body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset-bottom))} /* no pay bar here: just above the raised Scan QR button */
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto}
 #toast.bad{background:var(--toast-bad-bg);color:var(--toast-bad-ink)}
 #toast.act{display:flex;align-items:center;gap:var(--s-3);padding-right:var(--s-1)}
 #toast .tact{appearance:none;border:0;background:var(--charge-pill-bg);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
-#toast .tact.wa{background:var(--ok);color:var(--card)}
-#toast.two{flex-wrap:wrap;gap:var(--s-2);padding:var(--s-3)}#toast.two span{flex:1 0 100%}#toast.two .tact{flex:1;min-height:40px}
+#toast .tact.wa{background:var(--ok-soft);color:var(--ok);min-height:40px}
 
 /* Lock Screen */
 #lock{
@@ -1045,7 +1045,20 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .say svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .say span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* "Ambil" is green already: green ring, "Diambil" on the same green. Square tiles shrink to a 56 px circle. "Bayar & Ambil" shows only the ring: green comes after the payment. */
-.mo::after{animation:none!important;opacity:0}
+/* The border is drawn here, not by the button: it shrinks and grows with the shape, so the circle has a whole one */
+.mo.mo::after{content:"";position:absolute;inset:-1px;border:1px solid var(--bd,transparent);border-radius:var(--r-sm);box-shadow:none;opacity:1;animation:none!important;pointer-events:none;transition:inset .42s var(--e),border-radius .42s var(--e),border-color .32s var(--e)}
+.sqbtn.mo.mo::after{border-radius:var(--r-md)}
+.mo.go.go::after{inset:-1px calc(50% - var(--h) / 2);border-radius:calc(var(--h) / 2);transition-timing-function:cubic-bezier(.3,.2,.2,1)}
+.sqbtn.mo.go.go::after{inset:calc(50% - 28px);border-radius:28px}
+:is(.btn.take,.btn.step,.order .adv).mo.mo[disabled]{--bd:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));border-color:transparent}
+:is(.btn.take,.btn.step,.order .adv).mo.mo.bad[disabled]{--bd:var(--acc)}
+/* Proses, Tandai siap and the status squares: burgundy ring on their own soft fill, then green like Ambil, or Gagal */
+:is(.btn.step,.order .adv):not(.take,.topay).mo[disabled]{--bd:var(--acc-rule);opacity:1;cursor:progress;background:var(--acc-soft);box-shadow:inset 0 0 0 400px transparent}
+.order.owe .adv:not(.take,.topay).mo[disabled]{background:var(--card)}
+:is(.btn.step,.order .adv):not(.take,.topay).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
+:is(.btn.step,.order .adv):not(.take,.topay).mo .ring{stroke:var(--acc)}
+:is(.btn.step,.order .adv):not(.take,.topay).mo.mo.ok[disabled]{--bd:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px var(--ok-soft)}
+:is(.btn.step,.order .adv):not(.take,.topay).mo.mo.bad[disabled]{--bd:var(--acc);box-shadow:inset 0 0 0 400px var(--acc)}
 .btn.take.mo[disabled],.order .adv.take.mo{opacity:1;cursor:progress;background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px transparent}
 :is(.btn.take,.order .adv).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
 .order .adv.mo.go{clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
@@ -1323,17 +1336,17 @@ function leave(el, over) {
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
-function toast(msg, bad, ...acts) { // acts: { label, run, cls } adds a button each, e.g. undo
+function toast(msg, bad, ...acts) { // acts: { label, run, cls } adds a button each
   const t = $('#toast'); t.style.bottom = ''; // morphBad can have moved it
   const hide = () => { t.classList.remove('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; t.textContent = ''; }, 300); }; // colour and words stay until it has faded
   t.setAttribute('aria-live', bad ? 'assertive' : 'polite');
-  t.innerHTML = '<span>' + esc(msg) + '</span>'; t.className = 'on' + (bad ? ' bad' : '') + (acts.length ? ' act' : '') + (acts.length > 1 ? ' two' : '');
+  t.innerHTML = '<span>' + esc(msg) + '</span>'; t.className = 'on' + (bad ? ' bad' : '') + (acts.length ? ' act' : '');
   acts.forEach(a => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tact' + (a.cls ? ' ' + a.cls : ''); b.textContent = a.label; if (a.ic) b.dataset.ic = a.ic;
     b.onclick = () => { clearTimeout(toast.t); hide(); a.run(); };
     t.appendChild(b);
   });
-  clearTimeout(toast.t); toast.t = setTimeout(hide, acts.length > 1 ? 10000 : acts.length ? 6000 : bad ? 4500 : 2600);
+  clearTimeout(toast.t); toast.t = setTimeout(hide, acts.length ? 6000 : bad ? 4500 : 2600);
 }
 function fieldErr(el, msg) { // error shown under its field (and announced), cleared on the next keystroke
   if (!el) return toast(msg, true);
@@ -1822,9 +1835,10 @@ async function refreshView() {
     } catch (e) { /* ignore */ }
   }
 }
-let taking = 0; // tickets whose pickup is being saved
+const doneWord = s => s === 'Picked Up' ? 'Diambil' : slabel(s); // on the button after saving: short
+let taking = 0; // tickets whose new status is being saved
 async function syncTick(force) {
-  if (document.hidden || !S.pin || SYNC.busy || !$('#lock').hidden || taking || $('.sqbtn.mo')) return; // a pickup is being saved: next tick
+  if (document.hidden || !S.pin || SYNC.busy || !$('#lock').hidden || taking || $('.sqbtn.mo')) return; // a status is being saved: next tick
   SYNC.busy = true;
   try {
     const r = await rpcQ('rev');
@@ -2643,7 +2657,6 @@ const TILE = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   ban: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
   redo: '<path d="M20 5v5h-5"/><path d="M19.5 10A8 8 0 1 0 20 13.5"/>',
-  undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9"/>',
   send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/>',
   cart: '<path d="M3 4h2.5l2.2 11h10.6L20.5 7.5H6.2"/><circle cx="9" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
@@ -3244,22 +3257,18 @@ function advBtn(o) {
   return `<button class="adv${pay ? ' topay' : n[0] === 'Picked Up' ? ' take' : ''}" type="button" data-ic="${pay ? 'pay' : n[0]}" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
 }
 async function advance(b) {
-  const { no, to, from } = b.dataset, take = to === 'Picked Up';
-  if (take) { taking++; morph(b); }
+  const { no, to, from } = b.dataset;
+  taking++; morph(b);
   try {
-    if (take && b.dataset.pay === '1') { await collect(await rpc('getOrder', no), true, true, b); return morphOff(b); }
+    if (b.dataset.pay === '1') { await collect(await rpc('getOrder', no), true, true, b); return morphOff(b); }
     const r = await rpc('setStatus', no, to, S.staff, from); // from: the server refuses when another device moved the order meanwhile
-    if (take) await morphOk(b, 'Diambil');
-    undoStatus(no, from, to, null, '', r);
-  } catch (e) { fail(e); if (take) await morphBad(b, e); }
-  finally { if (take) taking--; if (!taking) loadOrders(true); } // the last ticket reloads the list, so no other one is repainted in the middle
+    await morphOk(b, doneWord(to));
+    statusToast(no, to, '', r);
+  } catch (e) { fail(e); await morphBad(b, e); }
+  finally { taking--; if (!taking) loadOrders(true); } // the last ticket reloads the list, so no other one is repainted in the middle
 }
-function undoStatus(no, from, to, after, who = '', o) { // status changes go out at once; the toast offers a way back (not after a pickup), and for a ready order (o) the message to the customer
-  if (!from || from === to || to === 'Picked Up') return toast(who + no + ': ' + slabel(to));
-  toast(who + no + ': ' + slabel(to), false, ...(to === 'Ready' && o && o.phone && waOn() ? [{ label: 'Kabari pelanggan', ic: 'wa', cls: 'wa', run: () => sendWa(o) }] : []), { label: 'Urungkan', ic: 'undo', run: async () => {
-    try { const r = await rpc('setStatus', no, from, S.staff, to); toast(no + ': kembali ke ' + slabel(from)); loadOrders(true); if (after) after(r); }
-    catch (e) { fail(e); loadOrders(true); }
-  } });
+function statusToast(no, to, who = '', o) { // for a ready order (o) the toast offers the message to the customer
+  toast(who + no + ': ' + slabel(to), false, ...(to === 'Ready' && o && o.phone && waOn() ? [{ label: 'Kabari pelanggan', ic: 'wa', cls: 'wa', run: () => sendWa(o) }] : []));
 }
 $('#orderList').addEventListener('click', e => {
   if (e.target.id === 'ordMore') { e.target.disabled = true; ordN = Math.min(ORD_MAX, $$('#orderList .order').length + 50); loadOrders(); return; }
@@ -3367,15 +3376,15 @@ function renderDetail(o) {
 }
 async function changeStatus(o, status, b) {
   if (status === o.status) return;
-  const take = status === 'Picked Up'; if (take) morph(b);
-  if (take && o.balance > 0) return collect(o, true, false, b); // pay first; the status changes after payment
+  morph(b);
+  if (status === 'Picked Up' && o.balance > 0) return collect(o, true, false, b); // pay first; the status changes after payment
   try {
     const r = await rpc('setStatus', o.orderNo, status, S.staff, o.status);
-    if (!take || await morphOk(b, 'Diambil')) renderDetail(r);
+    if (await morphOk(b, doneWord(status))) renderDetail(r);
     if (document.body.dataset.tab === 'orders') loadOrders();
-    undoStatus(o.orderNo, o.status, status, r2 => { if (S.open && S.open.no === o.orderNo && !$('#overlay').hidden) renderDetail(r2); }, '', r);
+    statusToast(o.orderNo, status, '', r);
   }
-  catch (e) { fail(e); if (take) await morphBad(b, e); }
+  catch (e) { fail(e); await morphBad(b, e); }
 }
 /* ======================= HUTANG (customers with unpaid balances) ======================= */
 const ageTxt = c => { if (!c) return ''; const d = Math.floor((Date.now() - parseD(c).getTime()) / 864e5); return d <= 0 ? 'hari ini' : d + ' hari'; };
@@ -3687,7 +3696,7 @@ async function showScanned(o) {
       const no = $('#cfNo'); no.disabled = true; // Lihat detail would show the old status
       try {
         await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); await morphOk(b, 'Diambil');
-        undoStatus(o.orderNo, o.status, 'Picked Up', null, o.customer + ' \u00b7 ');
+        statusToast(o.orderNo, 'Picked Up', o.customer + ' \u00b7 ');
         if (document.body.dataset.tab === 'orders') loadOrders(true);
         return true;
       } catch (e) { fail(e); if (e && e.message === 'AUTH') return true; await morphBad(b, e); no.disabled = false; return false; }
