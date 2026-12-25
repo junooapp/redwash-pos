@@ -644,6 +644,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .b-Picked,.b-Off{background:var(--fill);color:var(--muted)}
 .b-Unpaid,.b-Void,.b-Expired{background:var(--bad-soft);color:var(--bad)}
 .b-Sup{background:var(--acc-soft);color:var(--acc)}
+.pls{display:flex;flex-wrap:wrap;gap:var(--s-1)}
 .hst{display:flex;flex-wrap:wrap;gap:var(--s-1)}
 .pnm{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2)}
 .cx-h td:first-child{white-space:nowrap}
@@ -730,10 +731,23 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 /* Top-up report: per method and per cashier side by side */
 .tu-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);margin-bottom:var(--s-3)}
 .tu-two .card{margin:0}
+/* Paid with saldo per 10 days: above "Dikembalikan" on a phone, its own row under the four cards on a computer */
+#view .kpis .tu-ten{grid-column:1/-1;margin:0}#view .kpis .tu-ten+.kpi{grid-column:span 2}
+.tu-ten>div{display:grid;gap:2px var(--s-4);padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.tu-ten>div:last-child{padding-bottom:0}
+.tu-ten p{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-2);margin:0;min-height:28px;font-variant-numeric:tabular-nums}
+.tu-ten p span{color:var(--muted);font-size:13px}.tu-ten p b{white-space:nowrap}
+.tu-ten .tot span{color:var(--ink);font-weight:600}.tu-ten .tot b{color:var(--acc)}
+@media (min-width:601px){.tu-ten>div{grid-template-columns:repeat(4,minmax(0,1fr))}.tu-ten p{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px}.tu-ten .tot{order:1}}
+@media (min-width:1101px){#view .kpis .tu-ten{order:1}}
+@media (min-width:1280px){#view .kpis:has(.tu-ten):not(:has(.spark)){grid-auto-flow:row;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}}
 /* Multi-select combos & Top-up modal */
 .msbtn{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:100%;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);cursor:pointer;text-align:left}
 .msbtn svg{flex:0 0 auto;color:var(--muted)}
 .msbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pterms{white-space:pre-line;overflow-wrap:anywhere;background:var(--fill);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);font-size:13.5px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.seg.full.g2{display:grid;grid-template-columns:1fr 1fr}
+#pLimit button[hidden],.swrow[hidden],#pStackBox[hidden]{display:none!important}
 .mspanel{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-2);margin-top:var(--s-2);max-height:240px;overflow:auto}
 .mspanel[hidden]{display:none}
 /* customer lists in Ubah layanan and promo forms: even 8px steps inside, a field's gap after */
@@ -2810,7 +2824,7 @@ async function vOverview() {
       <div class="kpis">
         ${kpiCard('k-om', 'Omset', money(omset), d.orders + ' pesanan', 'cash', 'acc', { hero: true, go: ['payments', 'Buka pembayaran'] })}
         ${kpiCard('k-pj', 'Penjualan', money(d.orderValue), 'Rata-rata ' + money(d.avgTicket) + ' / pesanan', 'bag', 'info', { go: ['orders', 'Buka pesanan'] })}
-        ${kpiCard('k-pd', 'Promo &amp; Diskon', money(d.promoOff + d.manualOff + (d.bonusUsed || 0)), 'Promo ' + money(d.promoOff) + ' · lainnya ' + money(d.manualOff) + (d.bonusUsed ? ' · bonus terpakai ' + money(d.bonusUsed) : ''), 'tag', 'warn', { go: ['promo', 'Lihat performa promo'] })}
+        ${kpiCard('k-pd', 'Promo &amp; Diskon', money(d.promoOff + d.manualOff + (d.bonusUsed || 0)), 'Promo ' + money(d.promoOff) + ' · lainnya ' + money(d.manualOff) + (d.bonusUsed ? ' · bonus saldo ' + money(d.bonusUsed) : ''), 'tag', 'warn', { go: ['promo', 'Lihat performa promo'] })}
         ${kpiCard('k-hu', 'Hutang', money(d.periodUnpaid || 0), (d.periodUnpaidOrders || 0) + ' pesanan' + (d.voids ? ' · ' + d.voids + ' di-void' : ''), 'clock', 'bad', { neg: (d.periodUnpaid || 0) > 0, go: pageBtn('debts') && ['debts', 'Buka Hutang'] })}
         ${d.topTotal ? kpiCard('k-tu', 'Top-up Saldo', money(d.topTotal), 'Tidak termasuk Omset', 'plus', 'ok', { go: pageBtn('topups') && ['topups', 'Buka Top-up saldo'] }) : ''}
       </div>
@@ -3100,12 +3114,13 @@ function offerTxt(p) { const t = offerBase(p); const m = p.maxOff && p.type !== 
 function offerBase(p) {
   if (p.type === 'percent') return 'Diskon ' + p.value + '%';
   if (p.type === 'amount') return 'Potong ' + money(p.value) + ' per unit';
-  if (p.type === 'free') return 'Gratis ' + qtyId(p.value) + ' x ' + svcName(p.freeId);
+  if (p.type === 'order') return 'Potong ' + money(p.value) + ' per pesanan';
+  if (p.type === 'free') return 'Gratis ' + qtyId(p.value) + ' x ' + svcName(p.freeId) + (p.repeat ? ', berlaku kelipatan' : '');
   return 'Harga khusus ' + money(p.value) + ' per unit';
 }
 function whoTxt(p) {
   const n = (p.customerIds || []).length;
-  return (n ? n + ' pelanggan' : (p.code ? 'Kode ' + p.code : (p.audience ? 'Khusus ' + p.audience : 'Semua orang'))) + (p.singleUse ? ' · sekali pakai' : (p.oncePerCustomer ? ' · sekali per pelanggan' : '')) + (p.methods && p.methods.length ? ' · khusus ' + p.methods.map(x => x === 'Saldo' ? 'Deposit' : x).join('/') : '');
+  return (n ? n + ' pelanggan' : (p.code ? 'Kode ' + p.code : (p.audience ? 'Khusus ' + p.audience : 'Semua orang'))) + (p.singleUse ? ' · sekali pakai' : (p.newOnly ? ' · pesanan pertama' : p.oncePerCustomer ? ' · sekali per pelanggan' : '')) + (p.methods && p.methods.length ? ' · khusus ' + p.methods.map(x => x === 'Saldo' ? 'Deposit' : x).join('/') : '');
 }
 const incl = s => (s.items || []).map(it => { const n = (A.services.find(x => x.id === it.id) || {}).name; return n ? n + (it.qty > 1 ? ' ×' + qtyId(it.qty) : '') : ''; }).filter(Boolean).join(', ');
 A.sv = { q: '', cat: '' };
@@ -3285,26 +3300,27 @@ function promoState(p) {
 
 function vPromosLoad() {
   vPromos(); freshCat('promos', vPromos);
-  rpc('promoBurned').then(u => {
-    u = u || []; const a = JSON.stringify(u), b = JSON.stringify(A.pUsed || []);
-    A.pUsed = u;
+  Promise.all([rpc('promoBurned'), rpc('promoCounts')]).then(([u, n]) => {
+    u = u || []; n = n || {}; const a = JSON.stringify([u, n]), b = JSON.stringify([A.pUsed || [], A.pCount || {}]);
+    A.pUsed = u; A.pCount = n;
     if (a !== b && A.tab === 'promos') vPromos();
   }).catch(() => {});
 }
+const quotaFull = p => p.quota > 0 && ((A.pCount || {})[p.id] || 0) >= p.quota;
 function vPromos() {
   const rowOf = p => {
     const st = promoState(p);
     const mine = promoMine(p);
-    return `<tr${mine ? ` class="click" data-ed="${esc(p.id)}"` : ''}><td><div class="pnm">${mine ? `<button class="pname" type="button">${esc(p.name)}</button>` : `<b>${esc(p.name)}</b>`}${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</div>${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
+    return `<tr${mine ? ` class="click" data-ed="${esc(p.id)}"` : ''}><td><div class="pnm">${mine ? `<button class="pname" type="button">${esc(p.name)}</button>` : `<b>${esc(p.name)}</b>`}${isUsed(p) ? ' ' + badge('Terpakai', 'Received') : quotaFull(p) ? ' ' + badge('Kuota habis', 'Expired') : (st === 'Scheduled' || st === 'Expired' ? ' ' + badge(st === 'Scheduled' ? 'Terjadwal' : 'Kedaluwarsa', st) : '')}</div>${olPromoUi() ? `<div class="muted small">${(p.outlets || []).length ? esc(p.outlets.map(olNm).join(', ')) : 'Semua outlet'}</div>` : ''}${p.quota ? `<div class="muted small">Kuota ${num((A.pCount || {})[p.id] || 0)} dari ${num(p.quota)}</div>` : ''}</td><td title="${esc(promoSvcIds(p).map(svcName).join(', '))}">${esc(promoSvcTxt(p))}</td><td>${esc(offerTxt(p))}</td>
       <td class="small">${esc(whoTxt(p))}</td>
-      <td>${p.minQty ? qtyId(p.minQty) : '–'}</td>
-      <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}</td>
+      <td>${[p.minQty ? qtyId(p.minQty) + (p.minAll ? ' (digabung)' : '') : '', p.minSpend ? money(p.minSpend) : ''].filter(Boolean).join('<br>') || '–'}</td>
+      <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' → ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}${p.from ? `<div class="muted">Pukul ${esc(p.from)}–${esc(p.to)}</div>` : ''}</td>
       <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Nonaktif'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label></td>
       <td class="num">${mine ? `<button class="btn sm danger" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
   };
-  const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Min. jumlah</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
+  const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Minimal</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
-  const used = A.promos.filter(isUsed), live = A.promos.filter(p => !isUsed(p) && promoState(p) === 'Live'), rest = A.promos.filter(p => !isUsed(p) && promoState(p) !== 'Live');
+  const used = A.promos.filter(isUsed), isLive = p => promoState(p) === 'Live' && !quotaFull(p), live = A.promos.filter(p => !isUsed(p) && isLive(p)), rest = A.promos.filter(p => !isUsed(p) && !isLive(p));
   $('#view').innerHTML = head('Promo', promoOn() ? 'Diskon otomatis dan kode kupon yang dipakai saat bayar di POS.' : 'Promo &amp; kupon sedang nonaktif di Pengaturan. Promo tidak berjalan di POS.',
     '<button class="btn" id="prPerf">Performa</button> <button class="btn primary" id="prAdd">Promo baru</button>') +
     (A.promos.length
@@ -3343,6 +3359,53 @@ function genCode() {
   catch (e) { for (let i = 0; i < 10; i++) s += all.charAt(Math.floor(Math.random() * all.length)); }
   return (/[A-Z]/.test(s) && /[2-9]/.test(s)) ? s : genCode();
 }
+/* The promo's terms in words, for WhatsApp or a poster: only what is set. */
+function promoTerms(p) {
+  const cu = p.customerIds.length, by = p.methods.map(x => x === 'Saldo' ? 'saldo deposit' : x).join(' atau '), l = [];
+  l.push('Berlaku untuk: ' + promoSvcIds(p).map(id => id === 'ALL' ? 'semua layanan' : svcName(id)).join(', '));
+  if (p.minSpend) l.push('Minimal belanja ' + money(p.minSpend) + (promoSvcIds(p)[0] === 'ALL' ? '' : ' untuk layanan tersebut'));
+  if (p.minQty) l.push('Minimal ' + qtyId(p.minQty) + (promoSvcIds(p)[0] !== 'ALL' && promoSvcIds(p).length < 2 ? '' : p.minAll ? ', jumlah semua layanan promo digabung' : ' per layanan'));
+  if (p.repeat) l.push('Berlaku kelipatan');
+  if (p.start || p.end) l.push('Periode: ' + (p.start ? (p.end ? '' : 'mulai ') + fmtD(p.start) : '') + (p.end ? (p.start ? ' sampai ' : 'sampai ') + fmtD(p.end) : ''));
+  if (p.days.length) l.push('Hari: ' + daysTxt(p));
+  if (p.from) l.push('Pukul ' + p.from + ' sampai ' + p.to + ' WIB');
+  if (p.code) l.push('Sebutkan kode ' + p.code + ' ke kasir');
+  if (cu) l.push('Khusus pelanggan terpilih'); else if (p.audience) l.push(p.audience === 'Member' ? 'Khusus Member' : 'Khusus pelanggan yang bukan Member');
+  if (p.newOnly) l.push('Khusus pesanan pertama pelanggan baru, dengan nomor HP');
+  if (p.oncePerCustomer) l.push('Satu kali per pelanggan' + (cu ? '' : ', dengan nomor HP'));
+  if (p.singleUse) l.push('Kode hanya bisa dipakai satu kali');
+  if (p.quota) l.push('Kuota ' + num(p.quota) + ' pesanan pertama');
+  if (by) l.push('Seluruh tagihan dibayar dengan ' + by);
+  if (p.noCombine) l.push('Tidak bisa digabung dengan promo lain, diskon tambahan, atau poin');
+  if (!p.stackTier && p.audience !== 'Guest' && tierOnA()) l.push('Tidak digabung dengan diskon Member. Yang terbesar berlaku');
+  if (olPromoUi() && p.outlets.length) l.push('Berlaku di outlet: ' + p.outlets.map(olNm).join(', '));
+  return '*' + (p.name.trim() || 'Nama promo') + '*\n' + offerBase({ ...p, repeat: false }) + (p.maxOff ? ', maksimal ' + money(p.maxOff) + ' per pesanan' : '') + '\n\nSyarat dan ketentuan:\n' + l.map(x => '- ' + x).join('\n');
+}
+const tierOnA = () => /^(true|1|on|yes)$/i.test(String(A.settings.TierOn || '')) && tiersOfA().length > 0;
+/* Likely mistakes: asked about before the promo is saved. Each service is tried with the smallest order that gets the promo. */
+function promoDoubts(p) {
+  const out = [], today = ymd(new Date()), gift = p.type === 'free' ? Math.round(((A.services.find(x => x.id === p.freeId) || {}).price || 0) * p.value) : 0;
+  const some = (l, t) => l.slice(0, 3).map(t || (x => x.n)).join(', ') + (l.length > 3 ? ' dan ' + (l.length - 3) + ' lainnya' : '');
+  const rows = A.services.filter(x => promoHas(p, x.id) && x.price > 0).map(x => {
+    const q = Math.max(p.minQty || 1, Math.ceil((p.minSpend || 0) / x.price)), base = Math.round(x.price * q);
+    const off = p.type === 'percent' ? base * p.value / 100 : p.type === 'amount' ? p.value * q : p.type === 'order' ? p.value : p.type === 'price' ? base - p.value * q : 0;
+    return { n: x.name, base: base, left: Math.max(0, base - Math.round(Math.min(Math.max(off, 0), p.maxOff || Infinity))), dear: p.type === 'price' && p.value >= x.price };
+  });
+  const dear = rows.filter(x => x.dear), free = rows.filter(x => !x.left), half = rows.filter(x => x.left && x.left < x.base / 2), lose = rows.filter(x => gift >= x.base);
+  if (dear.length) out.push('Harga khusus ' + money(p.value) + ' tidak lebih murah dari harga normal: ' + some(dear) + '.');
+  if (free.length) out.push('Pesanan kecil menjadi gratis: ' + some(free, x => x.n + ' ' + money(x.base)) + (p.end ? '.' : ', tanpa tanggal selesai.'));
+  if (half.length) out.push('Potongan lebih dari setengah harga: ' + some(half, x => x.n + ' ' + money(x.base) + ' menjadi ' + money(x.left)) + '.');
+  if (lose.length) out.push('Item gratis (' + money(gift) + ') sama atau lebih mahal dari belanjanya: ' + some(lose, x => x.n + ' ' + money(x.base)) + '.');
+  if ((p.type === 'amount' || p.type === 'order') && p.value < 100) out.push('Potongannya hanya ' + money(p.value) + '.');
+  if (p.end && p.end < today) out.push('Periode promo sudah lewat (' + fmtD(p.end) + ').');
+  else if (p.end && p.days.length) {
+    const d = new Date((p.start > today ? p.start : today) + 'T12:00:00Z'), hit = [0, 1, 2, 3, 4, 5, 6].some(i => { const x = new Date(+d + i * 864e5); return x.toISOString().slice(0, 10) <= p.end && p.days.includes(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.getUTCDay()]); });
+    if (!hit) out.push('Tidak ada hari ' + daysTxt(p) + ' di dalam periode ini, jadi promo tidak pernah berlaku.');
+  }
+  if (p.audience === 'Guest' && p.methods.length === 1 && p.methods[0] === 'Saldo') out.push('Guest yang top-up otomatis menjadi Member, jadi hampir tidak ada yang bisa memakai promo ini.');
+  if (p.audience === 'Member' && p.newOnly) out.push('Member biasanya sudah pernah memesan, jadi hampir tidak ada yang bisa memakai promo ini.');
+  return out;
+}
 function editPromo(v) {
   const sel = new Set(v ? promoSvcIds(v) : ['ALL']);          // services this promotion applies to
   const mopts = methodsList().concat(depOnA() ? ['Saldo'] : []), msel = new Set(v && v.methods ? v.methods : []);
@@ -3350,7 +3413,7 @@ function editPromo(v) {
   const metN = x => (x === 'Saldo' ? 'Deposit' : x) + (moff.includes(x) ? ' (nonaktif)' : '');
   const cus = new Set(v ? (v.customerIds || []) : []);         // customers who can get it (empty = everyone)
   const olAll = olList().length === A.outlets.length, osel = new Set(v ? (v.outlets || []) : (olList().length === 1 ? [olList()[0].code] : []));
-  let who = v && v.code ? 'code' : (cus.size ? 'some' : (v && v.audience ? v.audience.toLowerCase() : 'all')), limit = v && v.singleUse ? 'single' : (v && v.oncePerCustomer ? 'once' : 'none'), dsel = new Set(v && v.days ? v.days : []);
+  let who = v && v.code ? 'code' : (cus.size ? 'some' : (v && v.audience ? v.audience.toLowerCase() : 'all')), limit = v && v.singleUse ? 'single' : v && v.newOnly ? 'new' : (v && v.oncePerCustomer ? 'once' : 'none'), dsel = new Set(v && v.days ? v.days : []);
   const chev = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const m = openModal(`
     <h3>${v ? 'Ubah promo' : 'Promo baru'}</h3>
@@ -3367,7 +3430,8 @@ function editPromo(v) {
     <div class="two">
       <label class="field"><span>Jenis</span><select id="pType">
         <option value="percent"${!v || v.type === 'percent' ? ' selected' : ''}>Diskon %</option>
-        <option value="amount"${v && v.type === 'amount' ? ' selected' : ''}>Potongan harga</option>
+        <option value="amount"${v && v.type === 'amount' ? ' selected' : ''}>Potongan per unit</option>
+        <option value="order"${v && v.type === 'order' ? ' selected' : ''}>Potongan per pesanan</option>
         <option value="price"${v && v.type === 'price' ? ' selected' : ''}>Harga khusus</option>
         <option value="free"${v && v.type === 'free' ? ' selected' : ''}>Item gratis</option></select></label>
       <label class="field"><span id="pValLbl">Nilai</span><input id="pVal" type="number" inputmode="decimal" min="0" value="${v ? v.value : ''}"></label>
@@ -3377,7 +3441,13 @@ function editPromo(v) {
     <div class="hint" id="pHint"></div>
     <label class="field" id="pMaxBox" style="margin-top:12px"><span>Diskon maksimal (opsional)</span><input id="pMax" type="text" inputmode="numeric" autocomplete="off" data-rp value="${v && v.maxOff ? num(v.maxOff) : ''}" placeholder="Tanpa batas">
       <div class="hint">Potongan terbesar promo ini untuk satu pesanan, semua baris digabung. Contoh: diskon 50% dengan maksimal 40000 tidak pernah memotong lebih dari Rp 40.000. Kosong berarti tanpa batas.</div></label>
-    <label class="field" style="margin-top:12px"><span id="pMinLbl">Jumlah minimal (opsional)</span><input id="pMin" type="number" inputmode="decimal" min="0" value="${v && v.minQty ? v.minQty : ''}" placeholder="0"></label>
+    <div class="two" style="margin-top:12px">
+      <label class="field"><span id="pMinLbl">Jumlah minimal (opsional)</span><input id="pMin" type="number" inputmode="decimal" min="0" value="${v && v.minQty ? v.minQty : ''}" placeholder="0"></label>
+      <label class="field"><span>Minimal belanja (opsional)</span><input id="pSpend" type="text" inputmode="numeric" autocomplete="off" data-rp value="${v && v.minSpend ? num(v.minSpend) : ''}" placeholder="0"></label>
+    </div>
+    <div class="hint" id="pMinHint" style="margin:-8px 0 12px"></div>
+    <div class="swrow" id="pAllBox" hidden><div><b>Gabungkan jumlah semua layanan</b><small>Aktif: 3 kg Cuci dan 3 kg Setrika dihitung 6. Nonaktif: tiap layanan harus mencapai minimal sendiri.</small></div><label class="sw"><input id="pAll" type="checkbox"${v && v.minAll ? ' checked' : ''}><span></span></label></div>
+    <div class="swrow" id="pRepBox" hidden><div><b>Berlaku kelipatan</b><small id="pRepTx"></small></div><label class="sw"><input id="pRep" type="checkbox"${v && v.repeat ? ' checked' : ''}><span></span></label></div>
     <div class="two">
       <label class="field"><span>Tanggal mulai (opsional)</span><input id="pStart" type="date" value="${esc(v ? v.start : '')}"></label>
       <label class="field"><span>Tanggal selesai (opsional)</span><input id="pEnd" type="date" value="${esc(v ? v.end : '')}"></label>
@@ -3386,10 +3456,14 @@ function editPromo(v) {
       <button type="button" class="msbtn" id="pDayBtn"><span id="pDayTxt"></span>${chev}</button>
       <div class="mspanel" id="pDays" hidden><label class="mrow"><input type="checkbox" value="ALL"><b>Setiap hari</b></label>${[['Mon', 'Senin'], ['Tue', 'Selasa'], ['Wed', 'Rabu'], ['Thu', 'Kamis'], ['Fri', 'Jumat'], ['Sat', 'Sabtu'], ['Sun', 'Minggu']].map(d => `<label class="mrow"><input type="checkbox" value="${d[0]}"><span>${d[1]}</span></label>`).join('')}</div>
       <div class="hint" id="pDaysHint"></div></div>
+    <div class="two">
+      <label class="field"><span>Jam mulai (opsional)</span><input id="pFrom" type="time" value="${esc(v ? v.from || '' : '')}"></label>
+      <label class="field"><span>Jam selesai (opsional)</span><input id="pTo" type="time" value="${esc(v ? v.to || '' : '')}"></label>
+    </div>
     <div class="field"><span>Metode pembayaran yang diterima</span>
       <button type="button" class="msbtn" id="pMetBtn"><span id="pMetTxt"></span>${chev}</button>
       <div class="mspanel" id="pMetPanel" hidden><label class="mrow"><input type="checkbox" value="ALL"><b>Semua metode pembayaran</b></label>${mopts.map(x => `<label class="mrow"><input type="checkbox" value="${esc(x)}"><span>${esc(metN(x))}</span></label>`).join('')}</div>
-      <div class="hint">Promo hanya berlaku jika pesanan dibayar dengan metode yang dicentang. Hutang (bayar nanti) tidak dihitung. Kosong berarti semua metode.</div></div>
+      <div class="hint">Promo hanya berlaku jika pesanan dibayar dengan metode yang dicentang. Jika dibayar dengan dua metode, keduanya harus dicentang. Hutang (bayar nanti) tidak dihitung. Kosong berarti semua metode.</div></div>
     <div class="field"><span>Siapa yang dapat</span>
       <div class="seg full" id="pWho" style="margin-bottom:0"><button type="button" data-w="all">Semua</button><button type="button" data-w="guest">Guest</button><button type="button" data-w="member">Member</button><button type="button" data-w="some">Pelanggan</button><button type="button" data-w="code">Kode</button></div>
       <div class="hint" id="pWhoHint"></div>
@@ -3404,15 +3478,22 @@ function editPromo(v) {
       <button type="button" class="btn sm" id="pCodeGen" style="margin-bottom:8px">Buat kode acak</button>
       <div class="hint">Huruf, angka, - dan _. Huruf besar/kecil sama saja. Kode ini memberi penawaran di atas (jenis, nilai, layanan).</div></div>
     <div class="field" style="margin-top:12px"><span>Batas pemakaian per pelanggan</span>
-      <div class="seg full" id="pLimit" style="margin-bottom:0"><button type="button" data-l="none">Tanpa batas</button><button type="button" data-l="once">Sekali per pelanggan</button><button type="button" data-l="single" hidden>Sekali pakai</button></div>
+      <div class="seg full" id="pLimit" style="margin-bottom:0"><button type="button" data-l="none">Tanpa batas</button><button type="button" data-l="once">Sekali per pelanggan</button><button type="button" data-l="new">Pesanan pertama</button><button type="button" data-l="single" hidden>Sekali pakai</button></div>
       <div class="hint" id="pLimitHint"></div>
     </div>
+    <label class="field" id="pQuotaBox" style="margin-top:12px"><span>Kuota (opsional)</span><input id="pQuota" type="number" inputmode="numeric" min="0" step="1" value="${v && v.quota ? v.quota : ''}" placeholder="Tanpa batas">
+      <div class="hint">Promo berhenti setelah dipakai sebanyak ini pesanan, dihitung sejak tanggal mulai (terisi hari ini jika kosong). Pesanan yang di-void tidak dihitung.</div></label>
     ${olPromoUi() ? `<div class="field" style="margin-top:12px"><span>Berlaku di outlet</span>
       <button type="button" class="msbtn" id="pOlBtn"><span id="pOlTxt"></span>${chev}</button>
       <div class="mspanel" id="pOls" hidden>${olAll ? '<label class="mrow"><input type="checkbox" value="ALL"><b>Semua outlet</b></label>' : ''}${olList().map(o => `<label class="mrow"><input type="checkbox" value="${esc(o.code)}"><span>${esc(o.name)}</span></label>`).join('')}</div>
       <div class="hint" id="pOlHint"></div></div>` : ''}
-    <div class="swrow" style="margin-top:12px"><div><b>Gabung dengan diskon member</b><small>Aktif: diskon % tier member ikut berlaku di atas promo ini. Nonaktif: diskon terbesar yang dipakai.</small></div><label class="sw"><input id="pStack" type="checkbox"${v && v.stackTier ? ' checked' : ''}><span></span></label></div>
+    <div class="swrow" id="pStackBox" style="margin-top:12px"><div><b>Gabung dengan diskon member</b><small>Aktif: diskon % tier member ikut berlaku di atas promo ini. Nonaktif: diskon terbesar yang dipakai.</small></div><label class="sw"><input id="pStack" type="checkbox"${v && v.stackTier ? ' checked' : ''}><span></span></label></div>
+    <div class="swrow" style="margin-top:12px"><div><b>Gabung dengan promo lain, diskon kasir, dan poin</b><small>Nonaktif: promo ini berdiri sendiri. Jika ada promo lain yang lebih murah untuk pelanggan, promo itu yang dipakai.</small></div><label class="sw"><input id="pComb" type="checkbox"${v && v.noCombine ? '' : ' checked'}><span></span></label></div>
     <div class="swrow" style="margin-top:12px"><div><b>Aktif</b><small>Jika nonaktif, promo dijeda.</small></div><label class="sw"><input id="pActive" type="checkbox"${!v || v.active ? ' checked' : ''}><span></span></label></div>
+    <div class="field" style="margin-top:12px"><span>Syarat dan ketentuan</span>
+      <div class="pterms" id="pTerms"></div>
+      <button type="button" class="btn sm" id="pCopy" style="margin-top:8px">Salin untuk WhatsApp</button>
+      <div class="hint">Ditulis otomatis dari isian di atas.</div></div>
     <div class="acts"><button class="btn" id="pCancel">Batal</button><button class="btn primary" id="pSave">Simpan</button></div>`);
 
   /* applies-to: multi-select combo */
@@ -3435,12 +3516,13 @@ function editPromo(v) {
   /* type */
   const hint = () => {
     const t = $('#pType', m).value, free = t === 'free';
-    $('#pValLbl', m).textContent = t === 'percent' ? 'Persen (%)' : (t === 'amount' ? 'Potongan per unit' : (t === 'price' ? 'Harga khusus per unit' : 'Jumlah gratis'));
-    $('#pFreeBox', m).hidden = !free; $('#pMaxBox', m).hidden = free;
-    const pv = $('#pVal', m), rp = t === 'amount' || t === 'price', old = pv.type === 'text' ? rpVal(pv) : pv.value; // rupiah with dots, percent and quantity as a number
+    $('#pValLbl', m).textContent = t === 'percent' ? 'Persen (%)' : (t === 'amount' ? 'Potongan per unit' : t === 'order' ? 'Potongan per pesanan' : (t === 'price' ? 'Harga khusus per unit' : 'Jumlah gratis'));
+    $('#pFreeBox', m).hidden = !free; $('#pMaxBox', m).hidden = t !== 'percent' && t !== 'amount';
+    const pv = $('#pVal', m), rp = t === 'amount' || t === 'order' || t === 'price', old = pv.type === 'text' ? rpVal(pv) : pv.value; // rupiah with dots, percent and quantity as a number
     pv.type = rp ? 'text' : 'number'; pv.toggleAttribute('data-rp', rp); pv.value = rp && old ? num(old) : old;
     $('#pMinLbl', m).textContent = free ? 'Beli minimal (jumlah)' : 'Jumlah minimal (opsional)';
     $('#pHint', m).textContent = t === 'percent' ? 'Contoh: 20 memotong 20% dari total baris.'
+      : t === 'order' ? 'Contoh: 20000 memotong Rp 20.000 satu kali untuk seluruh pesanan, berapa pun jumlahnya.'
       : (t === 'amount' ? 'Contoh: 1000 memotong Rp 1.000 per unit.'
       : (t === 'price' ? 'Contoh: 6000 menjual tiap unit Rp 6.000, bukan harga normal.'
       : 'Contoh: beli minimal 5, dapat 1 item gratis. Item ditambahkan ke pesanan sebagai baris gratis.'));
@@ -3452,9 +3534,12 @@ function editPromo(v) {
     $$('#pLimit button', m).forEach(b => b.classList.toggle('on', b.dataset.l === limit));
     const sg = $('#pLimit [data-l="single"]', m);
     if (sg) { sg.hidden = who !== 'code'; if (who !== 'code' && limit === 'single') { limit = 'none'; $$('#pLimit button', m).forEach(b => b.classList.toggle('on', b.dataset.l === limit)); } }
+    const nw = $('#pLimit [data-l="new"]', m); nw.hidden = who === 'some'; if (who === 'some' && limit === 'new') { limit = 'none'; $$('#pLimit button', m).forEach(b => b.classList.toggle('on', b.dataset.l === limit)); }
+    $('#pLimit', m).classList.toggle('g2', who === 'code');
     fitToggles($('#pLimit', m).parentNode);
     $('#pLimitHint', m).textContent = limit === 'single' ? 'Kode hanya bisa dipakai satu kali, oleh siapa saja. Setelah dipakai, kode pindah ke bagian Terpakai dan tidak berlaku lagi. Pesanan yang di-void membebaskannya kembali.' : limit === 'once'
-      ? 'Tiap pelanggan tersimpan mendapat promo ini untuk satu pesanan saja (pesanan void tidak dihitung).'
+      ? 'Tiap pelanggan mendapat promo ini untuk satu pesanan saja (pesanan void tidak dihitung). Kasir mengisi nomor HP atau memilih pelanggan.'
+      : limit === 'new' ? 'Hanya untuk pelanggan yang belum pernah memesan. Nomor HP wajib diisi kasir, supaya promo tidak dipakai dua kali dengan nama lain.'
       : 'Pelanggan boleh memakai promo ini berkali-kali.';
   };
   $('#pLimit', m).onclick = e => { const b = e.target.closest('button'); if (b) { limit = b.dataset.l; paintLimit(); } };
@@ -3525,20 +3610,42 @@ function editPromo(v) {
     $('#pOlBtn', m).onclick = () => { const pn = $('#pOls', m); pn.hidden = !pn.hidden; };
     olPaint();
   }
+  /* The form as a promo object: used for saving, the warnings and the terms. */
+  const read = () => {
+    const type = $('#pType', m).value, free = type === 'free', minQty = Number($('#pMin', m).value) || 0;
+    return { id: v ? v.id : '', name: $('#pName', m).value, serviceIds: Array.from(sel), type: type,
+      value: Number($('#pVal', m).type === 'text' ? rpVal($('#pVal', m)) : $('#pVal', m).value) || 0, maxOff: type !== 'percent' && type !== 'amount' ? 0 : Number(rpVal($('#pMax', m))) || 0, methods: Array.from(msel), freeId: free ? $('#pFree', m).value : '',
+      minQty: minQty, minAll: minQty > 0 && (sel.has('ALL') || sel.size > 1) && $('#pAll', m).checked, repeat: free && minQty > 0 && $('#pRep', m).checked, minSpend: Number(rpVal($('#pSpend', m))) || 0,
+      start: $('#pStart', m).value, end: $('#pEnd', m).value, days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(d => dsel.has(d)), from: $('#pFrom', m).value, to: $('#pTo', m).value,
+      customerIds: who === 'some' ? Array.from(cus) : [], audience: who === 'guest' ? 'Guest' : (who === 'member' ? 'Member' : ''), code: who === 'code' ? $('#pCode', m).value.trim().toUpperCase() : '',
+      oncePerCustomer: limit === 'once', newOnly: limit === 'new', singleUse: limit === 'single' && who === 'code', quota: limit === 'single' && who === 'code' ? 0 : Math.floor(Number($('#pQuota', m).value)) || 0,
+      stackTier: $('#pStack', m).checked, noCombine: !$('#pComb', m).checked, active: $('#pActive', m).checked, outlets: olPromoUi() ? Array.from(osel) : (v ? v.outlets || [] : []) }; // outlet switch off: keep the saved outlets
+  };
+  const paintTerms = () => {
+    if (!$('#pTerms', m)) return; // another form is open
+    const p = read(), many = sel.has('ALL') || sel.size > 1;
+    $('#pAllBox', m).hidden = !(p.minQty > 0 && many); $('#pRepBox', m).hidden = !(p.type === 'free' && p.minQty > 0);
+    $('#pRepTx', m).textContent = 'Aktif: beli ' + qtyId(p.minQty * 2) + ' dapat ' + qtyId((p.value || 1) * 2) + '. Nonaktif: tetap ' + qtyId(p.value || 1) + (p.minAll || !many ? '.' : ' per layanan.');
+    $('#pQuotaBox', m).hidden = p.singleUse; $('#pStackBox', m).hidden = who === 'guest';
+    $('#pMinHint', m).textContent = p.minSpend ? 'Minimal belanja dihitung dari harga normal layanan promo ini saja. Layanan lain di struk yang sama tidak ikut dihitung dan tidak mendapat promo.' : '';
+    $('#pTerms', m).textContent = promoTerms(p);
+  };
+  m.oninput = m.onchange = m.onclick = paintTerms; paintTerms();
+  $('#pQuota', m).onblur = $('#pStart', m).onblur = () => { if (!read().quota || $('#pStart', m).value) return; $('#pStart', m).value = ymd(new Date()); paintTerms(); }; // a quota is counted from the start date
+  $('#pCopy', m).onclick = () => navigator.clipboard.writeText(promoTerms(read())).then(() => toast('Syarat dan ketentuan disalin'), () => toast('Tidak bisa menyalin. Tekan lama teksnya, lalu salin.', true));
   $('#pCancel', m).onclick = closeModal;
   $('#pSave', m).onclick = async ev => {
-    const type = $('#pType', m).value;
+    const p = read(), type = p.type;
     if (type === 'free' && !$('#pFree', m).value) return toast('Pilih item gratis', true);
     if (who === 'some' && !cus.size) return toast('Pilih minimal satu pelanggan', true);
     if (who === 'code' && !$('#pCode', m).value.trim()) return toast('Isi kode kupon', true);
-    const outs = olPromoUi() ? Array.from(osel) : (v ? v.outlets || [] : []); // switch off: keep the saved outlets
-    if (olPromoUi() && !olAll && !outs.length) return toast('Pilih outlet promo ini', true);
-    const b = ev.currentTarget; b.disabled = true;
+    if (olPromoUi() && !olAll && !p.outlets.length) return toast('Pilih outlet promo ini', true);
+    if (!p.from !== !p.to) return toast('Isi jam mulai dan jam selesai', true);
+    const b = ev.currentTarget, doubt = promoDoubts(p);
+    if (doubt.length && !await askConfirm('Periksa promo ini', doubt.join(' '), 'Tetap simpan')) return;
+    b.disabled = true;
     try {
-      A.promos = await rpc('savePromo', { id: v ? v.id : '', name: $('#pName', m).value, serviceIds: Array.from(sel), type: type,
-        value: Number($('#pVal', m).type === 'text' ? rpVal($('#pVal', m)) : $('#pVal', m).value) || 0, maxOff: type === 'free' ? 0 : Number(rpVal($('#pMax', m))), methods: Array.from(msel), freeId: type === 'free' ? $('#pFree', m).value : '', minQty: Number($('#pMin', m).value) || 0,
-        start: $('#pStart', m).value, end: $('#pEnd', m).value, customerIds: who === 'some' ? Array.from(cus) : [], audience: who === 'guest' ? 'Guest' : (who === 'member' ? 'Member' : ''), oncePerCustomer: limit === 'once', singleUse: limit === 'single' && who === 'code', days: Array.from(dsel), code: who === 'code' ? $('#pCode', m).value : '',
-        stackTier: $('#pStack', m).checked, active: $('#pActive', m).checked, outlets: outs });
+      A.promos = await rpc('savePromo', p);
       closeModal(); toast('Promo disimpan'); vPromos();
     } catch (e) { fail(e); b.disabled = false; }
   };
@@ -3623,7 +3730,7 @@ function renderTx() {
   } else {
     const tp = r.top || {};
     const ordTot = r.orderTotal != null ? r.orderTotal : (r.total - (r.topTotal || 0));
-    sums = `<span>${r.count} entri</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Top-up <b>${money(r.topTotal || 0)}</b></span>${r.bonusTotal ? `<span>Bonus terpakai (tidak masuk Omset) <b>${money(r.bonusTotal)}</b></span>` : ''}` +
+    sums = `<span>${r.count} entri</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Top-up <b>${money(r.topTotal || 0)}</b></span>${r.bonusTotal ? `<span>Diskon bonus saldo (tidak masuk Omset) <b>${money(r.bonusTotal)}</b></span>` : ''}` +
       (r.cashInTotal != null ? `<span>Uang masuk cash &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
       Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(m)} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
     table = `<thead><tr><th>Tanggal</th><th>Pesanan</th><th>Pelanggan</th><th>Metode</th><th>Jenis</th><th class="num">Jumlah</th><th>Kasir</th></tr></thead><tbody>
@@ -3929,6 +4036,7 @@ function sortOptions(S) {
   if (!opts.some(o => o[0] === S.k && o[1] === S.dir)) opts.push([S.k, S.dir, CUS_SORT[S.k][0] + (S.dir > 0 ? ' (naik)' : ' (turun)')]); // a header order the list has no name for
   return opts.map(o => `<option value="${o[0]}:${o[1]}"${o[0] === S.k && o[1] === S.dir ? ' selected' : ''}>${o[2]}</option>`).join('');
 }
+const ptsVal = c => loyaltyOn() && c.category === 'Member' && c.points > 0 ? c.points * (Number(A.settings.LoyaltyValue) || 0) : 0; // what a Member's points are worth in rupiah
 function paintCustomers() {
   const C = A.cust; if (!C.list || !$('#cCard')) return;
   $('#cCard').onchange = memberSwitch;
@@ -3939,8 +4047,11 @@ function paintCustomers() {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); C.page = Math.min(C.page, pages - 1);
   const view = rows.slice(C.page * PAGE, C.page * PAGE + PAGE);
   $('#cCount').textContent = rows.length + ' pelanggan';
-  $('#cCard').innerHTML = rows.length ? `<div class="tbl"><table class="rc cx-c"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
-    ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 ? '' : ' hd'}">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}</td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
+  // Points not used yet, of every Member (not only the rows found): what the shop still has to give
+  const held = loyaltyOn() ? C.list.filter(c => c.category === 'Member' && c.points > 0) : [], pts = held.reduce((a, c) => a + c.points, 0);
+  const sums = held.length ? `<div class="sums"><span>Semua poin belum dipakai <b>${num(pts)}</b></span><span>Senilai <b>${money(pts * (Number(A.settings.LoyaltyValue) || 0))}</b></span><span>Dimiliki <b>${num(held.length)} Member</b></span></div>` : '';
+  $('#cCard').innerHTML = rows.length ? sums + `<div class="tbl"><table class="rc cx-c"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
+    ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 || ptsVal(c) > 0 ? '' : ' hd'}"><div class="pls">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}${ptsVal(c) > 0 ? '<span class="badge b-Sup" title="Nilai poin">Poin ' + money(ptsVal(c)) + '</span>' : ''}</div></td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
      ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
     </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span><span><button class="btn sm" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>` : '')
     : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan otomatis saat kasir membuat pesanan.</div>';
@@ -3998,7 +4109,7 @@ async function vCustomer(id) {
         <div class="swval"><b>${num(r.points)}</b><button class="btn sm" id="cAdj" type="button">Sesuaikan</button></div></div>
       ${r.ledger.length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat poin<small class="acc-cnt">${r.ledger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Poin</th><th>Catatan</th><th>Oleh</th></tr></thead><tbody>${r.ledger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(PTS_T[l.type] || l.type)}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.points < 0 ? 'neg' : 'pos'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td><td class="small">${esc(logId(l.note))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>
-    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>${r.depBonus ? 'Uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) + '. ' : ''}${isMgr() ? 'Hanya admin yang bisa mengubah atau mengembalikan saldo.' : 'Sesuaikan hanya mengubah saldo. Kembalikan juga mencatat uang keluar dari kas.'}</small></div>
+    ${depOnA() ? `<div class="card" id="cDep"><div class="swrow" style="margin:0"><div><b>Saldo (deposit)</b><small>${r.depBonus ? 'Uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) + '. ' : ''}${isMgr() ? 'Hanya admin yang bisa mengubah atau mengembalikan saldo.' : 'Sesuaikan menambah bonus, bukan uang pelanggan. Kembalikan juga mencatat uang keluar dari kas.'}</small></div>
         <div class="swval"><b>${money(r.deposit || 0)}</b>${r.deposit - (r.depBonus || 0) > 0 ? '<button class="btn sm" id="cDepOut" type="button">Kembalikan</button>' : ''}<button class="btn sm" id="cDepAdj" type="button">Sesuaikan</button></div></div>
       ${(r.depLedger || []).length ? `<button type="button" class="acc-hd" aria-expanded="false"><span>Riwayat saldo<small class="acc-cnt">${r.depLedger.length}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="acc-body" hidden><div class="tbl"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Pesanan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Metode / catatan</th><th>Oleh</th></tr></thead><tbody>${r.depLedger.map(l => `<tr><td class="small">${esc(fmtDT(l.date))}</td><td>${esc(tuLbl(l.type))}</td><td class="small">${esc(l.orderNo || '-')}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${money(l.amount)}</td><td class="num">${money(l.after)}</td><td class="small">${esc([l.method, l.note, tuBn(l)].filter(Boolean).join(' · '))}</td><td class="small">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>` : ''}`;
@@ -4070,16 +4181,27 @@ async function vCustomer(id) {
     };
   };
   if ($('#cDepAdj')) $('#cDepAdj').onclick = () => {
-    const m = openModal(`<h3 style="margin:0 0 4px">Sesuaikan saldo</h3><div class="muted small" style="margin-bottom:12px">${esc(c.name)} punya ${money(r.deposit || 0)}. Pakai tanda minus untuk mengurangi.</div>
+    const m = openModal(`<h3 style="margin:0 0 4px">Sesuaikan saldo</h3><div class="muted small" style="margin-bottom:12px">${esc(c.name)} punya ${money(r.deposit || 0)}${r.depBonus ? ': uang pelanggan ' + money(r.deposit - r.depBonus) + ' + bonus ' + money(r.depBonus) : ''}. Pakai tanda minus untuk mengurangi.</div>
       <label class="field"><span>Jumlah yang ditambah atau dikurangi</span><input id="dpN" type="text" inputmode="numeric" data-rp="-" placeholder="mis. 50.000 atau -20.000" autocomplete="off"></label>
-      <label class="field"><span>Alasan (wajib)</span><input id="dpNote" maxlength="120" placeholder="mis. salah hitung saldo"></label>
+      <div id="dpInfo" class="hint" role="status" style="margin:0 0 12px">Saldo yang ditambah menjadi bonus dan dihitung sebagai diskon saat dipakai. Kalau pelanggan membayar, pakai Top-up.</div>
+      <label class="field"><span>Alasan (wajib)</span><input id="dpNote" maxlength="120" placeholder="mis. ganti rugi noda luntur"></label>
       <div class="acts"><button class="btn" id="dpX" type="button">Batal</button><button class="btn primary" id="dpOk" type="button">Simpan</button></div>`);
     $('#dpX', m).onclick = closeModal; setTimeout(() => $('#dpN', m).focus(), 50);
+    const info = $('#dpInfo', m), hint = info.textContent, has = r.deposit || 0, bon = r.depBonus || 0;
+    const amtOf = () => parseInt(String($('#dpN', m).value).replace(/[^\d-]/g, ''), 10) || 0, ownOf = v => v < 0 ? Math.max(-v - bon, 0) : 0; // ownOf: the customer's own money a minus takes
+    $('#dpN', m).addEventListener('input', () => {
+      const v = amtOf(), own = ownOf(v), low = has + v < 0;
+      info.className = low || own ? 'gr-warn' : 'hint';
+      info.textContent = !v ? hint : low ? 'Saldo hanya ' + money(has) + '.' : 'Saldo menjadi ' + money(has + v) + '. ' + (v > 0 ? money(v) + ' menjadi bonus: dihitung sebagai diskon saat dipakai dan tidak bisa diuangkan.'
+        : !own ? 'Diambil dari bonus.' : (bon ? 'Diambil dari bonus ' + money(bon) + ' dan uang pelanggan ' : 'Diambil dari uang pelanggan ') + money(own) + '. Hanya untuk memperbaiki salah catat.');
+    });
     $('#dpOk', m).onclick = async () => {
-      const amt = parseInt(String($('#dpN', m).value).replace(/[^\d-]/g, ''), 10);
+      const amt = amtOf(), own = ownOf(amt);
       if (!amt) return toast('Isi jumlah yang ditambah atau dikurangi', true);
       if (!$('#dpNote', m).value.trim()) { $('#dpNote', m).focus(); return toast('Isi alasan penyesuaian', true); }
-      try { await payOnce(['saldo', c.id, r.deposit, amt], ref => rpc('adjustDeposit', { customerId: c.id, amount: amt, note: $('#dpNote', m).value, ref: ref })); closeModal(); toast('Saldo diperbarui'); vCustomer(id); } catch (err) { fail(err); }
+      if (has + amt < 0) { $('#dpN', m).focus(); return toast('Saldo hanya ' + money(has), true); }
+      if (own && !await askConfirm('Kurangi uang pelanggan?', money(own) + ' adalah uang yang sudah dibayar ' + c.name + '. Lanjutkan hanya untuk memperbaiki salah catat. Kas tidak berubah.', 'Kurangi', true)) return;
+      try { await payOnce(['saldo', c.id, r.deposit, amt], ref => rpc('adjustDeposit', { customerId: c.id, amount: amt, own: own, note: $('#dpNote', m).value, ref: ref })); closeModal(); toast('Saldo diperbarui'); vCustomer(id); } catch (err) { fail(err); }
     };
   };
   if ($('#cTier')) $('#cTier').onchange = async e => {
@@ -4737,12 +4859,16 @@ function paintTopups() {
   $('#tuKpi').innerHTML = `<div class="kpis">
     ${kpiCard('', 'Saldo tersimpan hari ini', money(r.held), r.holders + ' pelanggan punya saldo' + (r.heldBonus ? ' · uang pelanggan ' + money(r.held - r.heldBonus) + ' + bonus ' + money(r.heldBonus) : ''), 'cash', 'acc')}
     ${kpiCard('', 'Top-up masuk', money(r.topTotal), r.topCount + ' top-up' + (mdrOn ? ' · perkiraan MDR ' + money(mdr) : '') + (r.bonusGiven ? ' · bonus diberikan ' + money(r.bonusGiven) : ''), 'plus', 'ok')}
-    ${kpiCard('', 'Dibayar dengan saldo', money(r.useTotal), r.useCount + ' pembayaran di periode ini' + (r.bonusUsed ? ' · bonus terpakai ' + money(r.bonusUsed) : ''), 'bag', 'info')}
+    ${kpiCard('', 'Dibayar dengan saldo', money(r.useTotal), r.useCount + ' pembayaran di periode ini' + (r.bonusUsed ? ' · diskon bonus saldo ' + money(r.bonusUsed) : ''), 'bag', 'info')}
+    ${r.tens ? (t => {
+      const mon = new Date(t.month + '-15T12:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }), sm = mon.slice(0, 3);
+      return `<div class="card tu-ten"><h3>Dibayar dengan saldo per 10 hari</h3><div><p class="tot"><span>${mon}</span><b>${money(t.parts[0] + t.parts[1] + t.parts[2])}</b></p>${['1\u201310', '11\u201320', '21\u2013' + t.last].map((d, i) => `<p><span>${d} ${sm}</span><b>${money(t.parts[i])}</b></p>`).join('')}</div></div>`;
+    })(r.tens) : ''}
     ${kpiCard('', 'Dikembalikan ke pelanggan', money(r.payoutTotal), r.payoutCount + ' kali · top-up dibatalkan ' + r.cancelCount + ' (' + money(r.cancelTotal) + ')', 'tag', 'warn')}</div>
     ${r.held >= 800000000 ? '<div class="gr-warn" style="margin-bottom:12px">Total saldo semua pelanggan mendekati Rp 1 miliar. Di atas itu, aturan Bank Indonesia mewajibkan izin. Pertimbangkan membatasi top-up.</div>' : ''}
     ${ms.length ? `<div class="tu-two"><div class="card"><h3>Per metode</h3>${mini(['Metode', 'Top-up'].concat(mdrOn ? ['Perkiraan MDR', 'Setelah MDR'] : []),
         ms.map(m => [m, money(r.byMethod[m])].concat(mdrOn ? [money(r.mdr[m] || 0), money(r.byMethod[m] - (r.mdr[m] || 0))] : [])), ['', money(r.topTotal)].concat(mdrOn ? [money(mdr), money(r.topTotal - mdr)] : []))}
-        ${mdrOn ? '<div class="hint">Memakai aturan Potongan MDR di Pengaturan, dihitung per top-up. Catatan MDR di Operasional tetap diisi manual, termasuk top-up.</div>' : ''}</div>
+        ${mdrOn ? '<div class="hint">Memakai aturan Potongan MDR di Pengaturan, dihitung per top-up. MDR top-up masuk sendiri ke Operasional, tab MDR. Admin dan manager bisa mengubahnya di sana.</div>' : ''}</div>
       <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Top-up', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
   const sums = `<span>${r.count} entri</span><span>Kembali dari pesanan void <b>${money(r.refundTotal)}</b></span><span>Penyesuaian <b>${money(r.adjustTotal)}</b></span>`;
   c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Oleh</th></tr></thead><tbody>
@@ -5233,7 +5359,7 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
             <label class="field"><span>Minimal top-up (Rp)</span><input id="sBnMin" value="${esc(num(s.BonusMin || 0))}" inputmode="numeric"></label></div><div class="hint" id="sBnReal"></div></div>
           <div data-bn="harga"><label class="field"><span>Diskon jika dibayar penuh dengan saldo (%)</span><input id="sSdPct" value="${esc(s.SaldoPct || '0')}" inputmode="decimal"></label>
             <div class="swrow"><div><b>Gabung dengan diskon lain</b><small id="sSdBTxt"></small></div><label class="sw"><input id="sSdB" type="checkbox"${/^true$/i.test(String(s.SaldoBoth || '')) ? ' checked' : ''} aria-label="Gabung dengan diskon lain"><span></span></label></div></div>
-          <div class="hint">Mengganti jenis bonus hanya berlaku untuk top-up dan pembayaran berikutnya. Bonus yang sudah diberikan tetap ada. Bonus tidak masuk Omset dan tidak bisa diuangkan.</div>
+          <div class="hint">Mengganti jenis bonus hanya berlaku untuk top-up dan pembayaran berikutnya. Bonus yang sudah diberikan tetap ada. Bonus dihitung sebagai diskon saat dipakai: tidak masuk Penjualan dan Omset. Bonus tidak bisa diuangkan.</div>
         </div>
       </div>
 
@@ -5321,7 +5447,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><h3>Promo per 
           <label class="field"><span>Belanja per 1 poin (Rp)</span><input id="sLE" value="${esc(num(s.LoyaltyEarn))}" inputmode="numeric"></label>
           <label class="field"><span>Nilai 1 poin (Rp)</span><input id="sLV" value="${esc(num(s.LoyaltyValue))}" inputmode="numeric"></label>
         </div>
-        <div class="hint">Member dapat poin saat pesanan lunas (mis. 10000 = 1 poin per Rp 10.000) dan bisa menukar poin sebagai diskon di POS. Isi 0 untuk menghentikan poin.</div>
+        <div class="hint">Member dapat poin saat pesanan lunas (mis. 10000 = 1 poin per Rp 10.000) dan bisa menukar poin sebagai diskon di POS. Bagian yang dibayar dengan bonus saldo tidak dapat poin. Isi 0 untuk menghentikan poin.</div>
         <label class="field"><span>Poin kedaluwarsa setelah (bulan)</span><input id="sLX" value="${esc(s.PointsExpireMonths == null ? '12' : s.PointsExpireMonths)}" inputmode="numeric"></label>
         <div class="hint">Tiap kumpulan poin kedaluwarsa setelah sekian bulan (yang terlama dipakai dulu). 12 = satu tahun, 0 = tidak pernah.</div></div>
       </div>
@@ -7443,9 +7569,10 @@ function mOld(m) {
   }
   s.style.setProperty('--n', s.querySelectorAll('button').length);
 }
+const isTopup = r => String(r.id).startsWith('topup-'); // the server adds these by itself (ops.js); their total stays apart from the transactions
 const mdr = {
-  day: rs => { const by = {}; rs.forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
-    return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
+  day: rs => { const by = {}, tu = rs.filter(isTopup); rs.filter(r => !isTopup(r)).forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
+    return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + (tu.length ? '<span>Top-up ' + rp(sum(tu, 'nominal')) + '</span>' : '') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
   id: 'mdr', p: 'm', sheet: 'MDR', title: 'MDR', icon: 'card', sumTitle: 'Ringkasan MDR', focus: 'nominal', enterAdd: true, defDate: () => dayShift(-1),
   filter: r => !olMulti() || olView().includes(olOf(r)),
   form: p => `
@@ -7481,31 +7608,33 @@ const mdr = {
   },
   item: r => ({
     top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mo'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
-    sub: olMulti() && olView().length > 1 ? ic('store') + esc(olName(olOf(r))) : '',
+    sub: (isTopup(r) ? `<span class="badge n">Top-up</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : '') + (olMulti() && olView().length > 1 ? ic('store') + esc(olName(olOf(r))) : ''),
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
-  summary(rs, key) {
+  summary(all, key) {
+    const rs = all.filter(r => !isTopup(r)), tu = all.filter(isTopup), topN = sum(tu, 'nominal'), topF = sum(tu, 'potongan');
     const by = {}; rs.forEach(r => { const o = by[r.metode] || (by[r.metode] = {n: 0, t: 0, p: 0}); o.n++; o.t += r.nominal; o.p += r.potongan; });
     const totN = sum(rs, 'nominal'), totF = sum(rs, 'potongan');
     const ms = mOrder(Object.fromEntries(Object.keys(by).map(k => [k, by[k].t]))), COL = Object.fromEntries(ms.map((k, i) => [k, 'var(--c-bar' + (i % 3 + 1) + ')']));
     const kpis = `<div class="bento">
-      <div class="btile hero" style="grid-column:auto"><small>${ic('percent')}Potongan MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF)}</strong><em>${totN ? 'rata-rata ' + pctTxt(totF / totN) + '%' : 'Belum ada data'}</em></div>
+      <div class="btile hero"><small>${ic('percent')}Potongan MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF + topF)}</strong><em>${all.length ? `Transaksi ${rp(totF)} + top-up ${rp(topF)}` : 'Belum ada data'}</em></div>
       <div class="btile card"><small>${ic('coins')}Total Transaksi</small><strong>${cn(totN)}</strong><em>${rs.length} transaksi</em></div>
+      <div class="btile card"><small>${ic('wallet')}Total Top-up</small><strong>${cn(topN)}</strong><em>${tu.length} top-up saldo</em></div>
     </div>`;
     if (!rs.length) return kpis + `<div class="empty" style="padding:10px">${ic('inbox')}<div>Belum ada transaksi di bulan ini.</div></div>`;
-    const split = `<div class="vz"><div class="vz-h"><b>Porsi metode pembayaran</b><span>dari nominal</span></div>
+    const split = `<div class="vz"><div class="vz-h"><b>Porsi metode pembayaran</b><span>dari transaksi</span></div>
       <div class="split-bar">${ms.map(k => `<i style="width:${(by[k].t / (totN || 1) * 100).toFixed(1)}%;background:${COL[k]}"></i>`).join('')}</div>
       <div class="mcards">${ms.map(k => { const r = by[k].p / (by[k].t || 1); return `<div class="mcard"><span class="mk"><i style="background:${COL[k]}"></i>${esc(mShort(k))}</span><b>${Math.round(by[k].t / (totN || 1) * 100)}%</b><small>${short(by[k].p)} · ${pctTxt(r)}%</small></div>`; }).join('')}</div></div>`;
     const mc = monthCtx(key), upto = Math.max(1, Math.min(mc.nd, mc.last || mc.nd)), maxD = Math.max(upto, ...rs.map(r => +String(r.tanggal).slice(8, 10) || 0)), nb = Math.min(3, Math.ceil(maxD / 10));
     const bk = Array.from({length: nb}, (_, i) => ({a: i * 10 + 1, z: i === 2 ? mc.nd : i * 10 + 10, v: {}, t: 0}));
     rs.forEach(r => { const d = +String(r.tanggal).slice(8, 10), b = bk[Math.min(nb - 1, Math.floor((d - 1) / 10))]; b.v[r.metode] = (b.v[r.metode] || 0) + r.nominal; b.t += r.nominal; });
     const mxB = Math.max(1, ...bk.map(b => b.t));
-    const weeks = `<div class="vz"><div class="vz-h"><b>Nominal per 10 hari</b></div>
-      <div class="wkc" role="group" aria-label="Nominal per 10 hari">${bk.map((b, i) => `<div role="button" tabindex="0" class="${i === bk.length - 1 ? 'on' : ''}" aria-label="${b.a} sampai ${b.z}: ${rp(b.t)}"><em>${rp(b.t)}</em><div class="st">${ms.filter(k => b.v[k]).map(k => `<i style="height:${Math.max(4, Math.round(b.v[k] / mxB * 86))}px;background:${COL[k]}"></i>`).join('')}</div></div>`).join('')}</div>
+    const weeks = `<div class="vz"><div class="vz-h"><b>Transaksi per 10 hari</b></div>
+      <div class="wkc" role="group" aria-label="Transaksi per 10 hari">${bk.map((b, i) => `<div role="button" tabindex="0" class="${i === bk.length - 1 ? 'on' : ''}" aria-label="${b.a} sampai ${b.z}: ${rp(b.t)}"><em>${rp(b.t)}</em><div class="st">${ms.filter(k => b.v[k]).map(k => `<i style="height:${Math.max(4, Math.round(b.v[k] / mxB * 86))}px;background:${COL[k]}"></i>`).join('')}</div></div>`).join('')}</div>
       <div class="wkl">${bk.map(b => `<span>${b.a}–${b.z}</span>`).join('')}</div>
       <div class="lg2">${ms.map(k => `<span><i style="background:${COL[k]}"></i>${esc(k)}</span>`).join('')}</div></div>`;
-    const per = olMulti() && olView().length > 1 ? `<div class="vz"><div class="vz-h"><b>Per outlet</b><span>nominal dan potongan</span></div>
-      <div class="mcards">${olView().map(o => { const x = rs.filter(r => olOf(r) === o); return `<div class="mcard"><span class="mk">${esc(olName(o))}</span><b>${short(sum(x, 'nominal'))}</b><small>Pot. ${short(sum(x, 'potongan'))}</small></div>`; }).join('')}</div></div>` : '';
+    const per = olMulti() && olView().length > 1 ? `<div class="vz"><div class="vz-h"><b>Per outlet</b><span>transaksi, top-up, dan potongan</span></div>
+      <div class="mcards" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${olView().map(o => { const f = r => olOf(r) === o, a = all.filter(f); return `<div class="mcard"><span class="mk">${esc(olName(o))}</span><b>${short(sum(rs.filter(f), 'nominal'))}</b><small>Top-up ${short(sum(tu.filter(f), 'nominal'))}</small><small>Pot. ${short(sum(a, 'potongan'))}</small></div>`; }).join('')}</div></div>` : '';
     return kpis + `<div class="mx" style="display:grid;gap:8px">${per}${split}${weeks}</div>`;
   }
 };

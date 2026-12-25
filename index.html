@@ -355,6 +355,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 .promo-note svg{width:14px;height:14px;flex:0 0 14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .promo-note:empty{display:none}
+.promo-note.no{color:var(--muted)}
+#cDiscT:has(button:disabled){opacity:.45}
 
 /* ===== TAB 1: NEW ORDER (SERVICE GRID) ===== */
 #tab-new .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:var(--s-2) var(--s-h) var(--s-2)}
@@ -794,7 +796,8 @@ a.srow,button.srow{cursor:pointer}
 .offnote.bad{background:var(--bad-soft);color:var(--bad)}
 .offnote{background:var(--warn-soft);color:var(--warn);padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:600;font-size:13px}
 .ptsrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--ink)}
-.ptsrow .chip{flex:none}
+.ptsrow .chip{flex:0 1 auto;min-width:0;white-space:normal}
+#pm .chip[hidden]{display:none}
 .hstats{display:grid;grid-template-columns:1.3fr 0.8fr 1.1fr;gap:var(--s-2);margin:var(--s-2) 0}
 .hstats div{background:var(--fill);color:var(--ink);border-radius:var(--r-sm);padding:var(--s-2) var(--s-3);min-width:0}
 .hstats small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
@@ -1517,7 +1520,7 @@ function openSheet(html, dialog) {
   if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true });
   return sb;
 }
-const PCTX = { id: '', used: [], cat: 'Guest', pts: 0, redeem: 0, dep: 0, tier: null, method: '' }; // pts = the Member's points, redeem = points being used on this order
+const PCTX = { id: '', used: [], cat: 'Guest', pts: 0, redeem: 0, dep: 0, bonus: 0, tier: null, method: '', rest: '', mix: '', fresh: false }; // rest = the method beside a saldo that is too small, mix = rest while it is needed, fresh = new customer with a phone; pts = the Member's points, redeem = points being used on this order
 function closeSheet() {
   const sb = $('#sheetBody');
   leave($('#overlay'));
@@ -1616,6 +1619,7 @@ function offSnapshot(t, cust, method, amount) {
   calc.forEach((c, k) => {
     if (c.free) items.push({ serviceId: c.free.serviceId, custom: false, name: c.free.name, price: 0, qty: c.free.qty, base: 0, total: 0, off: 0, promo: { name: c.promo.name }, free: true, src: S.cart[k].serviceId });
   });
+  if (zeroCause()) items[0].zero = zeroCause();
   const paid = method === 'Hutang' ? 0 : Math.min(amount, t.total);
   return { orderNo: '', createdAt: ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()),
     customer: cust.name, phone: cust.phone || '', customerId: cust.id || '', tier: PCTX.tier && PCTX.cat === 'Member' ? { name: PCTX.tier.name, color: PCTX.tier.color || '' } : null,
@@ -1624,7 +1628,7 @@ function offSnapshot(t, cust, method, amount) {
     notes: noteStr(), dueDate: '', cashier: S.staff, offline: true, method: method };
 }
 function offQueue(payload, snap) {
-  payload = Object.assign({}, payload, { offline: true }); delete payload.approveToken;
+  payload = Object.assign({}, payload, { offline: true, fresh: PCTX.fresh }); delete payload.approveToken;
   snap.orderNo = offRef();
   const list = offList();
   list.push({ ref: snap.orderNo, out: S.settings.OutletCode || '', t: Date.now(), payload: payload, order: snap, state: 'wait', msg: '' });
@@ -1916,101 +1920,111 @@ $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button
 const promoIds = p => p.serviceIds || (p.serviceId ? String(p.serviceId).split(',') : ['ALL']);
 const promoHas = (p, id) => { const a = promoIds(p); return a.indexOf('ALL') >= 0 || a.indexOf(id) >= 0; };
 const allPromos = () => promoOn() ? S.promos.concat(S.couponPromo ? [S.couponPromo] : []) : [];
-function promoOk(p, taken) { // customer-only and once-per-customer rules (same as the server)
+let payT = 0; // when the payment window opened: its price stays the same past the end of a promo's hours (the server allows 15 minutes)
+const hmNow = () => new Date((payT || Date.now()) + 7 * 3600000).toISOString().slice(11, 16); // WIB, like the server
+/* What the whole cart holds of the promo's own services: quantity, and normal price (counts towards minSpend). */
+function promoSum(p) {
+  const l = S.cart.filter(i => !i.custom && promoHas(p, i.serviceId));
+  return { qty: Math.round(l.reduce((a, i) => a + (Number(i.qty) || 0), 0) * 100) / 100, spend: l.reduce((a, i) => a + Math.round(i.price * i.qty), 0) };
+}
+const promoReach = p => { if (!p.minSpend && !p.minAll) return true; const t = promoSum(p); return t.spend >= (p.minSpend || 0) && (!p.minAll || t.qty >= (p.minQty || 0)); };
+const promoEnough = (p, qty) => p.minAll || qty >= (p.minQty || 0);
+const capOf = p => p.type === 'order' ? p.value : p.type === 'free' ? 0 : p.maxOff || 0; // most the promo takes off the whole order, 0 = no limit
+const giftQty = (p, qty) => Math.round(p.value * (p.repeat && p.minQty > 0 ? Math.floor((p.minAll ? promoSum(p).qty : qty) / p.minQty + 1e-9) : 1) * 100) / 100;
+const oneGift = p => p.type === 'free' && (!p.minQty || p.minAll || p.oncePerCustomer || p.singleUse || p.newOnly); // one gift for the order. Only a minimum per service gives one per service
+function promoOk(p) { // who, when and how it is paid (same as the server)
   const cu = p.customerIds || [];
   if (cu.length && (!PCTX.id || cu.indexOf(PCTX.id) < 0)) return false;
-   if (p.oncePerCustomer && (!PCTX.id || PCTX.used.indexOf(p.id) >= 0 || (taken && taken[p.id]))) return false;
-  if (p.singleUse && taken && taken[p.id]) return false;
+  if (p.oncePerCustomer && (PCTX.id ? PCTX.used.indexOf(p.id) >= 0 : !PCTX.fresh)) return false; // a new customer: known by the phone number
+  if (p.newOnly && !PCTX.fresh) return false;
+  if (p.from && (hmNow() < p.from || hmNow() >= p.to)) return false;
   if (!cu.length && p.audience && (p.audience === 'Member') !== (PCTX.cat === 'Member')) return false;
-  if ((p.methods || []).length && p.methods.indexOf(PCTX.method || '') < 0) return false; // Guest / Member promotions
+  if ((p.methods || []).length && (p.methods.indexOf(PCTX.method || '') < 0 || (PCTX.mix && p.methods.indexOf(PCTX.mix) < 0))) return false;
   return true;
 }
 function pctxNote(base, now) { // names of customer-only / once-per-customer promotions in effect
-  const n = cartCalc().filter(c => c.promo && ((c.promo.customerIds || []).length || c.promo.audience || c.promo.oncePerCustomer)).map(c => c.promo.name);
+  const n = cartCalc().filter(c => c.promo && ((c.promo.customerIds || []).length || c.promo.audience || c.promo.oncePerCustomer || c.promo.newOnly)).map(c => c.promo.name);
   if (!n.length) return '';
   return 'Promo pelanggan: ' + n.filter((x, i) => n.indexOf(x) === i).join(', ') + (now < base ? ' (-' + money(base - now) + ')' : '');
 }
 function resetPctx(silent) {
+  payT = 0; PCTX.rest = ''; PCTX.mix = ''; PCTX.fresh = false;
   if (S.couponPromo || S.coupon) { S.couponPromo = null; S.coupon = ''; if (!silent) { renderServices(); updateTotal(); } }
   if (!PCTX.id && !PCTX.used.length && PCTX.cat === 'Guest' && !PCTX.pts && !PCTX.redeem && !PCTX.dep && !PCTX.tier && !PCTX.method) return;
-  PCTX.id = ''; PCTX.used = []; PCTX.cat = 'Guest'; PCTX.pts = 0; PCTX.redeem = 0; PCTX.dep = 0; PCTX.tier = null; PCTX.method = '';
+  PCTX.id = ''; PCTX.used = []; PCTX.cat = 'Guest'; PCTX.pts = 0; PCTX.redeem = 0; PCTX.dep = 0; PCTX.bonus = 0; PCTX.tier = null; PCTX.method = '';
   if (!silent) { renderServices(); updateTotal(); }
 }
 function lineCalc(price, qty, p) {
   const base = Math.round(price * qty);
   let off = 0;
-  if (p && qty >= (p.minQty || 0)) {
+  if (p && promoEnough(p, qty)) {
     if (p.type === 'percent') off = Math.round(base * p.value / 100);
     else if (p.type === 'amount') off = Math.round(p.value * qty);
     else if (p.type === 'price') off = base - Math.round(p.value * qty);
+    else if (p.type === 'order') off = p.value; // shared by the lines, see capOf
   }
   off = Math.min(Math.max(off, 0), base);
   // the optional maximum discount is applied across the whole order in cartCalc
   return { base: base, off: off, total: base - off };
 }
 function promoSaving(p, svc, qty, capLeft) { // a free item counts as its normal price; respects remaining maxOff budget
-  if (qty < (p.minQty || 0)) return 0;
-  if (p.type === 'free') { const f = S.services.find(x => x.id === p.freeId); return f ? Math.round(f.price * p.value) : 0; }
+  if (!promoEnough(p, qty)) return 0;
+  if (p.type === 'free') { const f = S.services.find(x => x.id === p.freeId); return f ? Math.round(f.price * giftQty(p, qty)) : 0; }
   const o = lineCalc(svc.price, qty, p).off;
-  if (!(p.maxOff > 0)) return o;
-  const avail = (capLeft && capLeft[p.id] !== undefined) ? capLeft[p.id] : p.maxOff;
+  if (!capOf(p)) return o;
+  const avail = (capLeft && capLeft[p.id] !== undefined) ? capLeft[p.id] : capOf(p);
   return Math.max(0, Math.min(o, avail));
 }
-function bestPromo(svc, qty, taken, capLeft) {
-  let best = null, bo = 0;
-  allPromos().forEach(p => {
-    if (!promoHas(p, svc.id) || !promoOk(p, taken)) return;
-    const o = promoSaving(p, svc, qty, capLeft);
-    if (o > bo) { bo = o; best = p; }
+const tierPctNow = () => PCTX.tier && PCTX.cat === 'Member' ? Number(PCTX.tier.pct) || 0 : 0;
+const livePromos = () => allPromos().filter(p => promoOk(p) && promoReach(p));
+function bestPromo(svc, qty, promos, taken, capLeft) {
+  let best = null, top = 0;
+  promos.forEach(p => {
+    if (!promoHas(p, svc.id) || (taken[p.id] && oneGift(p))) return;
+    const off = promoSaving(p, svc, qty, capLeft), left = Math.round(svc.price * qty) - (p.type === 'free' ? 0 : off);
+    const worth = off + (p.stackTier ? Math.round(left * tierPctNow() / 100) : 0); // with the member discount that comes on top
+    if (off > 0 && worth > top) { top = worth; best = p; }
   });
   return best;
 }
 function freeOf(p, qty) {
-  if (!p || p.type !== 'free' || qty < (p.minQty || 0)) return null;
+  if (!p || p.type !== 'free' || !promoEnough(p, qty)) return null;
   const f = S.services.find(x => x.id === p.freeId);
-  return f ? { serviceId: f.id, name: f.name, unit: f.unit || '', qty: p.value } : null;
+  return f ? { serviceId: f.id, name: f.name, unit: f.unit || '', qty: giftQty(p, qty) } : null;
 }
-/* Price of every cart line, in order. Tracks once-only limits, maxOff budget, and best-of-two vs membership tier when promo does not stack. */
-function cartCalc() {
-  const taken = {}, capLeft = {};
-  const tierPct = (PCTX.tier && PCTX.cat === 'Member') ? (Number(PCTX.tier.pct) || 0) : 0;
-  return S.cart.map(it => {
-    if (it.custom) { const c0 = lineCalc(it.price, it.qty, null); return { promo: null, off: 0, total: c0.total, base: c0.base, free: null, noTier: false }; }
-    const svc = S.services.find(x => x.id === it.serviceId) || { id: it.serviceId, price: it.price };
-    let p = bestPromo(svc, it.qty, taken, capLeft);
-    let c = lineCalc(it.price, it.qty, p);
-    if (p && p.type !== 'free' && p.maxOff > 0 && c.off > 0) {
-      const avail = capLeft[p.id] !== undefined ? capLeft[p.id] : p.maxOff;
-      const take = Math.min(c.off, avail);
-      c.off = take; c.total = c.base - take;
+/* Price of every cart line with these promos, the most expensive line first: the order they were typed in does not matter.
+   pay = what the customer pays after the member discount, less the worth of the free items. Same rule as priceLines on the server. */
+function calcWith(promos) {
+  const taken = {}, capLeft = {}, lines = [], tierPct = tierPctNow();
+  let gifts = 0;
+  const rows = S.cart.map(it => ({ it: it, svc: it.custom ? { id: '', price: it.price } : S.services.find(x => x.id === it.serviceId) || { id: it.serviceId, price: it.price }, base: Math.round(it.price * it.qty) }));
+  rows.map((r, i) => i).sort((a, b) => rows[b].base - rows[a].base || (rows[a].svc.id < rows[b].svc.id ? -1 : rows[a].svc.id > rows[b].svc.id ? 1 : a - b)).forEach(i => {
+    const it = rows[i].it, svc = rows[i].svc;
+    let p = it.custom ? null : bestPromo(svc, it.qty, promos, taken, capLeft), c = lineCalc(it.price, it.qty, p), fr = freeOf(p, it.qty), noTier = false;
+    const avail = p && capOf(p) ? (capLeft[p.id] !== undefined ? capLeft[p.id] : capOf(p)) : Infinity;
+    if (c.off > avail) { c.off = avail; c.total = c.base - avail; }
+    let worth = fr ? Math.round(S.services.find(x => x.id === fr.serviceId).price * fr.qty) : 0;
+    if (p && !p.stackTier && tierPct > 0) { // does not stack with the tier: the better of the two wins per line
+      if (Math.round(c.base * tierPct / 100) > (fr ? worth : c.off)) { p = null; fr = null; worth = 0; c = lineCalc(it.price, it.qty, null); }
+      else noTier = true;
     }
-    let fr = freeOf(p, it.qty);
-    let noTier = false;
-    if (p && !p.stackTier && tierPct > 0) {
-      const fSvc = fr ? S.services.find(x => x.id === fr.serviceId) : null;
-      const promoVal = p.type === 'free' ? (fSvc ? Math.round(fSvc.price * fr.qty) : 0) : c.off;
-      const tierVal = Math.round(c.base * tierPct / 100);
-      if (tierVal > promoVal) {
-        p = null; fr = null; c = lineCalc(it.price, it.qty, null);
-      } else if (promoVal > 0) {
-        noTier = true;
-      }
-    }
-    if (p) {
-      if (p.oncePerCustomer || p.singleUse) taken[p.id] = 1;
-      if (p.type !== 'free' && p.maxOff > 0 && c.off > 0) {
-        const avail = capLeft[p.id] !== undefined ? capLeft[p.id] : p.maxOff;
-        capLeft[p.id] = Math.max(0, avail - c.off);
-      }
-    }
-    return { promo: p, off: c.off, total: c.total, base: c.base, free: fr, noTier: noTier };
+    if (p) { taken[p.id] = 1; if (capOf(p)) capLeft[p.id] = avail - c.off; }
+    gifts += worth;
+    lines[i] = { promo: p, off: c.off, total: c.total, base: c.base, free: fr, noTier: noTier };
   });
+  const cash = lines.reduce((a, l) => a + l.total, 0) - Math.round(lines.reduce((a, l) => a + (l.noTier ? 0 : l.total), 0) * tierPct / 100);
+  return { lines: lines, cash: cash, pay: cash - gifts };
+}
+/* The cheapest way to use the promos: all that may be combined together, or any one alone. */
+function cartCalc() {
+  const l = livePromos(), mix = l.filter(p => !p.noCombine);
+  return [mix, mix.slice().reverse()].concat(l.map(p => [p])).map(calcWith).reduce((a, b) => b.pay < a.pay || (b.pay === a.pay && b.cash < a.cash) ? b : a).lines;
 }
 function cartLine(it) {
   const i = S.cart.indexOf(it), all = cartCalc();
   if (i >= 0) return all[i];
   const svc = S.services.find(x => x.id === it.serviceId) || { id: it.serviceId, price: it.price };
-  const p = bestPromo(svc, it.qty), c = lineCalc(it.price, it.qty, p);
+  const p = bestPromo(svc, it.qty, livePromos(), {}), c = lineCalc(it.price, it.qty, p);
   return { promo: p, off: c.off, total: c.total, base: c.base, free: freeOf(p, it.qty) };
 }
 const TAG_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2"/></svg>';
@@ -2019,12 +2033,30 @@ function promoNoteTxt(it) {
   if (c.free) return TAG_ICO + esc(c.promo.name) + ' \u00b7 Gratis ' + esc(c.free.name) + ' x' + qtyId(c.free.qty);
   return c.promo && c.off ? TAG_ICO + esc(c.promo.name) + ' \u00b7 -' + money(c.off) : '';
 }
+/* A promo in the cart that may not be combined: the discount and points boxes are closed. */
+const soloPromo = calc => (calc || cartCalc()).map(c => c.promo).find(p => p && p.noCombine) || null;
+/* Why the coupon gives nothing on this order, in the cashier's words. */
+function couponWhy(p) {
+  const cu = p.customerIds || [], sum = promoSum(p), mine = S.cart.filter(i => !i.custom && promoHas(p, i.serviceId));
+  if (!mine.length) return 'hanya untuk ' + promoIds(p).map(id => (S.services.find(x => x.id === id) || {}).name).filter(Boolean).join(', ');
+  if (cu.length && cu.indexOf(PCTX.id) < 0) return 'hanya untuk pelanggan tertentu. Pilih pelanggannya dengan tombol cari';
+  if (!cu.length && p.audience && (p.audience === 'Member') !== (PCTX.cat === 'Member')) return p.audience === 'Member' ? 'khusus Member' : 'khusus pelanggan yang bukan Member';
+  if (p.newOnly && !PCTX.fresh) return 'khusus pesanan pertama pelanggan baru, dan nomor HP wajib diisi';
+  if (p.oncePerCustomer && !PCTX.id && !PCTX.fresh) return 'isi nomor HP pelanggan dulu, karena kupon ini sekali per pelanggan';
+  if (p.oncePerCustomer && PCTX.used.indexOf(p.id) >= 0) return 'sudah pernah dipakai pelanggan ini';
+  if (p.from && (hmNow() < p.from || hmNow() >= p.to)) return 'hanya berlaku pukul ' + p.from + ' sampai ' + p.to;
+  if ((p.methods || []).length && p.methods.indexOf(PCTX.method) < 0) return 'hanya untuk pembayaran dengan ' + p.methods.join(' atau ');
+  if ((p.methods || []).length && PCTX.mix && p.methods.indexOf(PCTX.mix) < 0) return 'semua tagihan harus dibayar dengan ' + p.methods.join(' atau ');
+  if (sum.spend < (p.minSpend || 0)) return 'kurang ' + money(p.minSpend - sum.spend) + ' lagi untuk minimal belanja ' + money(p.minSpend);
+  if (p.minAll ? sum.qty < p.minQty : !mine.some(i => i.qty >= (p.minQty || 0))) return 'minimal ' + qtyId(p.minQty) + (p.minAll ? '' : ' per layanan');
+  return 'pesanan ini sudah mendapat potongan lain yang lebih besar';
+}
 function promoPills(svc) { // first promo (only the offer: the cart shows its name) plus a "+N" pill when there are more
   const l = S.promos.filter(x => promoHas(x, svc.id) && !(x.customerIds || []).length && !x.audience);
   if (!l.length) return '';
   const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
-  const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
-  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + esc(t) + (p.minQty ? ' \u00b7 ' + p.minQty + '+' : '') + ((p.methods || []).length ? ' \u00b7 ' + esc(p.methods.join('/')) : '') + '</span>' +
+  const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' || p.type === 'order' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
+  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + esc(t) + (p.minQty ? ' \u00b7 ' + qtyId(p.minQty) + '+' : '') + (p.minSpend ? ' \u00b7 min. ' + money(p.minSpend) : '') + (p.from ? ' \u00b7 ' + p.from + '\u2013' + p.to : '') + ((p.methods || []).length ? ' \u00b7 ' + esc(p.methods.join('/')) : '') + '</span>' +
     (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
 }
 
@@ -2185,10 +2217,23 @@ async function askApproval(text, what) {
     setTimeout(ask, 2500); no.focus();
   });
 }
+/* A saldo that is too small needs a second method: a promo for saldo only then does not count, so the price is worked out again. */
+/* A bill of Rp 0: what brought it there last, in the order the price is worked out. A promo only for Saldo counts as Deposit. Same rule as items[0].zero on the server. */
+function zeroCause() {
+  const t = totals(), off = cartCalc().filter(c => c.off > 0), dep = c => (c.promo.methods || []).join() === 'Saldo';
+  return t.total !== 0 ? '' : t.redeemPts > 0 ? 'Poin' : t.saldoOff > 0 ? 'Deposit' : t.disc + t.tierOff > 0 ? 'Diskon' : off.some(dep) ? 'Deposit' : off.length ? 'Promo' : '';
+}
 function totals() {
-  const calc = cartCalc();
+  PCTX.mix = '';
+  const t = totals1();
+  if (PCTX.method !== 'Saldo' || !PCTX.rest || t.total <= PCTX.dep) return t;
+  PCTX.mix = PCTX.rest;
+  return totals1();
+}
+function totals1() {
+  const calc = cartCalc(), solo = soloPromo(calc);
   const sub = calc.reduce((a, c) => a + c.total, 0);
-  const disc = discAmount(sub);
+  const disc = solo ? 0 : discAmount(sub);
   const tierEligibleSub = calc.reduce((a, c) => a + (c.noTier ? 0 : c.total), 0);
   const tierBase = Math.max(0, Math.min(tierEligibleSub, sub - disc));
   const tierOff = tierOffAmt(tierBase);
@@ -2196,7 +2241,7 @@ function totals() {
   const lv = loyaltyOn() ? Number(S.settings.LoyaltyValue) || 0 : 0;
   const cut = saldoOff => {
     const left = sub - disc - tierOff - saldoOff;
-    const redeemPts = lv > 0 && PCTX.cat === 'Member' ? Math.max(0, Math.min(Math.floor(PCTX.redeem || 0), PCTX.pts || 0, Math.floor(left / lv))) : 0;
+    const redeemPts = lv > 0 && !solo && PCTX.cat === 'Member' ? Math.max(0, Math.min(Math.floor(PCTX.redeem || 0), PCTX.pts || 0, Math.floor(left / lv))) : 0;
     return { sub, disc, tierOff, saldoOff, redeemPts, redeemVal: redeemPts * lv, total: left - redeemPts * lv };
   };
   // Special saldo price: only when the saldo pays the whole order. The bigger discount wins, or both (SaldoBoth). Same rule as saldoOff on the server.
@@ -2294,14 +2339,14 @@ function openPaySheet(o) {
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
   let due = o.due;                                   // can drop when a customer promotion applies
   let method = ms.indexOf('Cash') >= 0 ? 'Cash' : (ms[0] || 'Cash'); // always start on Cash
-  if (o.getDue) { PCTX.method = method; due = o.getDue(); }
+  if (o.getDue) { payT = Date.now(); PCTX.method = method; PCTX.rest = o.split ? method : ''; due = o.getDue(); }
   const body = openSheet(`
     ${o.cart ? `<div class="between"><h3>${esc(o.title)}</h3><button class="x" id="pCancel" type="button" aria-label="Tutup">&times;</button></div>` : `<h3>${esc(o.title)}</h3>`}
     <div class="big" id="pDue">${money(due)}</div>
     ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
     <div class="co-more"><span class="lbl">${discountOn() ? 'Catatan &amp; diskon' : 'Catatan'}</span>
       <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Catatan, contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
-      ${discountOn() ? `<div class="nm"><input id="cDisc" type="text" inputmode="decimal" autocomplete="off" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div>` : ''}
+      ${discountOn() ? `<div class="nm"><input id="cDisc" type="text" inputmode="decimal" autocomplete="off" placeholder="Diskon" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div><div class="promo-note no" id="cSolo"></div>` : ''}
     </div>` : ''}
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
@@ -2354,9 +2399,12 @@ function openPaySheet(o) {
   const split = () => method === 'Saldo' && !!o.split && depNow() > 0 && depNow() < due;
   const base = () => split() ? due - depNow() : due, payM = () => split() ? rest : method;
   const setBase = () => setAmt(method === 'Saldo' && !split() ? Math.min(depNow(), due) : base());
+  const zero = () => o.cart && due === 0 ? zeroCause() : ''; // nothing left to choose or type
+  const byMethod = () => totals().saldoOff > 0 || cartCalc().some(c => c.promo && (c.promo.methods || []).length > 0); // the price depends on the chosen method: that one stays in view
   function paintRest() {
-    const on = split(), debt = payM() === 'Hutang';
-    $('#restCard', body).hidden = !on; $('#amtCard', body).hidden = debt; $('#debtCard', body).hidden = !debt;
+    const on = split(), debt = payM() === 'Hutang', free = !!zero();
+    $('#pm', body).closest('.pcard').hidden = free && !byMethod(); $$('#pm .chip', body).forEach(c => { c.hidden = free && c.dataset.m !== method; });
+    $('#restCard', body).hidden = !on; $('#amtCard', body).hidden = debt || free; $('#debtCard', body).hidden = !debt || free;
     $('#amtLbl', body).textContent = on ? 'Jumlah ' + rest : 'Jumlah';
     if (!on) return;
     $('#restLbl', body).innerHTML = 'Dari saldo ' + money(depNow()) + ' \u00b7 sisa <b>' + money(base()) + '</b> dibayar dengan';
@@ -2385,10 +2433,11 @@ function openPaySheet(o) {
     const el = $('#pPts', body); if (!el) return;
     const lv = Number(S.settings.LoyaltyValue) || 0, ep = Number(S.settings.LoyaltyEarn) || 0;
     if (!loyaltyOn() || !o.getDue || PCTX.cat !== 'Member' || (!ep && !PCTX.pts)) { el.innerHTML = ''; return; }
-    const t = totals(), canUse = lv > 0 && PCTX.pts > 0 && navigator.onLine && (t.redeemPts > 0 || Math.floor((t.sub - t.disc - t.tierOff - t.saldoOff) / lv) > 0);
-    const earn = ep > 0 ? Math.floor(due / ep) : 0;
-    el.innerHTML = `<div class="ptsrow"><div><b>Poin ${num(PCTX.pts)}</b><span class="small muted"> \u00b7 bernilai ${money(PCTX.pts * lv)}</span>${earn > 0 ? `<div class="small muted">Akan dapat +${num(earn)} poin dari pesanan ini</div>` : ''}</div>
-      ${canUse ? `<button type="button" class="chip${PCTX.redeem > 0 ? ' on' : ''}" id="ptsBtn" data-ic="star">${PCTX.redeem > 0 ? 'Pakai ' + num(t.redeemPts) + ' poin (-' + money(t.redeemVal) + ')' : 'Tukar poin'}</button>` : ''}</div>`;
+    const t = totals(), solo = soloPromo(), canUse = lv > 0 && !solo && PCTX.pts > 0 && navigator.onLine && (t.redeemPts > 0 || Math.floor((t.sub - t.disc - t.tierOff - t.saldoOff) / lv) > 0);
+    const bonus = method === 'Saldo' ? Math.max(0, Math.min(due, PCTX.dep) - (PCTX.dep - PCTX.bonus)) : 0; // own money goes first; the part paid with bonus saldo earns nothing (same rule as syncEarn on the server)
+    const earn = ep > 0 ? Math.floor((due - bonus) / ep) : 0;
+    el.innerHTML = `<div class="ptsrow"><div><b>Poin ${num(PCTX.pts)}</b><span class="small muted"> \u00b7 bernilai ${money(PCTX.pts * lv)}</span>${earn > 0 ? `<div class="small muted">Akan dapat +${num(earn)} poin dari pesanan ini${bonus > 0 ? ' (bonus saldo tidak dihitung)' : ''}</div>` : ''}${solo && PCTX.pts > 0 ? '<div class="small muted">Poin tidak bisa dipakai dengan promo ini</div>' : ''}</div>
+      ${canUse ? `<button type="button" class="chip${PCTX.redeem > 0 ? ' on' : ''}" id="ptsBtn" data-ic="star">${PCTX.redeem > 0 ? '<span>Pakai ' + num(t.redeemPts) + ' poin <span style="white-space:nowrap">(-' + money(t.redeemVal) + ')</span></span>' : 'Tukar poin'}</button>` : ''}</div>`;
   }
   /* A saved order paid fully with saldo: o.saldoOff (counted by the server) comes off. */
   const cutNow = () => o.customer ? totals().saldoOff : (method === 'Saldo' && o.saldoOff > 0 && depNow() >= o.due - o.saldoOff ? o.saldoOff : 0);
@@ -2404,12 +2453,28 @@ function openPaySheet(o) {
         method = ms.filter(m => m !== 'Hutang')[0] || 'Cash';
         $$('#pm .chip', body).forEach(c => c.classList.toggle('on', c.dataset.m === method));
         paintRest();
-        if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); payLbl(); }
+        if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); paintPromo(); payLbl(); }
       }
     }
   }
+  /* Lines, coupon answer and the discount box follow every change of customer, method or amount. */
+  const paintPromo = () => {
+    if (!o.cart) return;
+    const calc = cartCalc(), solo = soloPromo(calc), d = $('#cDisc', body), cp = S.couponPromo, cm = $('#pCouponMsg', body);
+    calc.forEach((c, k) => {
+      const t = $('#coItems [data-sub="' + k + '"]', body), pn = $('#coItems [data-pn="' + k + '"]', body);
+      if (t) t.textContent = money(c.total); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
+    });
+    if (d) {
+      if (solo && S.disc.value) S.disc.value = d.value = '';
+      d.disabled = !!solo; $$('#cDiscT button', body).forEach(b => { b.disabled = !!solo; });
+      $('#cSolo', body).textContent = solo ? 'Promo ' + solo.name + ' tidak bisa digabung dengan diskon atau poin.' : '';
+    }
+    if (cm && cp) { const on = calc.some(c => c.promo && c.promo.id === cp.id); cm.textContent = on ? 'Kupon dipakai: ' + cp.name : 'Kode ' + cp.code + ' belum berlaku: ' + couponWhy(cp) + '.'; cm.classList.toggle('no', !on); }
+  };
   const setDue = v => {
     due = v; $('#pDue', body).textContent = money(due);
+    paintPromo();
     renderPts();
     $('#pPromo', body).textContent = o.getDue ? pctxNote(o.due, due) : '';
     { const tt = $('#pTier', body), tx = o.getDue ? totals() : null;
@@ -2418,21 +2483,17 @@ function openPaySheet(o) {
     if (method !== 'Hutang') setBase();
     quick(); change(); payLbl();
   };
-  function payLbl() { if (o.cart) $('#payOk', body).firstChild.data = method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
+  function payLbl() { if (o.cart) $('#payOk', body).firstChild.data = zero() ? 'Lunas (' + zero() + ')' : method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
   S.payRe = null;
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
     S.payRe = gone => { // prices came in from Back Office: show them before the money is taken. gone: a deleted service left the cart
       if (!items.isConnected || (!gone && o.getDue() === due)) return;
       if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
-      if (gone || !items.contains(document.activeElement)) items.innerHTML = coItemsHtml(); else subs();
+      if (gone || !items.contains(document.activeElement)) items.innerHTML = coItemsHtml();
       reprice(); toast('Harga berubah, total sekarang ' + money(due) + '. Periksa lalu bayar.', true);
     };
     const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); ldSet(ldMan && $('#ldN', body) ? $('#ldN', body).value : autoLoads() - 1); }; // an item removed lowers the limit
-    const subs = () => cartCalc().forEach((c, k) => {
-      const t = $('[data-sub="' + k + '"]', items); if (t) t.textContent = money(c.total);
-      const pn = $('[data-pn="' + k + '"]', items); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
-    });
     items.addEventListener('click', e => {
       const el = e.target.closest('[data-inc],[data-dec]'); if (!el) return;
       const it = S.cart[+(el.dataset.inc !== undefined ? el.dataset.inc : el.dataset.dec)]; if (!it) return;
@@ -2441,7 +2502,7 @@ function openPaySheet(o) {
       if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
       items.innerHTML = coItemsHtml(); reprice();
     });
-    items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = qtyIn(e.target.value); subs(); reprice(); });
+    items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = qtyIn(e.target.value); reprice(); });
     body.oninput = e => { // not addEventListener: sheetBody stays, so handlers would pile up
       if (e.target.id === 'cNote') S.note = e.target.value;
       else if (e.target.id === 'cDisc') { if (S.disc.type === 'amt') curInput(e.target); S.disc.value = e.target.value; reprice(); }
@@ -2457,6 +2518,11 @@ function openPaySheet(o) {
     if (cc && d.indexOf(cc) === 0 && d.length > cc.length + 6) d = '0' + d.slice(cc.length); else if (d[0] !== '0') d = '0' + d;
     return d;
   };
+  /* New customer with a phone number and no order yet (asked only when a promo needs it; the server checks again). */
+  const isFresh = async (id, phone) => {
+    if (phKey(phone).length < 9 || !allPromos().some(p => p.newOnly || p.oncePerCustomer) || !navigator.onLine) return false;
+    try { return await rpcQ('promoFresh', { id: id || '', phone: phone }) === true; } catch (e) { return false; }
+  };
   /* A saved customer typed by hand is priced like one picked from the list: by phone, or by the exact name when neither has a phone (nameOnly on the server). */
   const findTyped = () => {
     if (!amt.isConnected) return null; // paid or closed within the typing delay: this window is already gone
@@ -2468,21 +2534,26 @@ function openPaySheet(o) {
       const c = ph ? (r || []).filter(x => phKey(x.phone) === key).pop() : (r || []).find(x => !x.phone && String(x.name).trim().toLowerCase() === key); // the one the server picks
       if (tyKey !== key || S.customerId || !amt.isConnected) return;
       if (!ph) showSame((r || []).filter(x => x.phone && [x.name, String(x.name).replace(/\s+\d{4}$/, '')].some(n => String(n).trim().toLowerCase() === key))); // saved names end with 4 phone digits
-      if (!c) return;
+      if (!c) {
+        const fresh = ph ? await isFresh('', ph) : false;
+        if (tyKey === key && !S.customerId && amt.isConnected && fresh !== PCTX.fresh) { PCTX.fresh = fresh; setDue(o.getDue()); }
+        return;
+      }
       const amt0 = getAmt(), due0 = due;
       S.customerId = c.id;
       if (!ph) showDebt({ customerId: c.id }); // a phone shows it by itself, see below
-      await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier);
+      await applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', c.points, c.deposit, c.tier, c.depBonus);
       if (amt0 !== due0 && method !== 'Hutang') { setAmt(amt0); change(); } // keep the cash amount already typed
     }).catch(() => { tyKey = ''; });
   };
- const applyCtx = async (id, cat, pts, dep, tier) => {
+ const applyCtx = async (id, cat, pts, dep, tier, bonus) => {
     if (!o.getDue) return;
-    const my = ++cSeq; let used = [];
+    const my = ++cSeq; let used = [], fresh = false;
     if (id && allPromos().some(p => p.oncePerCustomer)) { try { used = await rpcQ('promoUsage', id); } catch (e) { used = []; } }
+    if (id) fresh = await isFresh(id, $('#pPhone', body).value);
     if (my !== cSeq || !amt.isConnected) return; // sheetBody itself stays: the amount box tells whether this window is still open
     if ($('#oneCard', body)) { const one = oneRc(id); $('#oneCard', body).hidden = !one; if ($('#ldCard', body)) $('#ldCard', body).hidden = one; }
-    PCTX.id = id || ''; PCTX.used = used || []; if (cat) PCTX.cat = cat; PCTX.pts = Number(pts) || 0; PCTX.redeem = 0; PCTX.dep = Number(dep) || 0; PCTX.tier = tier || null;
+    PCTX.id = id || ''; PCTX.used = used || []; PCTX.fresh = fresh; if (cat) PCTX.cat = cat; PCTX.pts = Number(pts) || 0; PCTX.redeem = 0; PCTX.dep = Number(dep) || 0; PCTX.bonus = Number(bonus) || 0; PCTX.tier = tier || null;
     setDue(o.getDue());
   };
   const cpGo = $('#pCouponGo', body); // coupon box only exists in the new-order dialog
@@ -2499,8 +2570,9 @@ function openPaySheet(o) {
         if (p.oncePerCustomer && PCTX.id) {
           try { PCTX.used = (await rpcQ('promoUsage', PCTX.id)) || []; } catch (e2) {}
         }
+        if (p.newOnly || p.oncePerCustomer) PCTX.fresh = await isFresh(PCTX.id, $('#pPhone', body).value);
+        if (!amt.isConnected) return;
         setDue(o.getDue());
-        cpMsg.textContent = cartCalc().some(c => c.promo && c.promo.id === p.id) ? 'Kupon dipakai: ' + p.name : 'Kupon ' + p.name + ' tidak berlaku untuk pesanan ini';
       } catch (e) { if (!amt.isConnected) return; S.couponPromo = null; S.coupon = ''; cpMsg.textContent = ''; setDue(o.getDue()); fail(e); }
       cpGo.disabled = false;
     };
@@ -2514,8 +2586,13 @@ function openPaySheet(o) {
   }
   const ptsBox = $('#pPts', body); // only exists in the new-order dialog (customer form)
   if (ptsBox) ptsBox.addEventListener('click', e => { if (e.target.closest('#ptsBtn')) { PCTX.redeem = PCTX.redeem > 0 ? 0 : PCTX.pts; setDue(o.getDue()); } });
+  if (o.cart) paintPromo();
+  if (o.cart && navigator.onLine && S.promos.some(p => p.quota > 0)) rpcQ('promoFull').then(ids => { // a quota used up on another device since this page loaded
+    if (!amt.isConnected || !(ids || []).some(id => S.promos.some(p => p.id === id))) return;
+    S.promos = S.promos.filter(p => ids.indexOf(p.id) < 0); renderServices(); updateTotal(); o.due = o.getDue(); if (o.due !== due) { setDue(o.due); toast('Kuota promo sudah habis, total sekarang ' + money(due), true); }
+  }).catch(() => {});
   quick(); change();
-  paintSaldo(); payLbl();
+  paintSaldo(); paintRest(); payLbl();
   amt.addEventListener('input', () => { setAmt(getAmt()); change(); }); // live currency format
   $('#pm', body).addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
@@ -2524,12 +2601,12 @@ function openPaySheet(o) {
     else if (o.saldoOff > 0) setDue(o.due - cutNow());
     paintRest(); setBase(); quick(); change();
   });
-  $('#pmRest', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { rest = b.dataset.m; paintRest(); setBase(); quick(); change(); payLbl(); } });
+  $('#pmRest', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { rest = b.dataset.m; if (o.getDue) { PCTX.rest = rest; setDue(o.getDue()); } paintRest(); setBase(); quick(); change(); payLbl(); } });
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
       showSame([]); S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
-      if (PCTX.id || PCTX.cat !== 'Guest') applyCtx('', 'Guest', 0);
+      if (PCTX.id || PCTX.cat !== 'Guest' || PCTX.fresh) applyCtx('', 'Guest', 0);
       if (!$('#pPhone', body).value) showDebt(null); // another name: the old line is not theirs
     }));
     // Old unpaid balance of this customer, shown so the cashier can ask about it before taking a new order.
@@ -2552,7 +2629,7 @@ function openPaySheet(o) {
     const pick = c => {
       $('#pName', body).value = c.name; $('#pPhone', body).value = c.phone;
       S.customerId = c.id; showSame([]);
-      applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null);
+      applyCtx(c.id, c.category === 'Member' ? 'Member' : 'Guest', Number(c.points) || 0, Number(c.deposit) || 0, c.tier || null, c.depBonus);
       checkDebt({ customerId: c.id, phone: c.phone });
     };
     const find = () => openCustPicker($('#pName', body).value.trim(), pick);
@@ -2849,8 +2926,9 @@ function startPay() {
         customer: cust, items: S.cart.map(i => i.custom ? { custom: true, name: i.name, price: i.price, qty: Number(i.qty) } : { serviceId: i.serviceId, qty: Number(i.qty) }),
         discount: t.disc, coupon: S.coupon || '', redeemPoints: navigator.onLine ? t.redeemPts : 0, dueDate: '', notes: ('[' + bags + ' Load] ' + noteStr()).trim(), payMethod: method, payAmount: amount, cashier: S.staff
       };
+      if (payT) payload.priceMs = Date.now() - payT;
       if (rest) { payload.saldoAmount = amount; payload.restMethod = rest.method; }
-      const same = JSON.stringify(Object.assign({}, payload, { customer: [cust.name, cust.phone], notes: noteStr() })); // not the id: a second lookup can fill it in; not the loads: another label count is still the same order
+      const same = JSON.stringify(Object.assign({}, payload, { priceMs: 0, customer: [cust.name, cust.phone], notes: noteStr() })); // not the id: a second lookup can fill it in; not the loads: another label count is still the same order
       if (same !== refFor) { refFor = same; tok = ''; clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
       if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
         if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan Back Office dan internet');
@@ -2924,11 +3002,20 @@ const owes = o => o.paid > 0 ? 'Sisa Bayar' : 'Belum Bayar'; // the same words a
 const paperMM = () => S.settings.PaperMM === '80' ? 80 : 58;
 /* The "Bayar" lines of a receipt: [['Bayar (QRIS)', 45000]]; a split payment gets one line per method. A method that was fully refunded is left out.
    An order the server has not answered yet has no payments list, only the chosen method. */
+const zeroBy = o => o.total === 0 && o.status !== 'Void' && (o.items[0] || {}).zero ? 'Lunas (' + o.items[0].zero + ')' : '';
 const paidRows = o => {
+  if (zeroBy(o)) return [[zeroBy(o), 0]];
   const by = {}; (o.payments || (o.paid > 0 && o.method ? [{ method: o.method, amount: o.paid }] : [])).forEach(p => { by[p.method] = (by[p.method] || 0) + p.amount; });
   const ms = Object.keys(by).filter(m => by[m] > 0);
   if (ms.length > 1 && ms.reduce((a, m) => a + by[m], 0) === o.paid) return ms.map(m => ['Bayar (' + m + ')', by[m]]);
   return [['Bayar' + (ms.length ? ' (' + ms.join(' + ') + ')' : ''), o.paid]]; // also when money went back another way: the lines must add up to what was paid
+};
+/* The points lines of a receipt: [['Poin didapat', '+4'], ...]. The server sends o.pts once the order earned or used points. */
+const ptsRows = o => {
+  const p = o.pts; if (!p) return [];
+  const all = p.next && p.next.pts >= p.left; // every point runs out on the same day
+  return [p.used > 0 ? ['Poin dipakai', '-' + num(p.used)] : null, p.earned > 0 ? ['Poin didapat', '+' + num(p.earned)] : null, ['Sisa poin', num(p.left)],
+    p.next ? [(all ? 'Poin' : num(p.next.pts) + ' poin') + ' berlaku s/d', fmtD(p.next.date).split(', ')[1]] : null].filter(Boolean);
 };
 function receiptHtml(o) {
   const s = S.settings, mm = paperMM();
@@ -2950,7 +3037,7 @@ function receiptHtml(o) {
     ${o.items.map(itemHtml).join('')}
     <hr>
     ${L('Subtotal', money(o.subtotal))}${o.discount ? L('Diskon', '-' + num(o.discount)) : ''}
-    ${L('TOTAL', money(o.total), 'b')}${paidRows(o).map(([a, n]) => L(esc(a), money(n))).join('')}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}
+    ${L('TOTAL', money(o.total), 'b')}${paidRows(o).map(([a, n]) => L(esc(a), money(n))).join('')}${o.balance > 0 ? L('SISA', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}${ptsRows(o).map(([a, b]) => L(a, b)).join('')}
     <div class="c b st">${o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'LUNAS')}</div>
     ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
@@ -3069,7 +3156,7 @@ function waText(o) {
   const lines = o.items.map(i => `- ${i.name} x ${qtyId(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
-    status: paidRows(o).filter(r => r[1] > 0).map(([a, n]) => a + ': ' + money(n) + '\n').join('') + (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: LUNAS') + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : ''),
+    status: paidRows(o).filter(r => r[1] > 0).map(([a, n]) => a + ': ' + money(n) + '\n').join('') + (o.balance > 0 ? 'Sisa tagihan: ' + money(o.balance) : 'Status: ' + (zeroBy(o) || 'LUNAS')) + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : '') + ptsRows(o).map(([a, b]) => '\n' + a + ': ' + b).join(''),
     due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: footerWith(s, ymd(new Date())) });
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
@@ -3093,7 +3180,7 @@ async function receiptCanvas(o) {
     includesOf(i).forEach(n => T('- ' + n));
   });
   HR(); L('Subtotal', money(o.subtotal)); if (o.discount) L('Diskon', '-' + num(o.discount));
-  L('TOTAL', money(o.total)); paidRows(o).forEach(([a, n]) => L(a, money(n))); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft));
+  L('TOTAL', money(o.total)); paidRows(o).forEach(([a, n]) => L(a, money(n))); if (o.balance > 0) L('SISA', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft)); ptsRows(o).forEach(([a, b]) => L(a, b));
   { const st = o.status === 'Void' ? '*** VOID ***' : (o.balance > 0 ? owes(o) : 'LUNAS'); y += 6; ops.push({ k: 'u', t: st, y, box: o.balance > 0 }); y += LH + 18; }
    { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
   HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
@@ -3333,7 +3420,7 @@ function renderDetail(o) {
     <div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
     ${o.discount ? `<div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
     <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
-    <div class="kv"><span>Bayar</span><span>${money(o.paid)}</span></div>
+    <div class="kv"><span>${zeroBy(o) || 'Bayar'}</span><span>${money(o.paid)}</span></div>
     ${o.balance > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Hutang</span><span>${money(o.balance)}</span></div>` : ''}
     ${o.payments.length ? `<div class="small muted" style="margin-top:6px">${o.payments.map(p => esc(fmtDT(p.date)) + ' \u00b7 ' + esc(p.method) + ' ' + (p.amount < 0 ? '-' : '') + money(Math.abs(p.amount))).join('<br>')}</div>` : ''}
     ${o.balance > 0 ? `<button class="btn primary block topay" id="dPay" data-ic="pay">Bayar \u00b7 ${money(o.balance)}</button>` : ''}
@@ -4215,6 +4302,7 @@ function receiptText(o) {
   L.push(bold(ln('TOTAL', money(o.total))), ...paidRows(o).map(([a, n]) => ln(a, money(n))));
   if (o.balance > 0) L.push(bold(ln('SISA', money(o.balance))));
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
+  ptsRows(o).forEach(([a, b]) => L.push(ln(a, b)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
   { const np = noteParts(o.notes); if (np.pcs) L.push(bold(ln('Jumlah', np.pcs + ' pcs'))); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
   { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
