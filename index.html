@@ -2334,6 +2334,7 @@ const autoLoads = items => Math.max(1, Math.min(20, Math.ceil((items || S.cart).
   return a + (sv && sv.category === 'Paket' ? Number(c.qty) || 0 : 0);
 }, 0))));
 const loadsOf = o => noteParts(o.notes).loads || autoLoads(o.items || []); // orders from before the count was saved: worked out from the items
+const loadsKnown = o => o.cashier !== 'Olsera' || (o.items || []).every(i => !i.custom); // a bill brought over from Olsera with a service this app does not know: the loads are not known
 function openPaySheet(o) {
   // o: {title, due, customer (ask name/phone), onSubmit(method, amount, change, customer)}
   const ms = payMethods().filter(m => o.customer || m !== 'Hutang'); // Hutang only makes sense for a new order
@@ -3299,7 +3300,7 @@ function paintOrders(list, d, more) {
 const waitDays = o => o.status === 'Ready' && o.readyAt ? Math.floor((Date.now() - parseD(o.readyAt).getTime()) / 864e5) : 0;
 /* The stub shows the last part of the order number: the same number as on the bag tag. */
 function ticket(o) {
-  const no = String(o.orderNo).split('-').pop(), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status), gone = o.status === 'Picked Up';
+  const no = String(o.orderNo).split('-').pop().slice(-5), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status), gone = o.status === 'Picked Up';
   const what = (o.items || []).map(i => i.name + (i.qty == null || Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + (i.unit === 'kg' ? ' kg' : '\u00d7'))).join(', ');
   const wait = waitDays(o), late = wait >= 3;
   const debt = o.status === 'Void' || o.payStatus === 'Paid' ? '' : `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa bayar' : 'Belum bayar'}<b>${money(o.balance)}</b></span>`;
@@ -3425,7 +3426,7 @@ function renderDetail(o) {
     ${o.payments.length ? `<div class="small muted" style="margin-top:6px">${o.payments.map(p => esc(fmtDT(p.date)) + ' \u00b7 ' + esc(p.method) + ' ' + (p.amount < 0 ? '-' : '') + money(Math.abs(p.amount))).join('<br>')}</div>` : ''}
     ${o.balance > 0 ? `<button class="btn primary block topay" id="dPay" data-ic="pay">Bayar \u00b7 ${money(o.balance)}</button>` : ''}
     ${editable ? `<hr><span class="lbl">Status</span><div class="steps" role="group" aria-label="Status pesanan">${STEPS.map((st, k) =>
-      `<button class="btn sqbtn step${k === idx ? ' on' : ''}${st[0] === 'Picked Up' ? ' take' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${tileIn(st[0], st[1])}${st[0] === 'Picked Up' ? `<small>${loadsOf(o)} Load</small>` : ''}</button>`).join('')}</div>` : ''}
+      `<button class="btn sqbtn step${k === idx ? ' on' : ''}${st[0] === 'Picked Up' ? ' take' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${tileIn(st[0], st[1])}${st[0] === 'Picked Up' && loadsKnown(o) ? `<small>${loadsOf(o)} Load</small>` : ''}</button>`).join('')}</div>` : ''}
     <div class="btnrow compact"><button class="btn" id="dReceipt">${tileIn('print', 'Cetak struk')}</button>${waOn() ? '<button class="btn wa" id="dWa">' + tileIn('wa', 'WhatsApp') + '</button>' : ''}</div>
     ${editable ? '<button class="btn danger block" id="dVoid" data-ic="ban">Batalkan Pesanan</button>' : ''}`);
   S.open = { no: o.orderNo, sig: orderSig(o) };
@@ -3789,7 +3790,7 @@ async function showScanned(o) {
       } catch (e) { fail(e); if (e && e.message === 'AUTH') return true; await morphBad(b, e); no.disabled = false; return false; }
     },
     head: `<div class="paidhd"><div><h3>${esc(o.customer)}</h3><div class="muted small">${esc(o.orderNo)}</div></div>${payMark(o)}</div><hr>
-      <div class="kv b"><span>Jumlah</span><span>${loadsOf(o)} Load</span></div>
+      ${loadsKnown(o) ? `<div class="kv b"><span>Jumlah</span><span>${loadsOf(o)} Load</span></div>` : ''}
       <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
       ${due && o.paid > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Sisa bayar</span><span>${money(o.balance)}</span></div>` : ''}
       ${out || ready ? '' : `<div class="kv"><span>Status</span><span>${esc(slabel(o.status))}</span></div>`}

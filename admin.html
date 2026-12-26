@@ -1458,6 +1458,11 @@ body.ops-on #view{max-width:none;padding:0}
 .imp-tbl td.st{color:var(--muted);white-space:nowrap}
 .imp-tbl tr.skip td{color:var(--muted);text-decoration:line-through}
 .imp-tbl tr.skip td.st{text-decoration:none}
+.imp-tbl select{display:block;margin:4px 0 0 auto;padding:6px 30px 6px 10px;min-height:36px;width:auto;font-size:13.5px}
+.imp-tbl td.st b{color:var(--ink)}
+.imp-tbl td.num,.imp-tbl th.num{text-align:right;white-space:nowrap}
+#diPrev td:first-child,#diPrev small{white-space:normal;overflow-wrap:anywhere}
+.imp-tbl small{display:block;color:var(--muted)}
 .imp-chips{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-1)}
 .imp-opt{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:var(--s-3)}
 .imp-tbl td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
@@ -4656,8 +4661,9 @@ const DEBT_LBL = ['0–7 hari', '8–30 hari', 'Lebih dari 30 hari'];
 async function vDebts() {
   const D = A.debt;
   $('#view').innerHTML = head('Hutang', waOn() ? 'Tagihan pelanggan yang belum dibayar, dikelompokkan menurut umur, dengan pengingat WhatsApp.' : 'Tagihan pelanggan yang belum dibayar, dikelompokkan menurut umur. Dilunasi di POS.',
-    '<button class="btn" id="dCsv">Ekspor CSV</button>') + '<div id="dBody">' + SK.ov(4) + '</div>';
+    (isMgr() ? '' : '<button class="btn" id="dImp">Impor dari Olsera</button> ') + '<button class="btn" id="dCsv">Ekspor CSV</button>') + '<div id="dBody">' + SK.ov(4) + '</div>';
   $('#dCsv').onclick = exportDebtCsv;
+  if ($('#dImp')) $('#dImp').onclick = importDebts;
   try { D.data = await rpc('debtReport'); } catch (e) { fail(e); $('#dBody').textContent = 'Gagal memuat data'; return; }
   if (A.tab !== 'debts') return;
   const d = D.data;
@@ -4719,6 +4725,91 @@ function exportDebtCsv() {
   const lines = [];
   gs.forEach(g => g.orders.forEach(o => lines.push([g.name, g.phone, o.orderNo, o.createdAt, o.days, DEBT_LBL[o.bucket], o.total, o.paid, o.balance])));
   if (downloadCsv('laundry-hutang-' + ymd(new Date()) + '.csv', head, lines)) toast(lines.length + ' pesanan diekspor');
+}
+/* ---- Unpaid bills from Olsera: the copied text of its page "Butuh Diproses" ---- */
+/* Per bill, in this order: number, sale date, due date, customer, customer code, delivery, total, left to pay, status, paid or not. Empty cells are not in the text. */
+function readOlsera(text) {
+  const at = [...text.matchAll(/\b\d{2}[A-Z]{2}\d{10,20}\b/g)], out = new Map(), day = /^(\d{1,2})-([a-z]{3,})-(\d{4})$/i;
+  at.forEach((m, i) => {
+    const c = text.slice(m.index, i + 1 < at.length ? at[i + 1].index : undefined).split(/[\t\r\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const isAmt = x => /^(IDR|Rp)\.? ?[\d.]+(,\d+)?$/i.test(x || ''), amt = c.filter(isAmt).map(x => Number(x.replace(/,\d+$/, '').replace(/\D/g, '')));
+    let k = c.findIndex(x => day.test(x)); const d = k < 0 ? null : day.exec(c[k]), mo = d ? MON_RE.findIndex(re => re.test(d[2].toLowerCase())) + 1 : 0;
+    do k++; while (day.test(c[k] || ''));
+    const name = isAmt(c[k]) || c[k] === '-' ? '' : (c[k] || ''), ok = mo > 0 && !!name && amt.length > 1;
+    if (ok || !out.has(m[0])) out.set(m[0], { orderNo: m[0], ok, name, date: ok ? d[3] + '-' + pad(mo) + '-' + pad(d[1]) : '', left: ok ? amt[1] : 0 });
+  });
+  const said = /(\d+) Pesanan\b/.exec(text); // the page's own count: tells when not every row was copied
+  return { rows: [...out.values()], said: said ? +said[1] : 0 };
+}
+/* Services per bill: lines of its report "Item Penjualan berdasarkan Tanggal". Columns: number, time, cashier, service, serial, customer, qty, discount, total. "Tirai/Gorden" is called "Gorden/Horden" here. */
+function readOlseraSvc(text) {
+  const out = {};
+  text.split(/\r?\n/).forEach(l => {
+    const c = l.split('\t').map(x => x.replace(/\s+/g, ' ').trim());
+    if (/^\d{2}[A-Z]{2}\d{10,20}$/.test(c[0]) && c[3] && /^\d+([.,]\d+)?$/.test(c[6] || '') && /^(IDR|Rp)\.? ?[\d.]+(,\d+)?$/i.test(c[8] || ''))
+      (out[c[0]] = out[c[0]] || []).push({ name: c[3] === 'Tirai/Gorden' ? 'Gorden/Horden' : c[3], qty: Number(c[6].replace(',', '.')), total: Number(c[8].replace(/,\d+$/, '').replace(/\D/g, '')) });
+  });
+  return out;
+}
+const DIM_ST = [['Received', 'Diterima'], ['Ready', 'Siap'], ['Picked Up', 'Sudah diambil'], ['', 'Jangan impor']];
+function importDebts() {
+  let ol = curOutlet(), rows = [], said = 0, have = new Set(), svc = {}, known = new Set(), byName = {}, run = 0;
+  const st = {}, m = openModal(`
+    <h3>Impor hutang dari Olsera</h3>
+    <label class="field"><span>Tempel daftar dari Olsera</span><textarea id="diTxt" rows="3" placeholder="Tempel di sini"></textarea>
+      <div class="hint">Di Olsera, buka Penjualan › Butuh Diproses dan pilih 100 Baris di bawah daftar. Tekan Ctrl+A lalu Ctrl+C (di Mac: ⌘A lalu ⌘C), lalu tempel di sini. Tagihan yang sudah pernah diimpor dilewati.</div></label>
+    <label class="field"><span>Tempel layanan (boleh kosong)</span><textarea id="diSvc" rows="2" placeholder="Tempel di sini"></textarea>
+      <div class="hint">Di Olsera, buka Laporan Penjualan › Item Penjualan berdasarkan Tanggal, pilih +Belum Bayar dan tanggalnya, lalu salin dengan cara yang sama. Tanpa ini, tagihan masuk sebagai "Laundry (dari Olsera)".</div></label>
+    ${multiOl() ? `<div class="field"><span>Outlet</span><div class="pm4" id="diO">${olList().map(o => `<button type="button" class="chip${o.code === ol ? ' on' : ''}" data-o="${esc(o.code)}"><span>${esc(o.name)}</span></button>`).join('')}</div></div>` : ''}
+    <div id="diPrev"></div>
+    <div class="acts"><button class="btn" id="diNo" type="button">Batal</button><button class="btn primary" id="diGo" type="button" disabled>Impor</button></div>`);
+  const key = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const cus = freshCust().then(l => l.forEach(c => { const k = key(c.name); byName[k] = byName[k] ? 'two' : c; })); // two customers with one name: which of them is not known
+  cus.catch(() => {}); // told after pasting
+  const cust = r => { const c = byName[key(r.name)]; return c && c !== 'two' ? c : null; };
+  const items = r => { const i = svc[r.orderNo] || []; return i.reduce((a, x) => a + x.total, 0) === r.left ? i : []; }; // services that do not add up to the bill (pasted twice, partly paid) are left out
+  const isNew = r => r.ok && r.left > 0 && !have.has(r.orderNo), picked = () => rows.filter(r => isNew(r) && st[r.orderNo]);
+  $('#diNo', m).onclick = closeModal;
+  if ($('#diO', m)) $('#diO', m).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; ol = b.dataset.o; $$('#diO .chip', m).forEach(c => c.classList.toggle('on', c === b)); };
+  $('#diTxt', m).oninput = $('#diSvc', m).oninput = afterTyping(async () => {
+    const me = ++run, r = readOlsera($('#diTxt', m).value), sv = readOlseraSvc($('#diSvc', m).value); let h = { have: [], known: [] };
+    $('#diGo', m).disabled = true;
+    if (r.rows.length) {
+      $('#diPrev', m).innerHTML = '<div class="muted small" style="margin:12px 0">Memeriksa…</div>';
+      try { [h] = await Promise.all([rpc('importDebts', { check: true, rows: r.rows.map(x => ({ orderNo: x.orderNo })), names: [...new Set(r.rows.flatMap(x => (sv[x.orderNo] || []).map(i => i.name)))] }), cus]); }
+      catch (e) { if (me === run) $('#diPrev', m).innerHTML = ''; return fail(e); }
+    }
+    if (me !== run) return;
+    rows = r.rows; said = r.said; have = new Set(h.have); svc = sv; known = new Set(h.known);
+    const old = ymd(new Date(Date.now() - 7 * 864e5));
+    rows.forEach(x => { if (st[x.orderNo] == null) st[x.orderNo] = x.date < old ? 'Picked Up' : 'Received'; });
+    paint();
+  });
+  function sum() {
+    const p = picked(), noSvc = $('#diSvc', m).value.trim() ? p.filter(r => !items(r).length).length : 0, noPhone = p.filter(r => !cust(r)).length, ex = rows.filter(r => have.has(r.orderNo)).length, bad = rows.filter(r => !r.ok && !have.has(r.orderNo)).length;
+    $('#diSum', m).innerHTML = `<span><b>${p.length}</b> tagihan · <b>${money(p.reduce((a, r) => a + r.left, 0))}</b></span>${ex ? `<span><b>${ex}</b> sudah ada (dilewati)</span>` : ''}${noPhone ? `<span><b>${noPhone}</b> nama saja, tanpa HP</span>` : ''}${noSvc ? `<span class="neg"><b>${noSvc}</b> tanpa layanan</span>` : ''}${bad ? `<span class="neg"><b>${bad}</b> tidak terbaca (dilewati)</span>` : ''}`;
+    $('#diGo', m).disabled = !p.length; $('#diGo', m).textContent = p.length ? 'Impor ' + p.length + ' tagihan' : 'Tidak ada yang diimpor';
+  }
+  function paint() {
+    if (!rows.length) { $('#diPrev', m).innerHTML = $('#diTxt', m).value.trim() ? '<div class="empty">Tidak ada nomor pesanan Olsera di teks ini. Salin seluruh halaman Butuh Diproses.</div>' : ''; $('#diGo', m).textContent = 'Impor'; return; }
+    const odd = [...new Set(rows.filter(isNew).flatMap(items).map(i => i.name))].filter(n => !known.has(n));
+    $('#diPrev', m).innerHTML = `${odd.length ? `<div class="hint">Belum ada di Layanan, jadi masuk sebagai nama saja: ${esc(odd.join(', '))}.</div>` : ''}${said > rows.length ? `<div class="hint neg">Olsera menulis ${said} pesanan, tetapi baru ${rows.length} yang ditempel. Pilih 100 Baris di Olsera, atau tempel halaman berikutnya di bawahnya.</div>` : ''}<div class="imp-sum" id="diSum"></div>
+      <div class="imp-tbl"><table><thead><tr><th>Tagihan</th><th class="num">Sisa &amp; cucian</th></tr></thead><tbody>${rows.map(r => { const c = cust(r), d = r.date && r.date.split('-');
+        const who = c ? c.phone || 'Tanpa HP' : r.ok ? (byName[key(r.name)] ? 'Ada dua pelanggan dengan nama ini' : 'Belum ada di Pelanggan') : '';
+        return `<tr${isNew(r) ? '' : ' class="skip"'}><td>${esc(r.name) || '-'}<small>${esc(r.orderNo)}</small><small>${[d ? +d[2] + ' ' + MON3[d[1] - 1] + ' ' + d[0] : '', esc(who)].filter(Boolean).join(' · ')}</small>${items(r).length ? `<small>${esc(items(r).map(i => (i.qty === 1 ? '' : String(i.qty).replace('.', ',') + '× ') + i.name).join(', '))}</small>` : ''}</td><td class="num st"><b>${r.ok ? money(r.left) : '-'}</b>${
+          isNew(r) ? `<select data-no="${esc(r.orderNo)}" aria-label="Status cucian ${esc(r.name)}">${DIM_ST.map(x => `<option value="${x[0]}"${st[r.orderNo] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>` : `<small>${have.has(r.orderNo) ? 'Sudah ada' : r.ok ? 'Sudah lunas' : 'Tidak terbaca'}</small>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+    sum();
+  }
+  $('#diPrev', m).onchange = e => { const n = e.target.dataset.no; if (n) { st[n] = e.target.value; sum(); } };
+  $('#diGo', m).onclick = async ev => {
+    if (multiOl() && !ol) return toast('Pilih outlet untuk tagihan ini', true);
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Mengimpor…';
+    try {
+      const r = await rpc('importDebts', { outlet: ol, rows: picked().map(x => ({ orderNo: x.orderNo, date: x.date, name: x.name, left: x.left, status: st[x.orderNo], customerId: (cust(x) || {}).id || '', items: items(x) })) });
+      A.cust.list = null; RC.clear();
+      closeModal(); toast(r.added + ' tagihan diimpor, ' + money(r.total) + (r.skipped ? '. ' + r.skipped + ' dilewati' : '')); vDebts();
+    } catch (e) { fail(e); sum(); }
+  };
 }
 /* ======================= AUDIT LOG ======================= */
 A.audit = { rows: null, f: '', q: '', from: '', to: '' };
