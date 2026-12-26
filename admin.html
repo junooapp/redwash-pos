@@ -6810,6 +6810,58 @@ html.kb body{padding-bottom:16px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* Forms and dialogs: the same look as every other dialog of the Back Office */
+:root{--acc:oklch(0.345 0.138 14);--acc-ink:oklch(0.985 0.004 14);--acc-soft:oklch(0.942 0.024 14);--line2:oklch(0.800 0.012 12);--focus:oklch(0.385 0.145 14);--bad:oklch(0.455 0.175 24);--bad-soft:oklch(0.945 0.028 22);--bad-rule:oklch(0.825 0.068 22);--scrim:oklch(0.140 0.010 12 / .56)}
+@media (prefers-color-scheme:dark){:root{--acc:oklch(0.745 0.118 12);--acc-ink:oklch(0.145 0.018 12);--acc-soft:oklch(0.245 0.036 14);--line2:oklch(0.375 0.018 12);--focus:oklch(0.785 0.118 12);--bad:oklch(0.735 0.145 22);--bad-soft:oklch(0.255 0.048 22);--bad-rule:oklch(0.455 0.085 22);--scrim:oklch(0.080 0.008 12 / .72)}}
+.formcol .panel,dialog{border-color:var(--line2)}
+dialog{margin:auto;max-width:none}
+.formcol .panel-h{padding:20px 16px 12px;background:none;color:var(--ink)}
+.formcol .fh{align-items:baseline;gap:10px}
+.formcol .panel-h h2,dialog h3{flex:none;margin:0;font:800 19px/1.2 var(--font-disp);letter-spacing:-.025em;color:var(--ink);white-space:normal}
+.fno{flex:1;display:flex;gap:4px;min-width:0;font-size:12.5px;font-weight:500;color:var(--mute)}
+.fno input{width:6ch;padding:0;border:0;outline:0;background:none;font:inherit;color:inherit}
+.formcol .panel-b{padding:4px 16px 16px;gap:12px}
+:is(.formcol,dialog) .fld{gap:4px}
+:is(.formcol,dialog) .fld>label{font-size:12.5px}
+:is(.formcol,dialog) .inp{min-height:38px;border:1px solid var(--line)}
+:is(.formcol,dialog) .inp :is(input,select),dialog .inp.money input{font-size:14px;font-weight:400}
+:is(.formcol,dialog) .inp.money>span{font-size:14px;font-weight:400}
+:is(.formcol,dialog) .inp:focus-within{border-color:var(--line);box-shadow:none;outline:2px solid var(--focus);outline-offset:1px}
+:is(.formcol,dialog) .inp.bad{border-color:var(--bad);outline-color:var(--bad)}
+:is(.formcol,dialog) .seg{padding:2px;gap:2px;border:0;border-radius:10px}
+:is(.formcol,dialog) .seg .th{top:2px;bottom:2px;left:2px;width:calc((100% - 4px - (var(--n) - 1)*2px)/var(--n));border-radius:999px;transform:translateX(calc(var(--i,0)*(100% + 2px) + var(--drag,0px)))}
+:is(.formcol,dialog) .seg>button{min-height:32px!important;border-radius:999px;font-size:12.5px;font-weight:600}
+:is(.formcol,dialog) .seg>button.on{color:var(--ink)}
+:is(.formcol,dialog) .seg>button .ic{display:none}
+.formcol #m-metode{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;padding:0;background:none} /* payment methods: square cards, as in every form */
+.formcol #m-metode .th{display:none}
+.formcol #m-metode>button{flex-direction:column;gap:4px;min-height:54px!important;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;line-height:1.15}
+.formcol #m-metode>button .ic{display:block;width:18px;height:18px;color:inherit}
+.formcol #m-metode>button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.formcol .dpills{gap:8px}
+.formcol .dpill{min-height:38px!important;font-size:12.5px;font-weight:600}
+.formcol .dpill.on,.formcol .chip.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.formcol .chip{height:32px;min-height:32px!important;font-size:12.5px;color:var(--mute)}
+.formcol .hint{line-height:1.45}
+.formcol .actions,html.emb .formcol .actions{flex-wrap:wrap;justify-content:flex-end;padding:12px 16px}
+:is(.formcol,dialog) .actions .btn{flex:none;min-height:36px;padding:8px 16px;font-size:13px;font-weight:600;line-height:1.2;border-color:var(--line);background:linear-gradient(180deg,var(--surface),color-mix(in oklch,var(--surface),var(--ink) 6%))}
+:is(.formcol,dialog) .actions .btn.pri{border-color:transparent;color:var(--acc-ink);background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,color-mix(in oklch,var(--acc),black 18%) 100%)}
+.formcol .actions .btn.pri.added{color:transparent}
+.formcol .actions .btn.pri.added::after{color:var(--acc-ink)}
+.formcol .actions .btn.dan{order:-2;color:var(--bad);border-color:var(--bad-rule);background:var(--bad-soft)}
+.formcol .actions .btn[id$="-add"]:not(.pri){order:-1;margin-right:auto}
+dialog h3{margin-bottom:8px}
+dialog p{margin-bottom:16px;font-size:13.5px;line-height:1.45}
+#dlg h3{font-size:17px;line-height:1.25;letter-spacing:-.02em}
+dialog .actions{justify-content:flex-end}
+dialog .icon-btn,dialog .mo,dialog .mp-h select{border-radius:10px}
+dialog .mo.on{border-color:var(--acc);background:var(--acc);color:var(--acc-ink)}
+dialog .mo.on.has::after{background:var(--acc-ink)}
+dialog .psr{grid-template-columns:minmax(0,1fr) 72px auto}
+#kad,#psd,#rkc{width:min(100% - 24px,520px)}
+:is(#kad,#psd,#rkc) .psd-b{gap:12px;margin-bottom:16px}
+:is(#kad,#psd,#rkc) .actions{position:sticky;bottom:-16px;z-index:1;margin:0 -16px -16px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}
+@media (max-width:640px){.formcol .panel-h{padding-top:16px}dialog{padding-top:16px}:is(.formcol,dialog) .actions .btn{flex:1 1 40%;min-height:44px}.formcol .actions .btn[id$="-add"]:not(.pri){margin-right:0}}
 </style>
 <!--body-->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -7324,6 +7376,7 @@ function makePage(d) {
     const o = sel && rows().find(x => x.id === sel), t = el('tanggal').value || today();
     el('no').value = o && String(o.tanggal).slice(0, 7) === t.slice(0, 7) ? o.no : nextNo(t);
   }
+  const nm = d.title === 'MDR' ? d.title : d.title[0].toLowerCase() + d.title.slice(1), nb = nm.replace(' Uwash', '');
   const c = {p, el, rows, editing: () => sel, rerenderSum: () => renderSummary()};
   let folded = !!d.collapse && d.foldDef === true;
   try { if (d.collapse) { const fv = localStorage.getItem(CK + '-fold-' + d.id); if (fv !== null) folded = fv !== '0'; } } catch (e) {}
@@ -7333,14 +7386,14 @@ function makePage(d) {
     <div class="formcol" id="${p}-fc" hidden>
       <form class="panel" id="${p}-form" role="dialog" aria-modal="true" aria-labelledby="${p}-ft" tabindex="-1" autocomplete="off" novalidate>
         <div class="panel-h">
-          <div><div class="fh"><h2 id="${p}-ft"></h2><div class="inp ro sm"><input id="${p}-no" readonly tabindex="-1" aria-label="Nomor"></div></div><p id="${p}-fs"></p></div>
-          <button type="button" class="icon-btn" data-close aria-label="Tutup">${ic('x')}</button>
+          <div><div class="fh"><h2 id="${p}-ft"></h2><label class="fno">No.<input id="${p}-no" readonly tabindex="-1" aria-label="Nomor"></label></div><p id="${p}-fs"></p></div>
         </div>
         <div class="panel-b">${d.form(p)}</div>
         <div class="actions">
-          <button type="button" class="btn pri" id="${p}-edit" hidden>${ic('check')}Simpan perubahan</button>
-          <button type="button" class="btn pri" id="${p}-add">${ic('plus')}Tambah</button>
-          <button type="button" class="btn dan" id="${p}-del" aria-label="Hapus" hidden>${ic('trash')}</button>
+          <button type="button" class="btn dan" id="${p}-del" hidden>Hapus</button>
+          <button type="button" class="btn" data-close>Batal</button>
+          <button type="button" class="btn pri" id="${p}-edit" hidden>Simpan ${nb}</button>
+          <button type="button" class="btn pri" id="${p}-add">Tambah ${nb}</button>
         </div>
       </form>
     </div>
@@ -7397,8 +7450,8 @@ function makePage(d) {
     const ed = !!sel;
     el('edit').hidden = el('del').hidden = !ed;
     el('add').classList.toggle('pri', !ed);
-    el('add').lastChild.textContent = ed ? 'Tambah baru' : 'Tambah';
-    el('ft').textContent = ed ? `Ubah ${d.title} nomor ${r.no}` : `Tambah ${d.title}`;
+    el('add').lastChild.textContent = ed ? 'Tambah baru' : 'Tambah ' + nb;
+    el('ft').textContent = (ed ? 'Ubah ' : 'Tambah ') + nm;
     el('fs').textContent = '';
   }
   function reset() {
