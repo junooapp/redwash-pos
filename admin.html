@@ -620,7 +620,6 @@ button.pname{display:block;padding:0;border:0;background:none;color:inherit;font
 .th-sort svg{width:12px;height:12px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 th[aria-sort] .th-sort svg{opacity:1}
 th[aria-sort=ascending] .th-sort svg{transform:rotate(180deg)}
-@media (min-width:1025px){#cSort{display:none}} /* wide screens sort by the headers */
 @media (min-width:1025px){tbody tr.click td{transition:background-color var(--dur-micro) var(--ease)}tbody tr.click:hover td{background:var(--fill)}}
 tbody tr.tapped td{background:var(--acc-soft)}
 tr.off td{opacity:0.5}tr.off td:last-child,tr.off td:nth-last-child(2){opacity:1}
@@ -1023,12 +1022,13 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   table.rc.cx-c td.c-sp .lb,table.rc.cx-c td.c-od .lb,table.rc.cx-c td.c-pt .lb,table.rc.cx-c td.c-up .lb{
     font-size:12px;margin-bottom:var(--s-h);
   }
-  table.rc.cx-c td.c-lv{
+  table.rc.cx-c td:is(.c-lv,.c-jn){
     grid-column:1/3;grid-row:3;font-size:12px;color:var(--muted);padding-top:var(--s-1);
   }
-  table.rc.cx-c td.c-lv .lb{display:inline;font-size:12px;margin:0 var(--s-1) 0 0}
-  table.rc.cx-c td.c-lv .lb::after{content:":"}
-  table.rc.cx-c td.c-lv{grid-column:1/-1}
+  table.rc.cx-c td:is(.c-lv,.c-jn) .lb{display:inline;font-size:12px;margin:0 var(--s-1) 0 0}
+  table.rc.cx-c td:is(.c-lv,.c-jn) .lb::after{content:":"}
+  table.rc.cx-c td:is(.c-lv,.c-jn){grid-column:1/-1}
+  table.rc.cx-c:not(.by-jn) td.c-jn,table.rc.cx-c.by-jn td.c-lv{display:none} /* one date per card: the one the list is sorted by */
   table.rc.cx-c td.c-dp{grid-column:1/-1;grid-row:4;justify-self:start;padding-top:var(--s-1)}
   table.rc.cx-c td.c-dp .badge{font-size:12px;padding:var(--s-h) var(--s-2)}
 
@@ -1310,6 +1310,7 @@ table.cx-o td.trunc{max-width:170px}
   .tx-cn{display:inline-block;max-width:200px;overflow-x:auto;vertical-align:bottom;scrollbar-width:none}
   .tx-cn::-webkit-scrollbar{display:none}
   table:is(.cx-o,.cx-pay,.cx-c) :is(th,td){padding-left:12px;padding-right:12px}
+  table.cx-c :is(th,td){padding-left:9px;padding-right:9px}
 }
 /* tablet and phone: bigger text and finger-sized controls */
 @media (max-width:1024px){
@@ -4012,7 +4013,7 @@ async function vCustomers() {
   $('#cMode').onclick = e => { const b = e.target.closest('button'); if (b) { C.mode = b.dataset.m; draw(); } };
   draw();
 }
-/* Semua pelanggan: sort by a column header (wide screens) or the Urutkan list (narrow screens, where the header row is hidden).
+/* Semua pelanggan: sort by the Urutkan list, or by a column header on wide screens (narrow screens hide the header row).
    key: [header text, value of a customer, first-click direction: 1 = A-Z or smallest first, -1 = biggest or newest first] */
 const CUS_SORT = {
   name: ['Pelanggan', c => String(c.name || ''), 1],
@@ -4022,9 +4023,10 @@ const CUS_SORT = {
   orders: ['Pesanan', c => +c.orders || 0, -1],
   spent: ['Total belanja', c => +c.spent || 0, -1],
   last: ['Kunjungan terakhir', c => String(c.lastVisit || c.createdAt || ''), -1],
+  joined: ['Bergabung', c => String(c.createdAt || ''), -1],
   unpaid: ['Hutang', c => +c.unpaid || 0, -1]
 };
-const CUS_SORT_OPTS = [['last', -1, 'Kunjungan terakhir'], ['name', 1, 'Nama A–Z'], ['name', -1, 'Nama Z–A'], ['spent', -1, 'Total belanja terbanyak'], ['orders', -1, 'Pesanan terbanyak'],
+const CUS_SORT_OPTS = [['last', -1, 'Kunjungan terakhir'], ['joined', -1, 'Terbaru bergabung'], ['joined', 1, 'Terlama bergabung'], ['name', 1, 'Nama A–Z'], ['name', -1, 'Nama Z–A'], ['spent', -1, 'Total belanja terbanyak'], ['orders', -1, 'Pesanan terbanyak'],
   ['unpaid', -1, 'Hutang terbesar'], ['deposit', -1, 'Saldo terbesar'], ['member', -1, 'Member dulu'], ['points', -1, 'Poin terbanyak']];
 const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
 function sortCustomers(rows, S) {
@@ -4055,9 +4057,9 @@ function paintCustomers() {
   // Points not used yet, of every Member (not only the rows found): what the shop still has to give
   const held = loyaltyOn() ? C.list.filter(c => c.category === 'Member' && c.points > 0) : [], pts = held.reduce((a, c) => a + c.points, 0);
   const sums = held.length ? `<div class="sums"><span>Semua poin belum dipakai <b>${num(pts)}</b></span><span>Senilai <b>${money(pts * (Number(A.settings.LoyaltyValue) || 0))}</b></span><span>Dimiliki <b>${num(held.length)} Member</b></span></div>` : '';
-  $('#cCard').innerHTML = rows.length ? sums + `<div class="tbl"><table class="rc cx-c"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
+  $('#cCard').innerHTML = rows.length ? sums + `<div class="tbl"><table class="rc cx-c${S.k === 'joined' ? ' by-jn' : ''}"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('joined', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
     ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 || ptsVal(c) > 0 ? '' : ' hd'}"><div class="pls">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}${ptsVal(c) > 0 ? '<span class="badge b-Sup" title="Nilai poin">Poin ' + money(ptsVal(c)) + '</span>' : ''}</div></td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
-     ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
+     ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="small c-jn"><span class="lb">Bergabung</span>${c.createdAt ? esc(fmtD(c.createdAt).slice(5)) : '-'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
     </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span><span><button class="btn sm" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>` : '')
     : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan otomatis saat kasir membuat pesanan.</div>';
   $('#cCard').onclick = e => {
