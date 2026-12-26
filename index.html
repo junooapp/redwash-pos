@@ -74,7 +74,8 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-pill:999px;--tab:64px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:240ms;--dur-short:320ms;--ease:cubic-bezier(.25,.1,.3,1);
+  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens */
+  --ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -751,7 +752,7 @@ a.srow,button.srow{cursor:pointer}
 #sheet{
   background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease) 40ms backwards; /* the dark first, then the window */
+  padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease); /* the dark first, then the window */
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
 #sheet h3{margin:0 0 var(--s-1);font:800 19px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
@@ -830,7 +831,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 }
 #pickOv .pbox{
   background:var(--card);color:var(--ink);width:100%;max-width:500px;max-height:82dvh;display:flex;flex-direction:column;
-  border-radius:var(--r-lg);border:1px solid var(--line-strong);padding:var(--s-4);animation:pop var(--dur-short) var(--ease);
+  border-radius:var(--r-lg);border:1px solid var(--line-strong);padding:var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 #pickOv .sbox{flex:none;width:100%;height:42px;margin:var(--s-3) 0 var(--s-2)} /* flex:none: a long list must not squash it */
@@ -847,7 +848,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .pkr{flex:0 0 auto;text-align:right}.pkr small{display:block;color:var(--muted);font-size:12px;margin-top:var(--s-h)}
 #cfOv .cbox{
   background:var(--card);color:var(--ink);width:100%;max-width:360px;border-radius:var(--r-lg);
-  border:1px solid var(--line-strong);padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease);
+  border:1px solid var(--line-strong);padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
 #cfOv p{white-space:pre-line;margin:0 0 var(--s-1);font-size:13.5px;line-height:1.45;color:var(--muted)}
@@ -1026,7 +1027,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes zoomIn{from{opacity:0;transform:scale(var(--zoom))}}
 @keyframes shimmer{to{background-position:-200% 0}}
 @keyframes scanPulse{0%,100%{opacity:1}50%{opacity:0.5}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
@@ -1134,7 +1135,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 .chip.on:not(.debt)::after{opacity:1}
 .chip.on:not(.debt),.pcard .chip.on:not(.debt){background:var(--card);border-color:transparent;color:var(--acc-ink)}
 /* Windows: the dark behind them fades too. Closing: leave() in the script. */
-#overlay,#pickOv,#cfOv{animation:dim var(--dur-short) var(--ease)}@keyframes dim{from{background-color:transparent}} /* only the dark: the window fades by itself */
+#overlay,#pickOv,#cfOv{animation:dim var(--dur-zoom) var(--ease)}@keyframes dim{from{background-color:transparent}} /* only the dark: the window fades by itself */
 @keyframes fadeIn{from{opacity:0}}
 #lock{transition:opacity .3s var(--ease),display .3s allow-discrete}
 #lock[hidden]{opacity:0;pointer-events:none}
@@ -1344,8 +1345,9 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: over ? 130 : 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
-    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'translateY(8px) scale(.985)'] }, o);
+    const o = { duration: over ? 130 : 140, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
+    if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
@@ -1357,9 +1359,10 @@ function settle(l, wait = 0) {
   l.forEach((e, i) => e.animate({ ...fade, translate: ['0 6px', '0 0'] }, { ...MV, delay: wait + Math.min(i, 9) * 20, fill: 'backwards' }));
 }
 /* A window that takes the place of another: the old words leave first, the panel takes its new height, the new words arrive. was: the old size */
+const boxOf = el => ({ width: el.offsetWidth, height: el.offsetHeight }); // the true size, also while it zooms
 function resize(el, was) {
   if (!was || still()) return;
-  const r = el.getBoundingClientRect(); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
+  const r = boxOf(el); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
   el.animate({ height: [was.height + 'px', r.height + 'px'], overflow: ['hidden', 'hidden'] }, MV);
 }
 /* The highlight of a switch or the menu glides to the tapped choice */
@@ -1542,7 +1545,7 @@ const SHEET_BG = ['app', 'checkout', 'tabbar']; // made inert while the sheet is
 let sheetFrom = null;
 function openSheet(html, dialog) {
   const sb = $('#sheetBody');
-  const was = !$('#overlay').hidden && $('#sheet').getBoundingClientRect();
+  const was = !$('#overlay').hidden && boxOf($('#sheet'));
   leave($('#overlay'), true);
   sb.onclick = null; sb.oninput = null; // a previous dialog's handlers must not leak into this one
     $('#overlay').classList.toggle('dlg', true);
@@ -1554,7 +1557,7 @@ function openSheet(html, dialog) {
     sheetFrom = document.activeElement;
     lockScroll(); SHEET_BG.forEach(id => { const el = document.getElementById(id); if (el) el.inert = true; });
   }
-  $('#overlay').hidden = false; $('#sheet').scrollTo({ top: 0, behavior: 'instant' }); resize($('#sheet'), was); settle([...sb.children], was ? 90 : 0);
+  $('#overlay').hidden = false; $('#sheet').scrollTo({ top: 0, behavior: 'instant' }); resize($('#sheet'), was); if (was) settle([...sb.children], 90); // a new window: its words zoom in with it
   if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true });
   return sb;
 }

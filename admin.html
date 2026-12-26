@@ -65,7 +65,8 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-pill:999px;--sbw:248px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:240ms;--dur-short:320ms;--ease:cubic-bezier(.25,.1,.3,1);
+  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens */
+  --ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -244,7 +245,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .kbtn kbd{margin-left:auto;font:600 12px/1 var(--font-sans);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
 #pal{position:fixed;inset:0;z-index:80;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:12vh var(--s-4) 0}
 #pal[hidden]{display:none}
-#pal .pbx{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;animation:popIn var(--dur-short) var(--ease)}
+#pal .pbx{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;animation:zoomIn var(--dur-zoom) var(--ease)}
 #pal input{width:100%;height:52px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0 var(--s-4);font-size:16px}
 #pal input:focus-visible{outline:0}
 #pal ul{list-style:none;margin:0;padding:var(--s-1);max-height:340px;overflow-y:auto}
@@ -816,11 +817,11 @@ button.mrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-
 html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a dialog stays still */
 .modal,#pickOv .pklist,#cfOv .cbox{overscroll-behavior:contain}
 #overlay[hidden]{display:none}
-#overlay{animation:dim var(--dur-short) var(--ease)}@keyframes dim{from{background-color:transparent}} /* forms are centred dialogs on every screen */
+#overlay{animation:dim var(--dur-zoom) var(--ease)}@keyframes dim{from{background-color:transparent}} /* forms are centred dialogs on every screen */
 .modal,#pickOv .pbox{
   background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-6);animation:popIn var(--dur-short) var(--ease) 40ms backwards;
+  padding:var(--s-6);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 .modal{max-width:500px}
 .modal .acts{position:sticky;bottom:calc(var(--s-6) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-6) * -1) calc(var(--s-6) * -1);padding:var(--s-3) var(--s-6) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
@@ -841,7 +842,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 .modal hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 #cfOv .cbox{
   background:var(--card);color:var(--ink);width:100%;max-width:380px;border-radius:var(--r-lg);
-  border:1px solid var(--line-strong);padding:var(--s-5);animation:popIn var(--dur-short) var(--ease);
+  border:1px solid var(--line-strong);padding:var(--s-5);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
 #cfOv p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
@@ -1340,6 +1341,7 @@ table.cx-o :is(th,td):nth-child(7){display:none}
 
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes zoomIn{from{opacity:0;transform:scale(var(--zoom))}}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -1631,7 +1633,7 @@ body.ops-on #view{max-width:none;padding:0}
 :is(.btn,.chip):active{transition-duration:90ms!important} /* down fast, back slowly */
 .chip,.seg button,.btn,.sw span,.msbtn,.pick{transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease),box-shadow var(--dur-micro) var(--ease)}
 /* Windows: closing is leave() in the script */
-#pickOv,#cfOv,#pal{animation:dim var(--dur-short) var(--ease)}
+#pickOv,#cfOv,#pal{animation:dim var(--dur-zoom) var(--ease)}
 #lock{transition:opacity .3s var(--ease),display .3s allow-discrete}#lock[hidden]{opacity:0;pointer-events:none}
 .rwrap.open .tgl.rpop{transform-origin:0 0;animation:popIn var(--dur-micro) var(--ease)}
 /* What comes into view inside a page or a window */
@@ -1840,6 +1842,36 @@ details[open]::details-content{height:auto;opacity:1}
   #view .kpis:not(:has(.tu-ten)):has(>:nth-child(5):last-child)>.kpi:not(:first-child):not(:first-child),#view .kpis:has(>:nth-child(3):last-child)>.kpi:not(:first-child):not(:first-child){grid-column:span 3}
   #view .kpis .tu-ten{order:1}
 }
+/* Phone, Transaksi: three filters share one row; the search button stands beside the tabs and opens above the filters */
+@media (max-width:640px){
+  #view #txBar{position:relative;display:grid;grid-template-columns:minmax(0,auto) auto auto}
+  #txBar>:is(.drow,.sbox){grid-column:1/-1;order:1}
+  #txBar>.sbox{order:-1}
+  #view #txBar .sbox:not(.open){position:absolute;right:-12px;bottom:calc(100% + var(--s-4) - 1px);border-color:transparent;background:none}
+  #txBar .rwrap{display:flex;min-width:0}
+  #view #txBar .rdd{flex:1;min-width:0;padding:0 6px 0 9px;gap:4px;justify-content:space-between}
+  #txBar .rdd .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #txBar .rdd svg:not(.chev){display:none}
+  #view #txBar select{width:100%;min-width:max-content;padding:0 0 0 9px;padding-right:20px!important;background-position:right 5px center} /* the words never cut */
+}
+/* Phone, Pelanggan: the main button beside the title, the other three share the row below */
+@media (max-width:640px){
+  .head:has(#cImp){display:flex}
+  .head:has(#cImp)>div:last-child{display:contents}
+  .head:has(#cImp) .ltitle{flex:1}
+  .head:has(#cImp)::after{content:"";order:1;flex:0 0 100%}
+  #view .head:has(#cImp) .btn{order:2;flex:1 1 auto}
+  #view .head:has(#cImp) #cAdd{order:0;flex:none}
+}
+@media (max-width:600px){#view .cus-top>.card>.swrow{background:none;border:0;border-radius:0;padding:0}} /* Kategori: one card, no box inside it */
+/* Tablet, customer details: the numbers stand in three even columns, like the cards in the lists */
+@media (min-width:601px) and (max-width:1024px){
+  #view .cus-top>.cus-sum{display:grid;grid-template-columns:minmax(max-content,38fr) minmax(max-content,31fr) minmax(max-content,31fr);gap:var(--s-3) var(--s-2);align-items:start}
+  #view .cus-top>.cus-sum>span{min-width:0}
+  #view .cus-top>.cus-sum>span:last-child{grid-column:2/-1}
+}
+@media (max-width:380px){#view #txBar{gap:5px}#view #txBar .rdd{padding-right:3px;gap:1px}#view #txBar :is(.rdd,select){font-size:12px}#view #txBar :is(.rdd,select){padding-left:6px}}
+@media (max-width:420px){#view #txBar:has(>.drow:not([hidden])) :is(.rdd,select){font-size:12px}}
 </style>
 <script>
 (function(){
@@ -2054,8 +2086,9 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: over ? 130 : 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
-    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'translateY(8px) scale(.985)'] }, o);
+    const o = { duration: over ? 130 : 140, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
+    if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
@@ -2069,9 +2102,10 @@ function stagger(l, wait) {
   return l.length > 0;
 }
 /* A window that takes the place of another: the old words leave first, the panel takes its new height, the new words arrive. was: the old size */
+const boxOf = el => ({ width: el.offsetWidth, height: el.offsetHeight }); // the true size, also while it zooms
 function resize(el, was) {
   if (!was || still()) return;
-  const r = el.getBoundingClientRect(); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
+  const r = boxOf(el); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
   el.animate({ height: [was.height + 'px', r.height + 'px'], overflow: ['hidden', 'hidden'] }, MV);
 }
 /* The highlight of a switch or the menu glides to the tapped choice */
@@ -2224,7 +2258,7 @@ function rpcRaw(method) {
 }
 
 /* ---------- modal ---------- */
-function openModal(html) { mdTyped = false; const was = !$('#overlay').hidden && $('#modal').getBoundingClientRect(); leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; resize($('#modal'), was); stagger([...$('#modal').children], was ? 90 : 0); return $('#modal'); }
+function openModal(html) { mdTyped = false; const was = !$('#overlay').hidden && boxOf($('#modal')); leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; resize($('#modal'), was); if (was) stagger([...$('#modal').children], 90); return $('#modal'); }
 function closeModal() { mdTyped = false; leave($('#overlay')); $('#overlay').hidden = true; void $('#overlay').offsetWidth; $('#modal').innerHTML = ''; }
 /* Typed text is never dropped without asking: an open form, or Pengaturan that is not saved yet. */
 let mdTyped = false, SET = null; // SET: the open Pengaturan page, { el, dirty() }
@@ -6458,7 +6492,7 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .formcol:not(.open){pointer-events:none}
 .formcol::before{content:"";position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .24s ease}
 .formcol.open::before{opacity:1}
-.formcol .panel{position:absolute;left:50%;top:calc(50% - var(--hb) / 2);width:min(440px,calc(100% - 24px - var(--sl) - var(--sr)));max-height:min(calc(88dvh - var(--hb)),calc(var(--vvh) * .88 - var(--hb)),780px);display:flex;flex-direction:column;border-radius:22px;box-shadow:var(--sh-modal);overflow:hidden;opacity:0;transform:translate(-50%,calc(-50% + 22px)) scale(.97);transition:transform .3s var(--ease),opacity .22s var(--ease)}
+.formcol .panel{position:absolute;left:50%;top:calc(50% - var(--hb) / 2);width:min(440px,calc(100% - 24px - var(--sl) - var(--sr)));max-height:min(calc(88dvh - var(--hb)),calc(var(--vvh) * .88 - var(--hb)),780px);display:flex;flex-direction:column;border-radius:22px;box-shadow:var(--sh-modal);overflow:hidden;opacity:0;transform:translate(-50%,-50%) scale(var(--zoom,.96));transition:transform .2s var(--ease),opacity .2s var(--ease)}
 .formcol.open .panel{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .formcol .panel-b{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px}
 .formcol .panel-h{flex:none;padding:14px 16px;background:linear-gradient(145deg,var(--hero-a),var(--hero-b));color:var(--hero-ink)}
@@ -6476,11 +6510,11 @@ body.sheet .chips{touch-action:pan-x}
 body.sheet .fab,body.sheet .colw{opacity:0;pointer-events:none}
 
 /* ---------- dialog & toast ---------- */
-dialog{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;width:min(92vw,380px);color:var(--ink);box-shadow:var(--sh-modal);margin-top:calc(var(--ht) + 14px);margin-bottom:calc(var(--hb) + var(--emb-b) + 14px);max-height:calc(var(--vvh) - var(--ht) - var(--hb) - var(--emb-b) - 28px);opacity:0;transform:translateY(14px) scale(.96);transition:opacity .24s var(--ease),transform .24s var(--ease),overlay .24s allow-discrete,display .24s allow-discrete}
+dialog{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;width:min(92vw,380px);color:var(--ink);box-shadow:var(--sh-modal);margin-top:calc(var(--ht) + 14px);margin-bottom:calc(var(--hb) + var(--emb-b) + 14px);max-height:calc(var(--vvh) - var(--ht) - var(--hb) - var(--emb-b) - 28px);opacity:0;transform:scale(var(--zoom,.96));transition:opacity .2s var(--ease),transform .2s var(--ease),overlay .2s allow-discrete,display .2s allow-discrete}
 dialog[open]{opacity:1;transform:none}
-dialog::backdrop{background:var(--scrim);opacity:0;transition:opacity .24s ease,overlay .24s allow-discrete,display .24s allow-discrete}
+dialog::backdrop{background:var(--scrim);opacity:0;transition:opacity .2s ease,overlay .2s allow-discrete,display .2s allow-discrete}
 dialog[open]::backdrop{opacity:1}
-@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+@starting-style{dialog[open]{opacity:0;transform:scale(var(--zoom,.96))}dialog[open]::backdrop{opacity:0}}
 dialog h3{margin:0 0 6px;font-size:var(--fs-lg);font-family:var(--font-disp)}
 dialog p{color:var(--mute);font-size:var(--fs-sm);margin-bottom:14px}
 dialog .actions{padding:0;border:0}
