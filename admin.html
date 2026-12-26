@@ -4741,19 +4741,21 @@ function readOlsera(text) {
   const said = /(\d+) Pesanan\b/.exec(text); // the page's own count: tells when not every row was copied
   return { rows: [...out.values()], said: said ? +said[1] : 0 };
 }
-/* Services per bill: lines of its report "Item Penjualan berdasarkan Tanggal". Columns: number, time, cashier, service, serial, customer, qty, discount, total. "Tirai/Gorden" is called "Gorden/Horden" here. */
+/* Services per bill: lines of its report "Item Penjualan berdasarkan Tanggal". Columns: number, time, cashier, service, serial, customer, qty, discount, total. "Tirai/Gorden" is called "Gorden/Horden" here.
+   In the text Claude makes from the order pages, the customer column holds the phone number. */
+const olseraTel = p => { const d = String(p || '').replace(/\D/g, '').replace(/^62/, '0'); return d.length < 9 ? '' : d[0] === '0' ? d : '0' + d; }; // "08" and "628" are Olsera's empty numbers
 function readOlseraSvc(text) {
   const out = {};
   text.split(/\r?\n/).forEach(l => {
     const c = l.split('\t').map(x => x.replace(/\s+/g, ' ').trim());
     if (/^\d{2}[A-Z]{2}\d{10,20}$/.test(c[0]) && c[3] && /^\d+([.,]\d+)?$/.test(c[6] || '') && /^(IDR|Rp)\.? ?[\d.]+(,\d+)?$/i.test(c[8] || ''))
-      (out[c[0]] = out[c[0]] || []).push({ name: c[3] === 'Tirai/Gorden' ? 'Gorden/Horden' : c[3], qty: Number(c[6].replace(',', '.')), total: Number(c[8].replace(/,\d+$/, '').replace(/\D/g, '')) });
+      (out[c[0]] = out[c[0]] || []).push({ name: c[3] === 'Tirai/Gorden' ? 'Gorden/Horden' : c[3], tel: /^\+?\d+$/.test(c[5]) ? olseraTel(c[5]) : '', qty: Number(c[6].replace(',', '.')), total: Number(c[8].replace(/,\d+$/, '').replace(/\D/g, '')) });
   });
   return out;
 }
 const DIM_ST = [['Received', 'Diterima'], ['Ready', 'Siap'], ['Picked Up', 'Sudah diambil'], ['', 'Jangan impor']];
 function importDebts() {
-  let ol = curOutlet(), rows = [], said = 0, have = new Set(), svc = {}, known = new Set(), byName = {}, run = 0;
+  let ol = curOutlet(), rows = [], said = 0, have = new Set(), svc = {}, known = new Set(), byName = {}, byTel = {}, run = 0;
   const st = {}, m = openModal(`
     <h3>Impor hutang dari Olsera</h3>
     <label class="field"><span>Tempel daftar dari Olsera</span><textarea id="diTxt" rows="3" placeholder="Tempel di sini"></textarea>
@@ -4764,9 +4766,13 @@ function importDebts() {
     <div id="diPrev"></div>
     <div class="acts"><button class="btn" id="diNo" type="button">Batal</button><button class="btn primary" id="diGo" type="button" disabled>Impor</button></div>`);
   const key = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  const cus = freshCust().then(l => l.forEach(c => { const k = key(c.name); byName[k] = byName[k] ? 'two' : c; })); // two customers with one name: which of them is not known
+  const cus = freshCust().then(l => l.forEach(c => { const k = key(c.name), t = olseraTel(c.phone); byName[k] = byName[k] ? 'two' : c; if (t) byTel[t] = byTel[t] ? 'two' : c; })); // two customers with one name: which of them is not known
   cus.catch(() => {}); // told after pasting
-  const cust = r => { const c = byName[key(r.name)]; return c && c !== 'two' ? c : null; };
+  // the phone number first: it stays the same when a name is changed. A name alone does not count when that customer has another number.
+  const cust = r => {
+    const t = ((svc[r.orderNo] || [])[0] || {}).tel, p = t && byTel[t], c = byName[key(r.name)];
+    return p && p !== 'two' ? p : c && c !== 'two' && !(t && olseraTel(c.phone) && olseraTel(c.phone) !== t) ? c : null;
+  };
   const items = r => { const i = svc[r.orderNo] || []; return i.reduce((a, x) => a + x.total, 0) === r.left ? i : []; }; // services that do not add up to the bill (pasted twice, partly paid) are left out
   const isNew = r => r.ok && r.left > 0 && !have.has(r.orderNo), picked = () => rows.filter(r => isNew(r) && st[r.orderNo]);
   $('#diNo', m).onclick = closeModal;
@@ -4781,8 +4787,7 @@ function importDebts() {
     }
     if (me !== run) return;
     rows = r.rows; said = r.said; have = new Set(h.have); svc = sv; known = new Set(h.known);
-    const old = ymd(new Date(Date.now() - 7 * 864e5));
-    rows.forEach(x => { if (st[x.orderNo] == null) st[x.orderNo] = x.date < old ? 'Picked Up' : 'Received'; });
+    rows.forEach(x => { if (st[x.orderNo] == null) st[x.orderNo] = 'Ready'; });
     paint();
   });
   function sum() {
@@ -4795,7 +4800,7 @@ function importDebts() {
     const odd = [...new Set(rows.filter(isNew).flatMap(items).map(i => i.name))].filter(n => !known.has(n));
     $('#diPrev', m).innerHTML = `${odd.length ? `<div class="hint">Belum ada di Layanan, jadi masuk sebagai nama saja: ${esc(odd.join(', '))}.</div>` : ''}${said > rows.length ? `<div class="hint neg">Olsera menulis ${said} pesanan, tetapi baru ${rows.length} yang ditempel. Pilih 100 Baris di Olsera, atau tempel halaman berikutnya di bawahnya.</div>` : ''}<div class="imp-sum" id="diSum"></div>
       <div class="imp-tbl"><table><thead><tr><th>Tagihan</th><th class="num">Sisa &amp; cucian</th></tr></thead><tbody>${rows.map(r => { const c = cust(r), d = r.date && r.date.split('-');
-        const who = c ? c.phone || 'Tanpa HP' : r.ok ? (byName[key(r.name)] ? 'Ada dua pelanggan dengan nama ini' : 'Belum ada di Pelanggan') : '';
+        const who = c ? (key(c.name) === key(r.name) ? '' : c.name + ' · ') + (c.phone || 'Tanpa HP') : r.ok ? (byName[key(r.name)] === 'two' ? 'Ada dua pelanggan dengan nama ini' : byName[key(r.name)] ? 'Nama sama, tetapi nomor HP berbeda' : 'Belum ada di Pelanggan') : '';
         return `<tr${isNew(r) ? '' : ' class="skip"'}><td>${esc(r.name) || '-'}<small>${esc(r.orderNo)}</small><small>${[d ? +d[2] + ' ' + MON3[d[1] - 1] + ' ' + d[0] : '', esc(who)].filter(Boolean).join(' · ')}</small>${items(r).length ? `<small>${esc(items(r).map(i => (i.qty === 1 ? '' : String(i.qty).replace('.', ',') + '× ') + i.name).join(', '))}</small>` : ''}</td><td class="num st"><b>${r.ok ? money(r.left) : '-'}</b>${
           isNew(r) ? `<select data-no="${esc(r.orderNo)}" aria-label="Status cucian ${esc(r.name)}">${DIM_ST.map(x => `<option value="${x[0]}"${st[r.orderNo] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>` : `<small>${have.has(r.orderNo) ? 'Sudah ada' : r.ok ? 'Sudah lunas' : 'Tidak terbaca'}</small>`}</td></tr>`; }).join('')}</tbody></table></div>`;
     sum();
