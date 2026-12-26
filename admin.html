@@ -65,7 +65,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-pill:999px;--sbw:248px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:160ms;--dur-short:260ms;--ease:cubic-bezier(.3,.7,.2,1);
+  --dur-micro:240ms;--dur-short:320ms;--ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -799,6 +799,7 @@ button.mrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-
 .pm4 .chip svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:480px){.pm4{grid-template-columns:repeat(3,minmax(0,1fr))}} /* phones: 3 across so long labels fit in 2 lines */
 .pm4 .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+:is(#tuM,#doM) .chip{aspect-ratio:1;border-radius:14px;font-size:13px}:is(#tuM,#doM) .chip svg{width:22px;height:22px;flex-basis:22px} /* payment methods: rounded squares, as in the POS */
 .tuq{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .tuq .chip{background:var(--card);color:var(--ink)}
 
@@ -815,11 +816,11 @@ button.mrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-
 html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a dialog stays still */
 .modal,#pickOv .pklist,#cfOv .cbox{overscroll-behavior:contain}
 #overlay[hidden]{display:none}
-#overlay{animation:fadeIn var(--dur-short) var(--ease)} /* forms are centred dialogs on every screen */
+#overlay{animation:dim var(--dur-short) var(--ease)}@keyframes dim{from{background-color:transparent}} /* forms are centred dialogs on every screen */
 .modal,#pickOv .pbox{
   background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-6);animation:popIn var(--dur-short) var(--ease);
+  padding:var(--s-6);animation:popIn var(--dur-short) var(--ease) 40ms backwards;
 }
 .modal{max-width:500px}
 .modal .acts{position:sticky;bottom:calc(var(--s-6) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-6) * -1) calc(var(--s-6) * -1);padding:var(--s-3) var(--s-6) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
@@ -1038,29 +1039,21 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   table.rc.cx-c td.c-dp .badge{font-size:12px;padding:var(--s-h) var(--s-2)}
 
   /* Mobile Transactions cards (Orders cx-o & Payments cx-pay) */
-  table.rc.cx-o tr,table.rc.cx-pay tr{
-    grid-template-columns:minmax(0,1fr) minmax(86px,auto) auto;
-    gap:var(--s-1) var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);align-items:center;
-  }
+  /* three lines: name / date and labels / amounts. Each line shares out its own width, so a long name never pushes another line together */
+  table.rc:is(.cx-o,.cx-pay) tr{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:space-between;gap:var(--s-1) var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-md)}
+  table.rc:is(.cx-o,.cx-pay) tr::before{content:"";flex:0 0 100%;height:0;order:5}
+  table.rc:is(.cx-o,.cx-pay) td{min-width:0;order:6}
   table.rc.cx-o td[data-label]::before,table.rc.cx-pay td[data-label]::before{display:none}
   table.rc.cx-o .ino,table.rc.cx-pay .ino{display:inline;color:var(--muted);font-weight:500}
   table.rc.cx-o .tx-cn,table.rc.cx-pay .tx-cn{font-weight:700;color:var(--ink)}
   table.rc.cx-o td:nth-child(1),table.rc.cx-o td:nth-child(4),table.rc.cx-o td:nth-child(7),
   table.rc.cx-o td:nth-child(3) .muted,table.rc.cx-o td:nth-child(9) .pk{display:none}
-  table.rc.cx-o td:nth-child(3){grid-column:1;grid-row:1;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.rc.cx-o td:nth-child(9){grid-column:2;grid-row:1;justify-self:end}
-  table.rc.cx-o td:nth-child(8){grid-column:3;grid-row:1;justify-self:end}
-  table.rc.cx-o td:nth-child(2){grid-column:1/-1;grid-row:2;color:var(--muted);font-size:12px;margin:0 0 var(--s-2)}
-  table.rc.cx-o td:nth-child(5){grid-column:1;grid-row:3;font-size:14px;font-weight:600;color:var(--ink)}
-  table.rc.cx-o td:nth-child(6){grid-column:2;grid-row:3;font-size:14px;font-weight:600;color:var(--ink)}
-  table.rc.cx-o td:nth-child(10){grid-column:3;grid-row:3;font-size:14px;font-weight:600;color:var(--ink);text-align:right}
-  table.rc.cx-pay td:nth-child(2){display:none}
-  table.rc.cx-pay td:nth-child(3){grid-column:1/3;grid-row:1;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.rc.cx-pay td:nth-child(5){grid-column:3;grid-row:1;justify-self:end}
-  table.rc.cx-pay td:nth-child(1){grid-column:1/-1;grid-row:2;color:var(--muted);font-size:12px;margin:0 0 var(--s-2)}
-  table.rc.cx-pay td:nth-child(4){grid-column:1;grid-row:3;font-size:14px;font-weight:600;color:var(--ink)}
-  table.rc.cx-pay td:nth-child(6){grid-column:2;grid-row:3;font-size:14px;font-weight:600;color:var(--ink)}
-  table.rc.cx-pay td:nth-child(7){grid-column:3;grid-row:3;font-size:14px;font-weight:600;color:var(--ink);text-align:right}
+  table.rc.cx-pay td:nth-child(2),table.rc.cx-o td:nth-child(8):empty{display:none}
+  table.rc:is(.cx-o,.cx-pay) td:nth-child(3){flex:0 0 100%;order:1;font-size:14.5px;line-height:1.25;white-space:nowrap}
+  table.rc.cx-o td:nth-child(2),table.rc.cx-pay td:nth-child(1){flex:1 1 0;order:2;align-self:center;color:var(--muted);font-size:12px;white-space:normal;margin:var(--s-1) 0 var(--s-2)}
+  table.rc.cx-o td:nth-child(9),table.rc.cx-pay td:nth-child(5){order:3;align-self:center}table.rc.cx-o td:nth-child(8){order:4;align-self:center}
+  table.rc.cx-o td:is(:nth-child(5),:nth-child(6),:nth-child(10)),table.rc.cx-pay td:is(:nth-child(4),:nth-child(6),:nth-child(7)){flex:1 1 0;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:break-word}
+  table.rc.cx-o td:nth-child(10),table.rc.cx-pay td:nth-child(7){text-align:right}
   table.rc.cx-o .lb,table.rc.cx-pay .lb{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:var(--s-h)}
   table.rc.cx-o td:nth-child(10) .lb,table.rc.cx-pay td:nth-child(7) .lb{text-align:right}
 
@@ -1286,7 +1279,9 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 /* ===== Page redesign: tabs, filters, date button, one-line names, touch sizes ===== */
 .seg{border:0;border-radius:var(--r-sm);padding:3px;gap:2px}
 .seg button{border-radius:7px}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)}
+.seg{isolation:isolate}.seg button{position:relative}.seg button.on{background:none;color:var(--ink)}
+.seg button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--card);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)} /* a layer of its own: it glides */
+.seg.vtabs button.on::before{content:none}
 .seg.vtabs{display:flex;gap:22px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:0 0 var(--s-4);box-shadow:none}
 .seg.vtabs button{position:relative;min-height:42px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);font:600 14px/1 var(--font-sans)}
 .seg.vtabs button:hover{color:var(--ink)}
@@ -1341,16 +1336,11 @@ table.cx-o :is(th,td):nth-child(7){display:none}
   table.rc.cx-o td:nth-child(3),table.rc.cx-pay td:nth-child(3){font-size:15.5px}
   table.rc td.c-nm b,table.rc.cx-d td:first-child b,table.rc.cx-q td:first-child b,table.rc.cx-tu td:nth-child(2) b,table.rc.cx-u .urow b{font-size:15.5px}
   .head .sub{font-size:14px}
-  /* transaction cards: the name gets the whole first line, badges sit beside the date */
-  table.rc.cx-o td:nth-child(3),table.rc.cx-pay td:nth-child(3){grid-column:1/-1;grid-row:1}
-  table.rc.cx-o td:nth-child(2),table.rc.cx-pay td:nth-child(1){grid-column:1;grid-row:2;align-self:center;margin:var(--s-1) 0 var(--s-2)}
-  table.rc.cx-o td:nth-child(9){grid-column:2;grid-row:2;align-self:center}
-  table.rc.cx-o td:nth-child(8),table.rc.cx-pay td:nth-child(5){grid-column:3;grid-row:2;align-self:center}
 }
 
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes popIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -1616,12 +1606,11 @@ body.ops-on #view{max-width:none;padding:0}
   .set-sec{margin:var(--s-6) var(--s-h) var(--s-2)}
   .rp-sec{margin:var(--s-6) 0 var(--s-2)}
   .head+:is(.sec,.set-sec){margin-top:0}
-  .tbl td.dt{white-space:nowrap}
+  .tbl td.dt{white-space:nowrap}table.rc:is(.cx-o,.cx-pay) td.dt{white-space:normal}
 }
 .tbl td.dt>span{display:block}
 @media (max-width:1024px){ /* wherever a table is shown as cards */
   table.rc:is(.cx-o,.cx-pay,.cx-dd) td.dt>span{display:inline;margin-left:var(--s-1)}
-  table.rc.cx-o td:nth-child(8):empty+td{grid-column:2/-1} /* a void order has one badge */
   table.rc.cx-dd tr{grid-template-columns:repeat(3,minmax(0,1fr))}
   table.rc.cx-dd td:nth-child(2){grid-column:1/3}
   table.rc[class*=rp-] td:is(:empty,:has(>b:empty)){display:none}
@@ -1633,14 +1622,16 @@ body.ops-on #view{max-width:none;padding:0}
 }
 #sWaBox .wa-col:last-child>:last-child{margin-bottom:0}
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
+#view.pg>[data-wait]{animation:none!important} /* grey bars just stand there: only what they wait for comes in */
 #view.pg>*{animation:rise .32s var(--ease) backwards} /* opening a page: blocks settle up in turn */
 #view.pg>*:nth-child(2){animation-delay:40ms}#view.pg>*:nth-child(3){animation-delay:80ms}#view.pg>*:nth-child(4){animation-delay:120ms}#view.pg>*:nth-child(n+5){animation-delay:160ms}
 .kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
 #nav button[data-v]:active{transform:scale(.98)}
 /* Choices and switches: the colour fades over, both ways */
+:is(.btn,.chip):active{transition-duration:90ms!important} /* down fast, back slowly */
 .chip,.seg button,.btn,.sw span,.msbtn,.pick{transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease),box-shadow var(--dur-micro) var(--ease)}
 /* Windows: closing is leave() in the script */
-#pickOv,#cfOv,#pal{animation:fadeIn var(--dur-short) var(--ease)}
+#pickOv,#cfOv,#pal{animation:dim var(--dur-short) var(--ease)}
 #lock{transition:opacity .3s var(--ease),display .3s allow-discrete}#lock[hidden]{opacity:0;pointer-events:none}
 .rwrap.open .tgl.rpop{transform-origin:0 0;animation:popIn var(--dur-micro) var(--ease)}
 /* What comes into view inside a page or a window */
@@ -1778,6 +1769,77 @@ details[open]::details-content{height:auto;opacity:1}
   #view table.rc td:has(>.btn.sm + .btn.sm){display:flex;gap:var(--s-2)}
 }
 @media (min-width:1101px){.ov-chart{display:flex;flex-direction:column}.ov-chart .oc{flex:1;grid-template-rows:minmax(184px,1fr) auto}} /* the chart fills its card beside the closings */
+.tb{display:none}
+/* Tablet: ONE card for every list. Name and details top left, labels and buttons top right, a line, then the values in the same three columns */
+@media (min-width:641px) and (max-width:1024px){
+  #view :is(.card,.kpis .kpi,.cus-top,.tu-ten){box-shadow:none}
+  #view .kpis,.ovgrid{gap:var(--s-3);margin-bottom:var(--s-3)}
+  #view :is(.set-grid,.set-bento-sw,.set-bento-cfg){column-gap:var(--s-3)}
+  #view :is(.set-grid,.set-bento-sw,.set-bento-cfg)>.card{margin-bottom:var(--s-3)}
+  #view table.rc tbody,#view #clMobHost{gap:var(--s-3)}
+  #view .card.flush.split :is(.sums,.pager),#view #clMobHost .pager{border-radius:var(--r-md)!important;padding:var(--s-3) var(--s-4);margin-bottom:var(--s-3)}
+  #view table.rc tbody tr,#view #clMobHost .cl-card{padding:var(--s-4);border-radius:var(--r-md)}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody tr:not([hidden],.sub){display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:var(--s-3) var(--s-2)}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody tr::before{content:"";flex:0 0 100%;height:0;order:3;margin:0;border-top:1px solid var(--line)}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody td{flex:0 0 calc((100% - 17px)*.31);order:4;min-width:0;margin:0;padding:0;align-self:flex-start;text-align:left;font-size:14px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:break-word}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody td:is([data-label],.c-sw):not(:first-child)::before,#view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) .lb{display:block;width:auto;margin:0 0 var(--s-1);text-align:left!important;font-weight:500;line-height:1.3;color:var(--muted)}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody td:not(.neg,.pos){color:var(--ink)}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) td .small{font-weight:500}
+  #view table.rc.cx-o tbody td:nth-child(5),#view table.rc.cx-pay tbody td:nth-child(4),#view table.rc.cx-c tbody td:is(.c-sp,.c-lv,.c-jn),#view table.rc.cx-d tbody td:is(:nth-child(6),:nth-child(3)),#view table.rc.cx-q tbody td:is(:nth-child(5),:nth-child(2)),#view table.rc.cx-tu tbody td:is(:nth-child(6),:nth-child(4)),#view table.rc.cx-s tbody td:nth-child(2),#view table.rc.cx-p tbody td:is(:nth-child(2),:nth-child(5)),#view table.rc.cx-u tbody td:nth-child(2),#view table.rc.cx-a tbody td:nth-child(4),#view table.rc.cx-h tbody td:nth-child(3){flex-basis:calc((100% - 17px)*.38)}
+  #view table.rc.cx-o tbody td:nth-child(3),#view table.rc.cx-pay tbody td:nth-child(3),#view table.rc.cx-c tbody td.c-nm,#view table.rc.cx-d tbody td:nth-child(1),#view table.rc.cx-q tbody td:nth-child(1),#view table.rc.cx-tu tbody td:nth-child(2),#view table.rc.cx-s tbody td:nth-child(1),#view table.rc.cx-p tbody td:nth-child(1),#view table.rc.cx-u tbody td:nth-child(1),#view table.rc.cx-a tbody td:nth-child(2),#view table.rc.cx-h tbody td:nth-child(1){order:1;flex:1 1 0;align-self:center;overflow:visible;font-weight:700;font-size:15.5px}
+  #view table.rc.cx-o tbody td:nth-child(3)::before,#view table.rc.cx-pay tbody td:nth-child(3)::before,#view table.rc.cx-c tbody td.c-nm::before,#view table.rc.cx-d tbody td:nth-child(1)::before,#view table.rc.cx-q tbody td:nth-child(1)::before,#view table.rc.cx-tu tbody td:nth-child(2)::before,#view table.rc.cx-s tbody td:nth-child(1)::before,#view table.rc.cx-p tbody td:nth-child(1)::before,#view table.rc.cx-u tbody td:nth-child(1)::before,#view table.rc.cx-a tbody td:nth-child(2)::before,#view table.rc.cx-h tbody td:nth-child(1)::before,#view table.rc.cx-o tbody td:nth-child(9)::before,#view table.rc.cx-pay tbody td:nth-child(5)::before,#view table.rc.cx-c tbody td.c-dp::before,#view table.rc.cx-d tbody td:nth-child(8)::before,#view table.rc.cx-q tbody td:nth-child(6)::before,#view table.rc.cx-tu tbody td:nth-child(3)::before,#view table.rc.cx-s tbody td:nth-child(5)::before,#view table.rc.cx-p tbody td:nth-child(8)::before,#view table.rc.cx-u tbody td:last-child::before,#view table.rc.cx-a tbody td:nth-child(3)::before,#view table.rc.cx-h tbody td:nth-child(6)::before{display:none!important}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) :is(.tx-cn,.pname,.urow b,td>b,.pnm>b){font-size:15.5px;font-weight:700;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) td:not(.c-nm,:nth-child(1),:nth-child(2))>b{font-size:14px;font-weight:600}
+  #view table.rc.cx-o tbody td:nth-child(3) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-pay tbody td:nth-child(3) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-c tbody td.c-nm :is(.ino,.tb,.small,.pincl),#view table.rc.cx-d tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-q tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-tu tbody td:nth-child(2) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-s tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-p tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-u tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-a tbody td:nth-child(2) :is(.ino,.tb,.small,.pincl),#view table.rc.cx-h tbody td:nth-child(1) :is(.ino,.tb,.small,.pincl){display:block;margin:2px 0 0;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)}
+  #view table.rc:is(.cx-o,.cx-pay) td:nth-child(3){display:flex;flex-direction:column}
+  #view table.rc:is(.cx-o,.cx-pay) td:nth-child(3) :is(.ino,.tb){order:2}
+  #view table.rc:is(.cx-o,.cx-pay) tbody td:nth-child(3)>.muted.small{display:none!important}
+  #view table.rc.cx-o tbody td:nth-child(9),#view table.rc.cx-pay tbody td:nth-child(5),#view table.rc.cx-c tbody td.c-dp,#view table.rc.cx-d tbody td:nth-child(8),#view table.rc.cx-q tbody td:nth-child(6),#view table.rc.cx-tu tbody td:nth-child(3),#view table.rc.cx-s tbody td:nth-child(5),#view table.rc.cx-p tbody td:nth-child(8),#view table.rc.cx-u tbody td:last-child,#view table.rc.cx-a tbody td:nth-child(3),#view table.rc.cx-h tbody td:nth-child(6){order:2;flex:none;max-width:50%;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1);padding:0}
+  #view table.rc.cx-c td.c-dp.hd,#view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) tbody td:is(:nth-child(8),:nth-child(5),:nth-child(6),:last-child):empty{display:none}
+  #view table.rc.cx-o td:nth-child(9) .tb,#view table.rc.cx-h td:nth-child(6) .tb,#view table.rc.cx-c .pls{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
+  #view table.rc.cx-o td:nth-child(9) .tb:empty{display:none}
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) .btn.sm{border-radius:var(--r-sm);min-height:40px;padding:0 var(--s-3);font-size:13px}
+  #view table.rc.cx-o tbody td:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(7),:nth-child(8)),#view table.rc.cx-pay tbody td:is(:nth-child(1),:nth-child(2)),#view table.rc.cx-tu tbody td:nth-child(1),#view table.rc.cx-a tbody td:is(:nth-child(1),.no),#view table.rc.cx-h tbody td:nth-child(2){display:none}
+  #view table.rc.cx-c tbody td.c-od,#view table.rc.cx-d tbody td:nth-child(2),#view table.rc.cx-q tbody td:nth-child(4),#view table.rc.cx-tu tbody td:nth-child(7){order:5}
+  #view table.rc.cx-c tbody td.c-sw,#view table.rc.cx-d tbody td:nth-child(7),#view table.rc.cx-q tbody td:nth-child(3),#view table.rc.cx-tu tbody td:nth-child(8){order:6}
+  #view table.rc.cx-c tbody td:is(.c-lv,.c-jn),#view table.rc.cx-d tbody td:nth-child(3),#view table.rc.cx-q tbody td:nth-child(2),#view table.rc.cx-tu tbody td:nth-child(4){order:7}
+  #view table.rc.cx-c tbody td.c-pt,#view table.rc.cx-d tbody td:nth-child(4),#view table.rc.cx-tu tbody td:nth-child(5){order:8}
+  #view table.rc.cx-c tbody td.c-up,#view table.rc.cx-d tbody td:nth-child(5){order:9}
+  #view table.rc.cx-c td.c-sw{display:block}
+  #view table.rc.cx-c td:is(.c-lv,.c-jn) .lb{display:block}#view table.rc.cx-c td:is(.c-lv,.c-jn) .lb::after{content:none}
+  #view table.rc.cx-c td.c-up{margin-left:auto}
+  #view table.rc.cx-tu td:nth-child(5),#view table.rc.cx-a td:nth-child(5){flex:1 1 0}
+  #view table.rc.cx-tu td:is(:nth-child(4),:nth-child(5))::before{content:attr(data-label);display:block;font-size:12.5px}
+  #view table.rc.cx-s td:nth-child(4),#view table.rc.cx-p td:nth-child(7),#view table.rc.cx-u td:nth-child(4):not(:last-child){display:block}
+  #view table.rc.cx-u td:nth-child(4):not(:last-child)::before{display:block}
+  #view table.rc.cx-p td:nth-child(7)::before{display:block}
+  #view table.rc.cx-p tbody td:is(:nth-child(2),:nth-child(5)){flex-basis:calc((100% - 17px)*.31)}#view table.rc.cx-p tbody td:is(:nth-child(3),:nth-child(6)){flex-basis:calc((100% - 17px)*.38)} /* offers and dates are the long ones */
+  #view .tbl:has(>table.rc){overflow:visible} /* cards never scroll sideways: no cut edge */
+  #view table.rc:is(.cx-o,.cx-pay,.cx-c,.cx-d,.cx-q,.cx-tu,.cx-s,.cx-p,.cx-u,.cx-a,.cx-h) .badge{max-width:100%;white-space:normal} /* a long label goes on a second line, never over its neighbour */
+  #view table.rc.cx-s td:nth-child(3){order:5;flex:0 0 100%}#view table.rc.cx-s td:nth-child(3):not(:has(.badge)){display:none} /* a promo gets its own line, no promo no line */
+  #view table.rc.cx-h td:nth-child(7){order:7;flex:0 0 100%}#view table.rc.cx-h td:nth-child(7)::before,#view table.rc.cx-h .hst>:first-child,#view table.rc.cx-h td:nth-child(7):not(:has(.hst>:nth-child(2))){display:none!important} /* the status stands top right */
+  /* Tutup kasir: the same card */
+  #view #clMobHost .cl-hd{margin:0;gap:var(--s-2)}
+  #view #clMobHost .cl-hd b{font-size:15.5px;line-height:1.3}
+  #view #clMobHost .cl-hd small{font-size:13px;line-height:1.35;margin-top:2px}
+  #view #clMobHost :is(.cl-hero,.cl-grid){display:grid;grid-template-columns:38fr 31fr 31fr;gap:var(--s-3) var(--s-2);margin:var(--s-3) 0 0;padding:0;border:0}
+  #view #clMobHost .cl-hero{padding-top:var(--s-3);border-top:1px solid var(--line)}
+  #view #clMobHost .cl-hero>div{background:none;padding:0;border-radius:0}
+  #view #clMobHost .cl-hero>div:last-child{grid-column:span 2}
+  #view #clMobHost :is(.cl-hero small,.cl-cell span){display:block;margin:0 0 var(--s-1);font-size:12.5px;font-weight:500;line-height:1.3;color:var(--muted)}
+  #view #clMobHost :is(.cl-hero b,.cl-cell strong){display:block;margin:0;font-family:inherit;font-weight:600;font-size:14px;line-height:1.35;letter-spacing:0;text-align:left}
+  #view #clMobHost .cl-hero em{font-size:13px}
+  #view #clMobHost .cl-hero .tip{margin-block:-3px} /* the ? never makes its line taller */
+  #view table.rc.cx-c .c-lv>.muted{font-weight:500;letter-spacing:-.02em}
+  #view .tb .oltag{display:block;margin:2px 0 0;font:inherit;color:inherit;background:none;padding:0}
+  #view #clMobHost .cl-cell{display:block}
+  /* number cards: the big one on its own line, the others in one row of equal cards */
+  #view .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #view .kpis>:first-child:first-child{grid-column:1/-1}
+  #view .kpis>.kpi:not(:first-child):not(:first-child){grid-column:span 2}
+  #view .kpis:not(:has(.tu-ten)):has(>:nth-child(5):last-child)>.kpi:not(:first-child):not(:first-child),#view .kpis:has(>:nth-child(3):last-child)>.kpi:not(:first-child):not(:first-child){grid-column:span 3}
+  #view .kpis .tu-ten{order:1}
+}
 </style>
 <script>
 (function(){
@@ -1969,8 +2031,11 @@ const svcName = id => id === 'ALL' ? 'Semua layanan' : ((A.services.find(s => s.
 /* Search boxes: redraw once typing pauses, not on every key press. */
 const afterTyping = f => { let t = 0; return e => { clearTimeout(t); t = setTimeout(() => f(e), 250); }; };
 /* ---------- movement ---------- */
-const MV = { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fadeIn = (el, from) => { if (!still()) el.animate({ opacity: [from || 0, 1] }, MV); };
+const MV = { duration: 320, easing: 'cubic-bezier(.25,.1,.3,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Something around it is fading in already: then it only moves, so nothing on the screen fades in twice */
+const under = e => document.getAnimations().some(a => { const t = a.effect && !a.effect.pseudoElement && a.effect.target; return t && t !== e && t.contains(e) && a.playState !== 'finished' && a.effect.getKeyframes().some(k => +k.opacity < .9); });
+document.addEventListener('animationstart', e => { if (e.animationName === 'rise' && under(e.target)) e.target.getAnimations().forEach(a => a.animationName === 'rise' && a.finish()); }, true); // a box in a new window comes with the window
+const fadeIn = (el, from) => { if (!still() && !under(el)) el.animate({ opacity: [from || 0, 1] }, MV); };
 /* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
    The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
 let mvCss = null;
@@ -1989,33 +2054,66 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
-    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
+    const o = { duration: over ? 130 : 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'translateY(8px) scale(.985)'] }, o);
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
-/* One after another, 30 ms apart: the first 14 on the screen, the rest together with the last one. Taps work at once. */
+/* One after another, 20 ms apart: the first 14 on the screen, the rest together with the last one. Taps work at once. */
 const ITEMS = 'tbody>tr,.kpis>:not(.sk-kpi),.set-grid>.card,.cl-mob>.cl-card,.need-l>*,.ol-s>*';
-function stagger(l) {
+function stagger(l, wait) {
   if (still()) return false;
   l = l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
-  l.forEach((e, i) => e.animate({ opacity: [0, 1], transform: ['translateY(8px)', 'none'] }, { ...MV, duration: 320, delay: Math.min(i, 13) * 30, fill: 'backwards' }));
+  const fade = l[0] && !under(l[0]) ? { opacity: [0, 1] } : {};
+  l.forEach((e, i) => e.animate({ ...fade, transform: ['translateY(6px)', 'none'] }, { ...MV, delay: (wait || 0) + Math.min(i, 13) * 20, fill: 'backwards' }));
   return l.length > 0;
 }
-const grow = el => { if (!still()) { el.animate({ height: ['0px', el.offsetHeight + 'px'], opacity: [0, 1], overflow: ['clip', 'clip'] }, MV); const l = $$(ITEMS, el); stagger(l.length ? l : [...el.children]); } };
+/* A window that takes the place of another: the old words leave first, the panel takes its new height, the new words arrive. was: the old size */
+function resize(el, was) {
+  if (!was || still()) return;
+  const r = el.getBoundingClientRect(); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
+  el.animate({ height: [was.height + 'px', r.height + 'px'], overflow: ['hidden', 'hidden'] }, MV);
+}
+/* The highlight of a switch or the menu glides to the tapped choice */
+{ const GL = '.seg button';
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest(GL), on = b && [...b.parentNode.children].find(x => x.matches('.on,.active'));
+    if (!on || on === b || still()) return;
+    const a = on.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      const at = b.isConnected ? b : document.elementFromPoint(e.clientX, e.clientY), n = at && at.closest(GL); // drawn again: the button that stands there now
+      if (!n || !n.matches('.on,.active')) return;
+      const r = n.getBoundingClientRect();
+      if (n.closest('.vtabs')) n.animate({ left: [a.left - r.left + 'px', '0px'], right: [r.right - a.right + 'px', '0px'] }, { ...MV, pseudoElement: '::after' }); // the line under it
+      else n.animate({ inset: [[a.top - r.top, r.right - a.right, r.bottom - a.bottom, a.left - r.left].map(v => v + 'px').join(' '), '0px'] }, { ...MV, pseudoElement: '::before' });
+    });
+  }, true); }
+/* A card below the edge of the screen rises once, when it is scrolled to */
+const seen = new IntersectionObserver(l => l.forEach(x => {
+  if (!x.isIntersecting) return;
+  seen.unobserve(x.target); if (!still() && scrollY) x.target.animate({ opacity: [0, 1], translate: ['0 14px', '0 0'] }, { ...MV, duration: 520 });
+}));
+const grow = el => { if (!still()) { el.animate({ height: ['0px', el.offsetHeight + 'px'], overflow: ['clip', 'clip'] }, MV); const l = $$(ITEMS, el); stagger(l.length ? l : [...el.children]); } };
 /* A page was opened, or a tab, a period or a page number was tapped: rows and cards come in one after another, anything else fades in.
    Each place does so once (done): a second drawing with fresh data, or a redraw that nobody asked for, stays still. */
 let arm;
-{ let till = 0, done = []; const vw = $('#view'), PICK = '.seg,.tgl,.pager';
-  arm = quiet => { till = quiet ? 0 : performance.now() + 4000; done = []; };
+{ let till = 0, done = [], drawn = false; const vw = $('#view'), PICK = '.seg,.tgl,.pager';
+  arm = quiet => { till = quiet ? 0 : performance.now() + 4000; done = []; drawn = !!quiet; };
   vw.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !b.closest(PICK) || b.matches('.rdd')) return; arm();
     const c = b.closest('.pager.pg,#setTabs'); if (c) requestAnimationFrame(() => stagger($$(ITEMS, c.id ? vw : c.parentNode))); }, true); // these two only show and hide what is there
   new MutationObserver(ms => {
+    const page = ms.filter(m => m.target === vw && m.addedNodes.length);
+    if (page.length) { // the whole page was drawn: it rises the first time, and when it replaces the grey bars
+      const again = drawn && !page.some(m => [...m.removedNodes].some(n => n.nodeType === 1 && (n.matches('[aria-busy]') || n.querySelector('[aria-busy]'))));
+      drawn = true; if (again) { vw.classList.remove('pg'); return; }
+    }
     if (performance.now() > till || still()) return;
     const t = [...new Set(ms.filter(m => m.target.isConnected && !m.target.closest(PICK + ',[class*="tip"]') && [...m.addedNodes].some(n => n.nodeType === 1)).map(m => m.target))];
-    t.filter(x => !t.some(y => y !== x && y.contains(x)) && !done.some(d => x.contains(d))).forEach(x => {
-      const l = $$(ITEMS, x); if (l.length) { done.push(x); stagger(l); return; }
-      if (!vw.classList.contains('pg')) (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => fadeIn(c, .2)); });
+    const n = t.filter(x => !t.some(y => y !== x && y.contains(x)) && !done.some(d => x.contains(d)));
+    n.forEach(x => [x, ...$$('.card', x)].forEach(c => { if (c.matches('.card') && !c.parentNode.closest('.card') && c.getBoundingClientRect().top >= innerHeight) seen.observe(c); }));
+    n.forEach(x => {
+      const l = $$(ITEMS, x); if (l.length) { done.push(x); stagger($$(ITEMS + ',.card', x).filter(c => l.includes(c) || !c.querySelector(ITEMS) && !c.parentNode.closest('.card'))); return; } // the cards between them come along
+      (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => { if (!c.querySelector('[aria-busy]') && (!vw.classList.contains('pg') || c.closest('[data-wait]'))) fadeIn(c, .2); }); });
   }).observe(vw, { childList: true, subtree: true }); }
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 function busy(d) { A.busy += d; $('#busy').classList.toggle('on', A.busy > 0); }
@@ -2126,7 +2224,7 @@ function rpcRaw(method) {
 }
 
 /* ---------- modal ---------- */
-function openModal(html) { mdTyped = false; leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; stagger([...$('#modal').children]); return $('#modal'); }
+function openModal(html) { mdTyped = false; const was = !$('#overlay').hidden && $('#modal').getBoundingClientRect(); leave($('#overlay'), true); $('#modal').innerHTML = html; $('#overlay').hidden = false; resize($('#modal'), was); stagger([...$('#modal').children], was ? 90 : 0); return $('#modal'); }
 function closeModal() { mdTyped = false; leave($('#overlay')); $('#overlay').hidden = true; void $('#overlay').offsetWidth; $('#modal').innerHTML = ''; }
 /* Typed text is never dropped without asking: an open form, or Pengaturan that is not saved yet. */
 let mdTyped = false, SET = null; // SET: the open Pengaturan page, { el, dirty() }
@@ -2253,7 +2351,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   if (SUBSET[v]) SUB_OPEN.add(v);
   document.body.classList.toggle('ops-on', v === 'ops');
   if (!quiet) window.scrollTo({ top: 0, behavior: 'instant' }); arm(quiet); fn(); syncSub(); if (quiet) return; checkAlerts();
-  { const vw = $('#view'); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
+  { const vw = $('#view'); [...vw.children].forEach(c => c.toggleAttribute('data-wait', !!c.querySelector('[aria-busy]'))); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
 }
 /* Money figures count up from zero when they first appear (skipped with reduced motion; stops if the figure is redrawn). */
 function countUp(root) {
@@ -2665,7 +2763,7 @@ const OPS_CSS = `:root{--bg:oklch(0.972 0.004 12);--surface:oklch(0.996 0.002 12
 .top{position:static!important;border:0;padding:24px 24px 4px}
 .top h1{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
 .btn{border-radius:10px}
-@media (max-width:640px){.top{padding:12px 12px 4px}.top h1{font-size:22px}.icon-btn{width:44px!important;height:44px!important}.mlabel,.cal-tab,.fp,.chip,.sortb,.pg-b,.rp-exp-bar,.btn.sm,#rk-in,#rk-fold,.cal-c,.acc-h,.rt-tab,.dpill,#rr-tgl,.tlb,.seg>button{min-height:44px!important}.wkc em{font-size:12px!important}}`;
+@media (min-width:641px) and (max-width:1024px){.top{padding:20px 20px 4px}.top h1{font-size:24px}main{padding-left:20px;padding-right:20px}.rp-wrap{max-width:none}.panel{box-shadow:none}.datacol,.rp-wrap{gap:12px}}\n@media (max-width:640px){.top{padding:12px 12px 4px}.top h1{font-size:22px}.icon-btn{width:44px!important;height:44px!important}.mlabel,.cal-tab,.fp,.chip,.sortb,.pg-b,.rp-exp-bar,.btn.sm,#rk-in,#rk-fold,.cal-c,.acc-h,.rt-tab,.dpill,#rr-tgl,.tlb,.seg>button{min-height:44px!important}.wkc em{font-size:12px!important}}`;
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
   if (w && typeof w.goTo === 'function') { w.goTo(k); if (typeof w.renderAll === 'function') w.renderAll(); $('#opsSync').hidden = !$('#opsSync').innerHTML; return; } // already open: switch its page, no reload
@@ -3734,9 +3832,9 @@ function renderTx() {
     sums = `<span>${r.count} pesanan</span><span>Total <b>${money(r.sumTotal)}</b></span><span>Dibayar <b>${money(r.sumPaid)}</b></span><span>Belum bayar <b class="${r.sumBalance > 0 ? 'neg' : ''}">${money(r.sumBalance)}</b></span>`;
     table = `<thead><tr><th>Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Item</th><th class="num">Total</th><th class="num">Dibayar</th><th></th><th>Pembayaran</th><th>Status</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(o => `<tr class="click" data-no="${esc(o.orderNo)}"><td><b>${esc(o.orderNo)}</b></td>${dtCell(o.createdAt)}
-        <td><span class="ino">${esc(o.orderNo)}</span> <span class="tx-cn">${esc(o.customer)}</span>${o.phone ? `<div class="muted small">${esc(o.phone)}</div>` : ''}</td><td class="trunc" title="${esc(itemsId(o.itemsText))}">${esc(itemsId(o.itemsText))}</td>
+        <td><span class="ino">${esc(o.orderNo)}</span> <span class="tx-cn">${esc(o.customer)}</span><span class="tb">${esc(fmtDT(o.createdAt))}</span>${o.phone ? `<div class="muted small">${esc(o.phone)}</div>` : ''}</td><td class="trunc" title="${esc(itemsId(o.itemsText))}">${esc(itemsId(o.itemsText))}</td>
         <td class="num"><span class="lb">Total</span>${money(o.total)}</td><td class="num"><span class="lb">Dibayar</span>${money(o.paid)}${o.balance > 0 ? `<div class="neg small sisa">Sisa ${money(o.balance)}</div>` : ''}</td><td></td>
-        <td>${payBadge(o)}</td><td>${badge(o.status)}${o.pickedUpAt || o.pickedAt ? `<div class="muted small pk">${esc(fmtDT(o.pickedUpAt || o.pickedAt))}</div>` : ''}</td><td class="small"><span class="lb">Kasir</span>${esc(o.cashier || '-')}</td></tr>`).join('')}</tbody>`;
+        <td>${payBadge(o)}</td><td>${badge(o.status)}<span class="tb">${payBadge(o)}</span>${o.pickedUpAt || o.pickedAt ? `<div class="muted small pk">${esc(fmtDT(o.pickedUpAt || o.pickedAt))}</div>` : ''}</td><td class="small"><span class="lb">Kasir</span>${esc(o.cashier || '-')}</td></tr>`).join('')}</tbody>`;
   } else {
     const tp = r.top || {};
     const ordTot = r.orderTotal != null ? r.orderTotal : (r.total - (r.topTotal || 0));
@@ -3744,7 +3842,7 @@ function renderTx() {
       (r.cashInTotal != null ? `<span>Uang masuk cash &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
       Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(m)} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
     table = `<thead><tr><th>Tanggal</th><th>Pesanan</th><th>Pelanggan</th><th>Metode</th><th>Jenis</th><th class="num">Jumlah</th><th>Kasir</th></tr></thead><tbody>
-      ${rows.map(p => `<tr class="click" data-no="${esc(p.orderNo)}">${dtCell(p.date)}<td><b>${esc(p.orderNo)}</b></td><td><span class="ino">${esc(p.orderNo)}</span> <span class="tx-cn">${esc(p.customer)}</span></td>
+      ${rows.map(p => `<tr class="click" data-no="${esc(p.orderNo)}">${dtCell(p.date)}<td><b>${esc(p.orderNo)}</b></td><td><span class="ino">${esc(p.orderNo)}</span> <span class="tx-cn">${esc(p.customer)}</span><span class="tb">${esc(fmtDT(p.date))}</span></td>
         <td><span class="lb">Metode</span>${esc(payN(p.method))}</td><td>${badge(p.type, p.type === 'Refund' ? 'Void' : (p.type === 'Topup' ? 'Received' : 'Paid'))}</td><td class="num ${p.amount < 0 ? 'neg' : ''}"><span class="lb">Jumlah</span>${money(p.amount)}</td><td class="small"><span class="lb">Kasir</span>${esc(p.cashier || '-')}</td></tr>`).join('')}</tbody>`;
   }
   $('#txCard').innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="rc ${T.mode === 'orders' ? 'cx-o' : 'cx-pay'}">${table}</table></div>
@@ -3922,7 +4020,7 @@ async function vClosings() {
           </div>
           <div class="cl-hero">
             <div><small>Total diterima${tip('Termasuk top-up.')}</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
-            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya ${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</em></div>
+            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}</span>${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</em></div>
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
@@ -4112,8 +4210,8 @@ async function vCustomer(id) {
       <span>Kunjungan terakhir <b>${st.lastVisit ? esc(fmtD(st.lastVisit)) : '-'}</b></span></div></div>
     <div class="card" id="cOrders">${r.orders.length ? `<button type="button" class="acc-hd solo" aria-expanded="true"><span>Riwayat transaksi<small class="acc-cnt">${r.orders.length}${r.truncated ? '+' : ''}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="acc-body"><div class="tbl"><table class="cx-h"><thead><tr><th>Pesanan</th><th>Tanggal</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>
-      ${r.orders.map(o => `<tr class="click" data-no="${esc(o.orderNo)}"><td><b>${esc(o.orderNo)}</b></td>${dtCell(o.createdAt)}
-        <td class="num">${money(o.total)}</td><td class="num">${money(o.paid)}</td><td class="num${o.balance > 0 ? ' neg' : ''}">${money(o.balance)}</td><td>${payBadge(o)}</td><td><div class="hst">${badge(o.status)}${o.status === 'Picked Up' && o.pickedBy ? `<span class="badge b-Sup">Diserahkan oleh ${esc(o.pickedBy)}</span>` : ''}</div></td></tr>`).join('')}
+      ${r.orders.map(o => `<tr class="click" data-no="${esc(o.orderNo)}"><td><b>${esc(o.orderNo)}</b><span class="tb">${esc(fmtDT(o.createdAt))}</span></td>${dtCell(o.createdAt)}
+        <td class="num">${money(o.total)}</td><td class="num">${money(o.paid)}</td><td class="num${o.balance > 0 ? ' neg' : ''}">${money(o.balance)}</td><td><span class="tb">${badge(o.status)}</span>${payBadge(o)}</td><td><div class="hst">${badge(o.status)}${o.status === 'Picked Up' && o.pickedBy ? `<span class="badge b-Sup">Diserahkan oleh ${esc(o.pickedBy)}</span>` : ''}</div></td></tr>`).join('')}
       </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px 0 0">Menampilkan 300 pesanan terbaru.</div>' : ''}</div>` : '<div class="muted small">Belum ada transaksi</div>'}</div>
     <div class="card"><h3>Catatan</h3>
       <textarea id="cNoteBox" rows="3" maxlength="500" placeholder="Tambah catatan tentang pelanggan ini" style="width:100%">${esc(c.note)}</textarea>
@@ -4171,14 +4269,14 @@ async function vCustomer(id) {
     };
   };
   if ($('#cDepOut')) $('#cDepOut').onclick = () => { // all of the saldo goes back to the customer
-    const chip = (v, t, on, k) => `<button type="button" class="chip${on ? ' on' : ''}" data-${k}="${esc(v)}"><span>${esc(t)}</span></button>`, ms = methodsList().filter(x => x !== 'Saldo');
+    const chip = (v, t, on, k, ic) => `<button type="button" class="chip${on ? ' on' : ''}" data-${k}="${esc(v)}">${ic || ''}<span>${esc(t)}</span></button>`, ms = methodsList().filter(x => x !== 'Saldo');
     let method = ms[0] || 'Cash', ol = curOutlet();
     const paid = r.deposit - (r.depBonus || 0); // the bonus was never paid for
     const m = openModal(`<div class="mhd"><h3>Kembalikan saldo</h3><button class="xbtn" id="doX" type="button" aria-label="Tutup">&times;</button></div>
       <div class="muted small" style="margin-bottom:12px">Saldo ${esc(c.name)} menjadi ${money(0)}${r.depBonus ? ' dan bonus ' + money(r.depBonus) + ' dihapus' : ''}. Uangnya tercatat keluar di Tutup kasir hari ini.</div>
       <div class="mhd"><span>Uang untuk pelanggan</span><b style="font-size:20px">${money(paid)}</b></div>
       ${multiOl() ? `<div class="pcard"><span class="lbl">Outlet yang mengeluarkan uang</span><div class="pm4" id="doO">${olList().map(o => chip(o.code, o.name, o.code === ol, 'v')).join('')}</div></div>` : ''}
-      <div class="pcard"><span class="lbl">Dikembalikan dengan</span><div class="pm4" id="doM">${ms.map(x => chip(x, x, x === method, 'v')).join('')}</div></div>
+      <div class="pcard"><span class="lbl">Dikembalikan dengan</span><div class="pm4" id="doM">${ms.map(x => chip(x, x, x === method, 'v', methodIcon(x))).join('')}</div></div>
       <label class="field"><span>Catatan (opsional)</span><input id="doNote" maxlength="120" autocomplete="off"></label>
       <div class="acts"><button class="btn" id="doNo" type="button">Batal</button><button class="btn danger" id="doOk" type="button">Kembalikan ${money(paid)}</button></div>`);
     $('#doX', m).onclick = $('#doNo', m).onclick = closeModal;
@@ -4873,8 +4971,8 @@ async function vAudit() {
     const q = T.q.toLowerCase();
     const rows = (T.rows || []).filter(x => (!T.f || x.action === T.f || (T.f === 'Ubah' && LOG_CHG.includes(x.action))) && (!q || (x.user + ' ' + x.orderNo + ' ' + auDetail(x)).toLowerCase().indexOf(q) >= 0));
     $('#auCount').textContent = rows.length + ' catatan' + (T.capped ? '. Hanya 300 terbaru per jenis, persempit tanggal.' : '');
-    $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
-      ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}</td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
+    $('#auCard').innerHTML = rows.length ? `<div class="tbl"><table class="cx-a"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Pesanan</th><th>Detail</th></tr></thead><tbody>
+      ${rows.map(x => `<tr class="click" data-no="${esc(x.orderNo)}"><td class="small">${esc(fmtDT(x.time))}</td><td>${esc(x.user)}<span class="tb">${esc(fmtDT(x.time))}</span></td><td>${badge(x.action, x.action === 'Void' ? 'Void' : (x.action === 'Discount' ? 'Partial' : (x.action === 'Login' ? (/^(FAILED|LOCKED)/.test(x.detail) ? 'Void' : 'Live') : 'Received')))}</td><td${x.orderNo ? '' : ' class="no"'}><b>${esc(x.orderNo || '-')}</b></td><td class="small">${esc(auDetail(x))}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">Belum ada catatan. </div>';
     $('#auCard').onclick = e => { const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no) orderDetail(tr.dataset.no); };
   };
@@ -4980,7 +5078,7 @@ function paintTopups() {
       <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Top-up', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
   const sums = `<span>${r.count} catatan</span><span>Dari pesanan batal <b>${money(r.refundTotal)}</b></span><span>Penyesuaian <b>${money(r.adjustTotal)}</b></span>`;
   c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Oleh</th></tr></thead><tbody>
-    ${r.rows.map(x => `<tr${x.customer !== 'Pelanggan dihapus' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}</td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${mt(esc(x.method), esc(x.note), tuBn(x)) || '-'}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
+    ${r.rows.map(x => `<tr${x.customer !== 'Pelanggan dihapus' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}<span class="tb">${esc(fmtDT(x.date))}</span></td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${mt(esc(x.method), esc(x.note), tuBn(x)) || '-'}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
     </tbody></table></div>${r.truncated ? '<div class="muted small" style="padding:10px">' + r.rows.length + ' terbaru dari ' + r.count + '. Persempit tanggal untuk yang lebih lama.</div>' : ''}` : '<div class="empty">Tidak ada catatan di periode ini.</div>');
   c.onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr && tr.dataset.id) { A.cust.sel = tr.dataset.id; show('customers'); } };
 }

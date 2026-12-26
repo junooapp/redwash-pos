@@ -74,7 +74,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-pill:999px;--tab:64px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:160ms;--dur-short:260ms;--ease:cubic-bezier(.3,.7,.2,1);
+  --dur-micro:240ms;--dur-short:320ms;--ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -193,7 +193,7 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 #app{max-width:640px;margin:0 auto;min-height:100vh}
 header{
   position:sticky;top:0;z-index:25;
-  background:var(--card);color:var(--ink);
+  background:color-mix(in oklch,var(--card) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);
   border-bottom:1px solid var(--line);
   padding:var(--s-2) var(--s-4);padding-top:calc(var(--s-2) + env(safe-area-inset-top));
   display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);
@@ -717,7 +717,7 @@ a.srow,button.srow{cursor:pointer}
 #tabbar{
   position:fixed;left:var(--s-3);right:var(--s-3);bottom:calc(var(--s-3) + env(safe-area-inset-bottom));
   max-width:440px;margin:0 auto;z-index:40;height:var(--tab);
-  background:var(--card);color:var(--ink);
+  background:color-mix(in oklch,var(--card) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);
   border:1px solid var(--line-strong);border-radius:var(--r-pill);
   display:grid;grid-template-columns:1fr 1fr 80px 1fr 1fr;align-items:center;padding:0 var(--s-1);
 }
@@ -730,7 +730,7 @@ a.srow,button.srow{cursor:pointer}
 #tabbar button:hover{color:var(--ink)}
 #tabbar button:active{transform:scale(0.96)}
 #tabbar button.active{color:var(--acc);font-weight:700}
-#tabbar button.active::after{content:"";position:absolute;bottom:2px;width:18px;height:2px;border-radius:2px;background:var(--acc)}
+#tabbar button.active::after{content:"";position:absolute;bottom:2px;width:18px;height:2px;border-radius:2px;background:var(--acc);z-index:-1}
 #tabbar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabCloseLbl{white-space:nowrap}
 #tabbar #btnScan{
@@ -751,7 +751,7 @@ a.srow,button.srow{cursor:pointer}
 #sheet{
   background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease);
+  padding:var(--s-5) var(--s-4) var(--s-4);animation:pop var(--dur-short) var(--ease) 40ms backwards; /* the dark first, then the window */
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
 #sheet h3{margin:0 0 var(--s-1);font:800 19px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
@@ -784,12 +784,14 @@ a.srow,button.srow{cursor:pointer}
 .pcard.disc .nm{flex:1;min-width:0;margin:0}
 .pcard.disc .nm input{height:36px;padding:0 var(--s-3);margin:0}
 .pcard.disc .seg button{min-height:30px;min-width:38px;padding:0 var(--s-2)}
-#pm.chips,#tuM.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} /* 1fr rows: every button as tall as the tallest */
-#pm .chip.pm,#tuM .chip.pm{
+:is(#pm,#pmRest,#tuM).chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} /* 1fr rows: every button as tall as the tallest */
+:is(#pm,#pmRest,#tuM) .chip.pm{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);
-  min-height:64px;padding:var(--s-2) var(--s-1);border-radius:14px;font-size:13px;font-weight:700;text-align:center;min-width:0;
+  aspect-ratio:1;padding:var(--s-1);border-radius:14px;font-size:13px;font-weight:700;text-align:center;min-width:0;
 }
-#pm .chip.pm span,#tuM .chip.pm span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media(max-width:389px){:is(#pm,#pmRest,#tuM) .chip.pm{font-size:12px}}
+@media(max-width:359px){:is(#pm,#pmRest,#tuM).chips{grid-template-columns:repeat(3,minmax(0,1fr))}} /* narrow phones: "Debit Bank BCA" stays whole */
+:is(#pm,#pmRest,#tuM) .chip.pm span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .scroll{display:flex;gap:var(--s-2);overflow-x:auto;white-space:nowrap;margin:0 calc(var(--s-3) * -1) var(--s-2);padding:var(--s-h) var(--s-3);scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}.scroll .chip{flex:0 0 auto}
 .chg{font:700 18px/1.3 var(--font-display);color:var(--ok);margin-top:var(--s-1)}
@@ -977,8 +979,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
   #tabbar{left:0;right:auto;top:0;bottom:0;width:var(--rail);height:auto;max-width:none;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;
     display:flex;flex-direction:column;align-items:stretch;gap:var(--s-2);padding:calc(var(--s-3) + env(safe-area-inset-top)) var(--s-2) var(--s-3)}
   #tabbar button{height:64px;border-radius:var(--r-md);font-size:12px}
-  #tabbar button.active{background:var(--acc-soft)}
-  #tabbar button.active::after{display:none}
+  #tabbar button.active::after{inset:0;width:auto;height:auto;border-radius:inherit;background:var(--acc-soft)}
   #tabbar svg{width:22px;height:22px}
   #tabbar #btnScan{width:72px;height:72px;margin:0;align-self:center;border:0;border-radius:var(--r-md);order:-1}
   #checkout{left:auto;top:0;bottom:0;width:var(--cart);padding:0;background:var(--card);border-left:1px solid var(--line);pointer-events:auto}
@@ -1025,7 +1026,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 
 /* Animations — GPU transform/opacity only */
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes pop{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes shimmer{to{background-position:-200% 0}}
 @keyframes scanPulse{0%,100%{opacity:1}50%{opacity:0.5}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
@@ -1113,8 +1114,9 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
 .tab.active{animation:tabIn var(--dur-short) var(--ease)} /* tab switch: the page comes from the side where its button is */
 @keyframes tabIn{from{opacity:0;transform:translateX(var(--dx,0px))}}
-#tabbar button.active::after{animation:barIn .26s var(--ease)} /* active tab underline grows from the centre */
-@keyframes barIn{from{transform:scaleX(0)}}
+#tabbar button[data-tab]:active{transform:none}#tabbar button[data-tab] svg{transition:transform var(--dur-micro) var(--ease)}#tabbar button[data-tab]:active svg{transform:scale(.88);transition-duration:90ms} /* the icon gives way, not the button: its highlight may glide */
+.seg{isolation:isolate}.seg button{position:relative}.seg button.on{background:none}
+.seg button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--acc)}
 .svc.just{animation:svcPop .32s var(--ease)} /* the tapped service gives a small bounce */
 @keyframes svcPop{40%{transform:scale(1.035)}}
 .svc.just .tick{animation:tickIn .34s cubic-bezier(.34,1.56,.64,1)} /* its tick pops in */
@@ -1124,13 +1126,15 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 @keyframes bump{40%{transform:scale(1.07)}}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 /* Choices: the colour fades over, both ways. A gradient cannot fade by itself, so it stands on a layer of its own. */
-.chip,.seg button,.btn,.svc,.order,.x{transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
+:is(.btn,.chip,.svc,.x):active{transition-duration:90ms!important} /* down fast, back slowly */
+@media (hover:hover) and (pointer:fine){.svc:hover{scale:1.015}}
+.chip,.seg button,.btn,.svc,.order,.x{transition:scale .3s cubic-bezier(0,0,.5,1),transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
 .chip{position:relative;isolation:isolate}
 .chip::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
 .chip.on:not(.debt)::after{opacity:1}
 .chip.on:not(.debt),.pcard .chip.on:not(.debt){background:var(--card);border-color:transparent;color:var(--acc-ink)}
 /* Windows: the dark behind them fades too. Closing: leave() in the script. */
-#overlay,#pickOv,#cfOv{animation:fadeIn var(--dur-short) var(--ease)}
+#overlay,#pickOv,#cfOv{animation:dim var(--dur-short) var(--ease)}@keyframes dim{from{background-color:transparent}} /* only the dark: the window fades by itself */
 @keyframes fadeIn{from{opacity:0}}
 #lock{transition:opacity .3s var(--ease),display .3s allow-discrete}
 #lock[hidden]{opacity:0;pointer-events:none}
@@ -1317,8 +1321,11 @@ const PAYL = { Unpaid: 'Belum bayar', Partial: 'Dibayar sebagian', Paid: 'Lunas'
 const badgeClass = st => 'b-' + String(st).replace(' Up', '');
 
 /* ---------- movement ---------- */
-const MV = { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fadeIn = (el, from) => { if (!still()) el.animate({ opacity: [from || 0, 1] }, MV); };
+const MV = { duration: 320, easing: 'cubic-bezier(.25,.1,.3,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Something around it is fading in already: then it only moves, so nothing on the screen fades in twice */
+const under = e => document.getAnimations().some(a => { const t = a.effect && !a.effect.pseudoElement && a.effect.target; return t && t !== e && t.contains(e) && a.playState !== 'finished' && a.effect.getKeyframes().some(k => +k.opacity < .9); });
+document.addEventListener('animationstart', e => { if (e.animationName === 'rise' && under(e.target)) e.target.getAnimations().forEach(a => a.animationName === 'rise' && a.finish()); }, true); // a box in a new window comes with the window
+const fadeIn = (el, from) => { if (!still() && !under(el)) el.animate({ opacity: [from || 0, 1] }, MV); };
 /* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
    The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
 let mvCss = null;
@@ -1337,11 +1344,38 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
-    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'scale(.97)'] }, o);
+    const o = { duration: over ? 130 : 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    if (!over && c.firstElementChild) c.firstElementChild.animate({ transform: ['none', 'translateY(8px) scale(.985)'] }, o);
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
   } catch (e) {} // an old browser: the window closes as before
 }
+/* One after another, 20 ms apart: what a window or a list shows first. Taps work at once. */
+function settle(l, wait = 0) {
+  if (still()) return;
+  l = l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
+  const fade = l[0] && !under(l[0]) ? { opacity: [0, 1] } : {};
+  l.forEach((e, i) => e.animate({ ...fade, translate: ['0 6px', '0 0'] }, { ...MV, delay: wait + Math.min(i, 9) * 20, fill: 'backwards' }));
+}
+/* A window that takes the place of another: the old words leave first, the panel takes its new height, the new words arrive. was: the old size */
+function resize(el, was) {
+  if (!was || still()) return;
+  const r = el.getBoundingClientRect(); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
+  el.animate({ height: [was.height + 'px', r.height + 'px'], overflow: ['hidden', 'hidden'] }, MV);
+}
+/* The highlight of a switch or the menu glides to the tapped choice */
+{ const GL = '.seg button,#tabbar button[data-tab]';
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest(GL), on = b && [...b.parentNode.children].find(x => x.matches('.on,.active'));
+    if (!on || on === b || still()) return;
+    const a = on.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      const at = b.isConnected ? b : document.elementFromPoint(e.clientX, e.clientY), n = at && at.closest(GL); // drawn again: the button that stands there now
+      if (!n || !n.matches('.on,.active')) return;
+      const r = n.getBoundingClientRect();
+      if (n.closest('#tabbar')) n.animate({ translate: [(a.left - r.left) + 'px ' + (a.top - r.top) + 'px', '0 0'] }, { ...MV, pseudoElement: '::after' });
+      else n.animate({ inset: [[a.top - r.top, r.right - a.right, r.bottom - a.bottom, a.left - r.left].map(v => v + 'px').join(' '), '0px'] }, { ...MV, pseudoElement: '::before' });
+    });
+  }, true); }
 function toast(msg, bad, ...acts) { // acts: { label, run, cls } adds a button each
   const t = $('#toast'); t.style.bottom = ''; // morphBad can have moved it
   const hide = () => { t.classList.remove('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; t.textContent = ''; }, 300); }; // colour and words stay until it has faded
@@ -1508,6 +1542,7 @@ const SHEET_BG = ['app', 'checkout', 'tabbar']; // made inert while the sheet is
 let sheetFrom = null;
 function openSheet(html, dialog) {
   const sb = $('#sheetBody');
+  const was = !$('#overlay').hidden && $('#sheet').getBoundingClientRect();
   leave($('#overlay'), true);
   sb.onclick = null; sb.oninput = null; // a previous dialog's handlers must not leak into this one
     $('#overlay').classList.toggle('dlg', true);
@@ -1519,7 +1554,7 @@ function openSheet(html, dialog) {
     sheetFrom = document.activeElement;
     lockScroll(); SHEET_BG.forEach(id => { const el = document.getElementById(id); if (el) el.inert = true; });
   }
-  $('#overlay').hidden = false; $('#sheet').scrollTo({ top: 0, behavior: 'instant' });
+  $('#overlay').hidden = false; $('#sheet').scrollTo({ top: 0, behavior: 'instant' }); resize($('#sheet'), was); settle([...sb.children], was ? 90 : 0);
   if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true });
   return sb;
 }
@@ -1906,7 +1941,7 @@ $('#svcGroups').addEventListener('click', e => { if (e.target.id === 'retryBoot'
 const TABS = ['new', 'orders', 'close', 'more'];
 function showTab(name) {
   const again = document.body.dataset.tab === name; // the open tab tapped again: glide to the top
-  $('#tab-' + name).style.setProperty('--dx', Math.sign(TABS.indexOf(name) - TABS.indexOf(document.body.dataset.tab)) * 12 + 'px');
+  $('#tab-' + name).style.setProperty('--dx', Math.sign(TABS.indexOf(name) - TABS.indexOf(document.body.dataset.tab)) * 8 + 'px');
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('#tabbar button[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.dataset.tab = name;
@@ -3306,7 +3341,7 @@ function paintOrders(list, d, more) {
     : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
     (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore" data-ic="down">Tampilkan lagi</button>'
       : `<div class="ordend">${ORD_MAX} pesanan terbaru. Cari nama atau pilih tanggal untuk yang lebih lama.</div>`);
-  if (!same || !Object.keys(was).length) return fadeIn(box, .3);
+  if (!same || !Object.keys(was).length) return list.length ? settle($$('.order', box)) : fadeIn(box, .3);
   $$('.order', box).forEach(e => { // the same list again: a ticket that moved slides to its new place, a new one fades in
     const a = was[e.dataset.no], b = e.getBoundingClientRect();
     if (b.top > innerHeight || b.bottom < 0) return;
