@@ -65,7 +65,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-pill:999px;--sbw:248px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens */
+  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens and closes */
   --ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
@@ -2086,7 +2086,7 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: over ? 130 : 140, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    const o = { duration: over ? 130 : 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
     const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
     if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
@@ -6514,6 +6514,7 @@ dialog{background:var(--surface);border:1px solid var(--line);border-radius:22px
 dialog[open]{opacity:1;transform:none}
 dialog::backdrop{background:var(--scrim);opacity:0;transition:opacity .2s ease,overlay .2s allow-discrete,display .2s allow-discrete}
 dialog[open]::backdrop{opacity:1}
+.formcol:not(.open) .panel,dialog:not([open]){transition-timing-function:cubic-bezier(.4,0,.6,1)} /* closing: the same curve as leave() */
 @starting-style{dialog[open]{opacity:0;transform:scale(var(--zoom,.96))}dialog[open]::backdrop{opacity:0}}
 dialog h3{margin:0 0 6px;font-size:var(--fs-lg);font-family:var(--font-disp)}
 dialog p{color:var(--mute);font-size:var(--fs-sm);margin-bottom:14px}

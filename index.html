@@ -74,7 +74,7 @@
   --r-sm:10px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-pill:999px;--tab:64px;
 
   /* Motion — GPU transform/opacity only */
-  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens */
+  --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens and closes */
   --ease:cubic-bezier(.25,.1,.3,1);
 }
 @media (prefers-color-scheme:dark){
@@ -1345,7 +1345,7 @@ function leave(el, over) {
     if (over) c.style.background = 'none';
     const top = from.map(x => x.scrollTop);
     document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
-    const o = { duration: over ? 130 : 140, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    const o = { duration: over ? 130 : 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
     const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
     if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
