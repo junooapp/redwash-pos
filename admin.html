@@ -2627,7 +2627,7 @@ const payList = () => { let a = null; try { a = JSON.parse(A.settings.PayList ||
 const mdrOf = m => { let r = {}; try { r = JSON.parse(A.settings.MdrRules || '{}') || {}; } catch (e) {} return r[m] || MDR_DEF[m] || { pct: 0, min: 0 }; };
 const mdrRules = () => Object.fromEntries([...new Set(payList().map(x => x.name).concat(Object.keys(MDR_DEF)))].map(m => [m, mdrOf(m)]));
 const canMdr = () => A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')); // same rule as the Operasional menu
-window.opsCtx = () => ({ mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet() });
+window.opsCtx = () => ({ mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet(), kas: Number((A.settings || {}).KasAmt) || 0, saveKas: async n => { A.settings = await rpc('saveSettings', { KasAmt: String(n) }); } });
 /* Operasional in the Back Office style: same title, button, colours and corners. Its own menus and icon are hidden; the round + stays. */
 const OPS_CSS = `:root{--bg:oklch(0.972 0.004 12);--surface:oklch(0.996 0.002 12);--wash:oklch(0.946 0.007 12);--wash2:oklch(0.920 0.010 12);--line:oklch(0.885 0.008 12);--ink:oklch(0.185 0.014 12);--mute:oklch(0.475 0.010 12);--faint:oklch(0.545 0.010 12);--r-card:16px;--r-in:10px}
 @media (prefers-color-scheme:dark){:root{--bg:oklch(0.148 0.010 12);--surface:oklch(0.184 0.011 12);--wash:oklch(0.224 0.013 12);--wash2:oklch(0.268 0.015 12);--line:oklch(0.295 0.014 12);--ink:oklch(0.948 0.006 12);--mute:oklch(0.715 0.010 12);--faint:oklch(0.625 0.012 12)}}
@@ -6492,7 +6492,7 @@ dialog .actions{padding:0;border:0}
 .rtab tr.s td{border-bottom:0;padding:1px 4px 3px;color:var(--mute);font-size:var(--fs-xs);font-weight:600}
 .rtab tr.s .k{padding-left:14px}
 .rtab tr.s.e td{border-bottom:1px solid var(--line);padding-bottom:8px}
-#psd{width:min(92vw,420px)}
+#psd,#kad{width:min(92vw,420px)}
 .psd-b{display:grid;gap:10px;margin-bottom:14px}
 .psl{display:grid;gap:6px}
 .psr{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px;gap:6px;align-items:center}
@@ -6513,6 +6513,7 @@ dialog .actions{padding:0;border:0}
 .rkas-top strong.neg{color:var(--red)}
 .rkas-acts{display:flex;flex-direction:column;gap:6px;flex:none;width:130px}
 .rkas-acts .btn{min-height:32px;padding:0 10px;font-size:var(--fs-xs);flex:none}
+.rkas-in{display:flex;gap:6px}.rkas-in #rk-in{flex:1;min-width:max-content;white-space:nowrap}.rkas-in #rk-ed{position:relative;width:32px;padding:0}.rkas-in #rk-ed::after{content:"";position:absolute;inset:-6px -6px -3px -3px}.rkas-acts:has(#rk-ed:not([hidden])){width:auto;min-width:168px}
 .rkas-acts .btn.kout{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .rkas-acts .btn.kout.on{background:var(--red-w);color:var(--red);border-color:var(--red)}
 .rkas-drawer{display:none;padding-top:10px;border-top:1px solid var(--line);gap:8px}
@@ -6680,7 +6681,7 @@ html.kb body{padding-bottom:16px}
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
-<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4M13.5 6.5l4 4"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 </defs></svg>
 <aside class="side" id="side"></aside>
 <div class="app">
@@ -6698,6 +6699,7 @@ html.kb body{padding-bottom:16px}
 <dialog id="dlg"><h3 id="dlg-t"></h3><p id="dlg-m"></p><div class="actions"><button class="btn" id="dlg-n" type="button">Batal</button><button class="btn pri" id="dlg-y" type="button">Ya</button></div></dialog>
 <dialog id="mdlg"><div class="mp-h"><button type="button" class="icon-btn" id="mdlg-p" aria-label="Tahun sebelumnya"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><select id="mdlg-y" aria-label="Tahun"></select><button type="button" class="icon-btn" id="mdlg-n" aria-label="Tahun berikutnya"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div><div class="mp-g" id="mdlg-g"></div><div class="actions"><button class="btn" id="mdlg-t" type="button">Bulan ini</button><button class="btn pri" id="mdlg-x" type="button">Tutup</button></div></dialog>
 <dialog id="rpv"><h3 id="rpv-t">Laporan</h3><div class="rpv-g"><figure class="rpv-f"><img id="rpv-i" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan keseluruhan"><figcaption>Laporan Keseluruhan</figcaption><div class="rpv-b"><a class="btn sm" id="rpv-d" role="button">Unduh Laporan 1</a><button class="btn sm wa" id="rpv-s" type="button">WhatsApp</button></div></figure><figure class="rpv-f"><img id="rpv-i2" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan TL"><figcaption>Laporan TL (Tongling)</figcaption><div class="rpv-b"><a class="btn sm" id="rpv-d2" role="button">Unduh Laporan 2</a><button class="btn sm wa" id="rpv-s2" type="button">WhatsApp</button></div></figure></div><p id="rpv-msg" role="status" hidden></p><div class="actions"><button class="btn" id="rpv-x" type="button">Tutup</button><button class="btn pri" id="rpv-da" type="button">Download Semua</button></div></dialog>
+<dialog id="kad" aria-labelledby="kad-t"><h3 id="kad-t">Ubah jumlah kas</h3><p>Dipakai oleh tombol kas dan catatan kas otomatis di akhir bulan. Kas yang sudah tercatat tidak berubah.</p><div class="psd-b" id="kad-b"></div><div class="actions"><button class="btn" id="kad-n" type="button">Batal</button><button class="btn pri" id="kad-y" type="button">Simpan</button></div></dialog>
 <dialog id="psd" aria-labelledby="psd-t"><h3 id="psd-t">Ubah Pembagian Profit</h3><p>Angka baru berlaku mulai bulan yang dipilih. Bulan sebelumnya tetap memakai angka lama.</p><div class="psd-b" id="psd-b"></div><div class="actions"><button class="btn" id="psd-n" type="button">Batal</button><button class="btn pri" id="psd-y" type="button">Simpan</button></div></dialog>
 <dialog id="ydlg"><h3>Pilih tahun</h3><div class="mp-g" id="ydlg-g"></div><div class="actions"><button class="btn" id="ydlg-t" type="button">Tahun ini</button><button class="btn pri" id="ydlg-x" type="button">Tutup</button></div></dialog>
 <div id="toast" role="status"></div>
@@ -7033,11 +7035,12 @@ async function sync() {
   if (syncErr) { const d = [4, 10, 20, 40, 60][Math.min(sync.n || 0, 4)]; sync.n = (sync.n || 0) + 1; sync.rt = setTimeout(() => { if (!document.hidden) sync(); }, d * 1000); }
   else sync.n = 0;
 }
-/* Report + Kas: tiap akhir bulan otomatis catat Pengeluaran "Kas" 500.000 bertanda TL di Report dan Kas Masuk 500.000 di Kas */
-const KAS_AUTO = 500000, KAS_KEY = 'rp-kas-auto';
+/* Report + Kas: tiap akhir bulan otomatis catat Pengeluaran "Kas" bertanda TL di Report dan Kas Masuk di Kas, sebesar jumlah di tombol kas (Pengaturan KasAmt) */
+const kasAmt = () => OX().kas || 500000, KAS_KEY = 'rp-kas-auto';
 async function autoKas() {
   if (autoKas.busy) return; autoKas.busy = true;
   try {
+    const amt = kasAmt();
     const nextM = ym => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) + 1; if (m > 12) { m = 1; y++; } return y + '-' + pad2(m); };
     const cur = today().slice(0, 7); let done = '';
     try { done = localStorage.getItem(KAS_KEY) || ''; } catch (e) {}
@@ -7048,15 +7051,15 @@ async function autoKas() {
       if (end > today()) break;
       const id = 'kas-auto-' + m, ops = [];
       if (!S.Report.some(r => r.id === id || (String(r.tanggal).slice(0, 7) === m && r.jenis === 'Pengeluaran' && r.kategori === 'Kas'))) {
-        ops.push(write('Report', 'add', normRow({id, tanggal: end, jenis: 'Pengeluaran', kategori: 'Kas', nominal: KAS_AUTO, tl: 1})));
+        ops.push(write('Report', 'add', normRow({id, tanggal: end, jenis: 'Pengeluaran', kategori: 'Kas', nominal: amt, tl: 1})));
       }
-      if (!S.Kas.some(r => r.id === id || (String(r.tanggal).slice(0, 7) === m && r.jenis !== 'Keluar' && +r.nominal === KAS_AUTO))) {
-        ops.push(write('Kas', 'add', normRow({id, tanggal: end, jenis: 'Masuk', nominal: KAS_AUTO, ket: 'Otomatis'})));
+      if (!S.Kas.some(r => r.id === id || (String(r.tanggal).slice(0, 7) === m && r.jenis !== 'Keluar'))) {
+        ops.push(write('Kas', 'add', normRow({id, tanggal: end, jenis: 'Masuk', nominal: amt, ket: 'Otomatis'})));
       }
       if (ops.length) { await Promise.all(ops); added += ops.length; }
       done = m; try { localStorage.setItem(KAS_KEY, done); } catch (e) {}
     }
-    if (added) { renderAll(); toast('Kas ' + rp(KAS_AUTO) + ' (TL & Masuk) dicatat otomatis'); }
+    if (added) { renderAll(); toast('Kas ' + rp(amt) + ' (TL & Masuk) dicatat otomatis'); }
   } catch (e) {} finally { autoKas.busy = false; }
 }
 function setSync() {
@@ -7902,15 +7905,14 @@ function rpCalc(y, m) {
   const kas = S.Kas.filter(r => !r.tanggal || String(r.tanggal) <= end).reduce((t, r) => t + (r.jenis === 'Keluar' ? -1 : 1) * (+r.nominal || 0), 0);
   return {inc, out, pend, peng, gross, lain, wendy, kas, laundry, ps, sp, rs};
 }
-const rpDark = () => { try { const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g); if (c && c.length >= 3) return (.299 * c[0] + .587 * c[1] + .114 * c[2]) < 128; } catch (e) {} return matchMedia('(prefers-color-scheme:dark)').matches; };
 async function rpImage(y, m) {
-  const R = rpCalc(y, m), dark = rpDark();
+  const R = rpCalc(y, m);
   const FM = '"Roboto Mono",ui-monospace,Menlo,Consolas,monospace', W = 899, SC = 2;
   try { await Promise.all([document.fonts.load('600 39px "Roboto Mono"'), document.fonts.load('400 36px "Roboto Mono"')]); } catch (e) {}
   const ph = 386 + (R.inc.length - 1) * 60 + 94, p0 = ph + 61, last = p0 + (Math.max(R.out.length, 1) - 1) * 60, ft = Math.max(1763, last + 70), H = ft + 236;
   const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC;
   const x = cv.getContext('2d'); x.scale(SC, SC);
-  x.fillStyle = dark ? '#000' : '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = dark ? '#fff' : '#000'; x.textBaseline = 'middle';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
   const T = (s, px, py, b, r) => { x.font = (b ? '600 39px ' : '400 35.5px ') + FM; x.textAlign = r ? 'right' : 'left'; x.fillText(s, px, py); };
   const L = py => x.fillRect(18, py - 1, 858, 2);
   const row = (lb, v, py, b) => { T(lb, 28, py, b); T('Rp', 537, py, b); T(num(v), 843, py, b, true); };
@@ -7936,13 +7938,13 @@ function rpTL(y, m) {
   return {rows, total: rows.reduce((t, r) => t + r[1], 0)};
 }
 async function rpImageTL(y, m) {
-  const R = rpTL(y, m), dark = rpDark();
+  const R = rpTL(y, m);
   const FM = '"Roboto Mono",ui-monospace,Menlo,Consolas,monospace', W = 553, SC = 3;
   try { await Promise.all([document.fonts.load('600 29px "Roboto Mono"'), document.fonts.load('400 29px "Roboto Mono"')]); } catch (e) {}
   const H = 80 + (R.rows.length - 1) * 46 + 36;
   const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC;
   const x = cv.getContext('2d'); x.scale(SC, SC);
-  x.fillStyle = dark ? '#000' : '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = dark ? '#fff' : '#000'; x.textBaseline = 'middle';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
   const T = (s, px, py, b, r) => { x.font = (b ? '600 28.7px ' : '400 29.3px ') + FM; x.textAlign = r ? 'right' : 'left'; x.fillText(s, px, py); };
   const row = (lb, v, py, b) => { T(lb, 22, py, b); T('Rp', 302, py, b); T(num(v), 514, py, b, true); };
   row('Tongling', R.total, 34, true); x.fillRect(14, 57, 525, 2);
@@ -7968,7 +7970,7 @@ const report = {
           <div class="rkas-top">
             <div><small id="rk-lbl">Uang Kas</small><strong id="rk-amt">Rp 0</strong></div>
             <div class="rkas-acts">
-              <button type="button" class="btn pri" id="rk-in">${ic('plus')}Rp 500.000</button>
+              <div class="rkas-in"><button type="button" class="btn pri" id="rk-in"></button><button type="button" class="btn" id="rk-ed" aria-label="Ubah jumlah kas" title="Ubah jumlah kas" hidden>${ic('pencil')}</button></div>
               <button type="button" class="btn kout" id="rk-fold" aria-expanded="false">− Kas Keluar</button>
             </div>
           </div>
@@ -8038,6 +8040,7 @@ const report = {
     const kasRows = () => S.Kas.map((r, i) => ({r, i})).sort((a, b) => String(b.r.tanggal).localeCompare(String(a.r.tanggal)) || b.i - a.i).map(x => x.r);
     function renderKas() {
       const R = rpCalc(ry, rm), bal = R.kas, rs = kasRows(), shown = kAll ? rs : rs.slice(0, 8);
+      $('rk-in').innerHTML = ic('plus') + rp(kasAmt()); $('rk-ed').hidden = OX().role !== 'admin';
       $('rk-lbl').textContent = 'Uang Kas (s/d ' + MONTHS[rm - 1].slice(0, 3) + ' ' + ry + ')';
       $('rk-amt').textContent = (bal < 0 ? '-' : '') + rp(Math.abs(bal)); $('rk-amt').classList.toggle('neg', bal < 0);
       $('rk-hist').innerHTML = shown.length ? shown.map(r => `<div class="krow"><span class="badge ${r.jenis === 'Keluar' ? 'r' : 'g'}">${ic(r.jenis === 'Keluar' ? 'up' : 'down')}${r.jenis === 'Keluar' ? 'Keluar' : 'Masuk'}</span><div class="kd"><b>${rp(r.nominal)}</b><small>${esc(fmtDate(r.tanggal))}${r.ket ? '\n' + esc(r.ket) : ''}</small></div><button type="button" class="icon-btn" data-kdel="${esc(r.id)}" aria-label="Hapus">${ic('trash')}</button></div>`).join('')
@@ -8048,7 +8051,22 @@ const report = {
       const row = normRow({id: uid(), tanggal: tanggal || today(), jenis, nominal, ket});
       soft('Kas', 'add', row, (jenis === 'Keluar' ? 'Kas keluar ' : 'Kas masuk ') + rp(nominal), () => soft('Kas', 'delete', row, 'Dibatalkan'));
     };
-    $('rk-in').onclick = () => kasAdd('Masuk', 500000, '', kOpen ? kv('rk-tgl') : today());
+    $('rk-in').onclick = () => kasAdd('Masuk', kasAmt(), '', kOpen ? kv('rk-tgl') : today());
+    $('rk-ed').onclick = () => {
+      const d = $('kad'), y = $('kad-y');
+      $('kad-b').innerHTML = fld('Jumlah kas', moneyEl('kad-i')) + '<p class="psd-e" id="kad-e" role="alert" hidden></p>';
+      setM($('kad-i'), kasAmt());
+      const no = m => { $('kad-e').textContent = m; $('kad-e').hidden = false; };
+      $('kad-i').addEventListener('input', () => { $('kad-e').hidden = true; });
+      $('kad-n').onclick = () => d.close();
+      y.onclick = async () => {
+        const n = getM($('kad-i')); if (n <= 0) { no('Jumlah kas harus lebih dari 0.'); return bad($('kad-i'), 'Jumlah kas harus lebih dari 0'); }
+        y.disabled = true;
+        try { await OX().saveKas(n); d.close(); renderKas(); toast('Jumlah kas sekarang ' + rp(n)); } catch (e) { no(e.message || 'Gagal menyimpan'); } finally { y.disabled = false; }
+      };
+      $('kad-i').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!y.disabled) y.click(); } };
+      d.showModal();
+    };
     $('rk-out').onclick = () => {
       const n = getM($('rk-nom')); if (!kv('rk-tgl')) return bad($('rk-tgl'), 'Tanggal wajib diisi');
       if (n <= 0) return bad($('rk-nom'), 'Nominal wajib diisi');
