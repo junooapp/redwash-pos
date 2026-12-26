@@ -900,7 +900,9 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 #pwToggle[aria-pressed=true]{color:var(--acc)}
 #pinErr{min-height:20px;margin:var(--s-h) 0 var(--s-2);font-size:13px;font-weight:600;color:var(--bad)}
 #lock .btn.block{margin-top:var(--s-2);min-height:46px;font-size:15px;font-weight:700}
-#lock .box.shake{animation:shake 0.35s}
+#lock .box.shake,.samehint.shake{animation:shake 0.35s}
+.samehint.use{background:color-mix(in oklab,var(--bad-soft) 55%,var(--bad-rule));color:color-mix(in oklab,var(--brand) 65%,var(--ink));outline:none}
+.samehint.long{flex-wrap:wrap;padding:var(--s-3)}.samehint.long span{flex:1 1 100%}.samehint.long .btn{flex:1 1 0}
 
 /* Receipt Preview & Thermal Print (crisp monochrome via tokens) */
 #printArea{display:none}
@@ -2512,7 +2514,7 @@ function openPaySheet(o) {
     if (dt) dt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === S.disc.type) return; S.disc.type = b.dataset.t; S.disc.value = $('#cDisc', body).value = ''; /* Rp 10.000 must not become 10000% */ $$('#cDiscT button', body).forEach(x => x.classList.toggle('on', x === b)); reprice(); });
   }
   /* Saved customer picked: price the cart for them (customer-only / once-per-customer promotions). */
-  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {}, showSame = () => {};
+  let cSeq = 0, tyKey = '', tyRun = null, tyTm = 0, showDebt = () => {}, showSame = () => {}, askUse = null; // askUse: this number belongs to somebody with another name, the cashier has not answered yet
   const phKey = v => { // same rule as normPhone on the server
     let d = String(v || '').replace(/\D/g, ''); const cc = String(S.settings.CountryCode || '').replace(/\D/g, '');
     if (!d) return '';
@@ -2525,6 +2527,7 @@ function openPaySheet(o) {
     try { return await rpcQ('promoFresh', { id: id || '', phone: phone }) === true; } catch (e) { return false; }
   };
   /* A saved customer typed by hand is priced like one picked from the list: by phone, or by the exact name when neither has a phone (nameOnly on the server). */
+  let askName = () => {};
   const findTyped = () => {
     if (!amt.isConnected) return null; // paid or closed within the typing delay: this window is already gone
     const ph = phKey($('#pPhone', body).value), key = ph || $('#pName', body).value.trim().toLowerCase();
@@ -2540,6 +2543,9 @@ function openPaySheet(o) {
         if (tyKey === key && !S.customerId && amt.isConnected && fresh !== PCTX.fresh) { PCTX.fresh = fresh; setDue(o.getDue()); }
         return;
       }
+      const nm = $('#pName', body), bare = n => String(n).trim().replace(/\s+\d{4}$/, '').toLowerCase(); // saved names end with 4 phone digits
+      if (ph && !nm.value.trim()) nm.value = c.name;
+      else if (ph && bare(nm.value) !== bare(c.name)) return askName(c);
       const amt0 = getAmt(), due0 = due;
       S.customerId = c.id;
       if (!ph) showDebt({ customerId: c.id }); // a phone shows it by itself, see below
@@ -2606,7 +2612,7 @@ function openPaySheet(o) {
   $('#quick', body).addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { setAmt(Number(b.dataset.a)); change(); } });
   if (o.customer) {
     ['#pName', '#pPhone'].forEach(id => $(id, body).addEventListener('input', () => {
-      showSame([]); S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
+      showSame([]); askUse = null; S.customerId = ''; tyKey = ''; clearTimeout(tyTm); tyTm = setTimeout(findTyped, 450);
       if (PCTX.id || PCTX.cat !== 'Guest' || PCTX.fresh) applyCtx('', 'Guest', 0);
       if (!$('#pPhone', body).value) showDebt(null); // another name: the old line is not theirs
     }));
@@ -2636,6 +2642,14 @@ function openPaySheet(o) {
     const find = () => openCustPicker($('#pName', body).value.trim(), pick);
     $('#pFind', body).addEventListener('click', find);
     // The same name with a phone is another person until the cashier says so: shown, never joined by itself.
+    askName = c => {
+      const box = $('#pSame', body); askUse = c;
+      box.innerHTML = `<div class="samehint use" tabindex="-1"><span>Nomor sudah terdaftar sebagai ${esc(String(c.name).replace(/\s+\d{4}$/, ''))}, Gunakan?</span><button class="btn sm" type="button" data-ic="close">Tidak</button><button class="btn sm primary" type="button" data-ic="Ready">Ya</button></div>`;
+      const h = $('.use', box); h.classList.toggle('long', $('span', h).offsetHeight > 45); // more than two lines beside the buttons: they go under the text
+      const [no, yes] = $$('button', box);
+      yes.onclick = () => { askUse = null; pick(c); };
+      no.onclick = () => { $('#pName', body).value = $('#pPhone', body).value = ''; $('#pPhone', body).dispatchEvent(new Event('input')); showDebt(null); $('#pName', body).focus(); };
+    };
     showSame = l => {
       const box = $('#pSame', body);
       box.innerHTML = l.length ? `<div class="samehint"><span>${l.length === 1 ? 'Ada ' + esc(l[0].name) + ' dengan No. HP ' + esc(l[0].phone) : 'Ada ' + l.length + ' pelanggan bernama ini dengan No. HP'}</span><button class="btn sm" type="button" data-ic="Ready">Pilih</button></div>` : '';
@@ -2655,11 +2669,12 @@ function openPaySheet(o) {
     const btn = ev.currentTarget;
     let cust = null;
     if (o.customer) {
-      const name = $('#pName', body).value.trim();
-      if (!name) return fieldErr($('#pName', body), 'Nama wajib diisi');
       const was = due, look = findTyped();
       if (look) { btn.disabled = true; await Promise.race([look, new Promise(r => setTimeout(r, 4000))]); btn.disabled = false; }
       if (!amt.isConnected) return;
+      const name = $('#pName', body).value.trim(); // a saved number may just have filled it in
+      if (!name) return fieldErr($('#pName', body), 'Nama wajib diisi');
+      if (askUse) { const h = $('#pSame .use', body); h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); return h.focus(); } // the question itself is the notice
       if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
     }
@@ -3274,6 +3289,7 @@ function paintOrders(list, d, more) {
   S.ords = list;
   $('#btnDebtList').hidden = !hutangOn();
   $('#btnTopup').hidden = !(depositOn() && !(S.user && (S.user.role === 'manager' || S.user.role === 'supervisor')));
+  $('#stats').hidden = !defOn(S.settings.SalesCardOn) && !!S.user && S.user.role === 'cashier'; // switched off in Back Office: the others still see it
   $('#stats').innerHTML = `<div><span>Penjualan hari ini</span><b>${money(d.sales)}</b></div>` + (depositOn() ? `<div class="dep"><span>Dibayar dengan saldo</span><b>${money(d.saldo || 0)}</b></div>` : '');
   $('#nActive').textContent = d.active; $('#nReady').textContent = d.ready; $('#nUnpaid').textContent = d.unpaidCount;
   const was = {}, key = ordKey(), same = paintOrders.k === key && !still(); paintOrders.k = key;
@@ -3282,8 +3298,8 @@ function paintOrders(list, d, more) {
   box.className = board ? 'board' : '';
   box.innerHTML = !list.length ? '<div class="empty">Tidak ada pesanan</div>' : (board
     ? [['Ready', 'Siap diambil'], ['Washing', 'Sedang diproses'], ['Received', 'Baru diterima']].map(([st, t]) => {
-      const l = list.filter(o => o.status === st);
-      return `<section class="grp${l.length ? '' : ' none'}" data-s="${st}"><h2>${t}<span class="${badgeClass(st)}">${l.length}${more ? '+' : ''}</span></h2><div class="tks">${l.map(ticket).join('')}</div></section>`;
+      const l = list.filter(o => o.status === st), n = $('#fDate').value ? undefined : d[st]; // the server's count: the list below holds only the newest
+      return `<section class="grp${l.length ? '' : ' none'}" data-s="${st}"><h2>${t}<span class="${badgeClass(st)}">${more && n >= l.length ? n : l.length + (more ? '+' : '')}</span></h2><div class="tks">${l.map(ticket).join('')}</div></section>`;
     }).join('')
     : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
     (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore" data-ic="down">Tampilkan lagi</button>'
@@ -4042,16 +4058,18 @@ $('#clHist').addEventListener('toggle', histLoad);
 $('#clMonth').addEventListener('change', e => { HIST.m = e.target.value === ymd(new Date()).slice(0, 7) ? '' : e.target.value; $('#clHistory').innerHTML = ''; histLoad(); });
 function histHtml(rows) {
   return rows.length ? rows.map(h => `
-    <div class="cl-h"><div class="m"><b>${esc(fmtD(h.date))}</b><small>${h.orders} pesanan</small></div>
+    <div class="cl-h"><div class="m"><b>${esc(fmtD(h.date))}</b><small>${h.orders} pesanan baru</small></div>
     <div class="r"><b>${money(h.received)}</b><div>${h.auto ? '<span class="cl-tag">Tidak dihitung</span>' : h.difference === 0 ? '<span class="cl-tag ok">Pas</span>'
       : `<span class="cl-tag ${h.difference < 0 ? 'bad' : 'warn'}">${h.difference > 0 ? '+' : '\u2212'}${money(Math.abs(h.difference))}</span>`}</div></div></div>`).join('')
     : '<div class="empty">Belum ada tutup kasir di bulan ini</div>';
 }
-function methodSplit(c) { // per method: order payments vs top-up
-  const t = (c.topup && c.topup.methods) || {}, sale = {}, top = {};
-  Object.keys(c.methods).forEach(m => { const tv = t[m] || 0; sale[m] = c.methods[m] - tv; if (tv) top[m] = tv; });
+/* Orders are counted on the day they are made, money on the day it comes in: hutang paid today belongs to an order of another moment. */
+const clOrders = c => { const n = Object.values((c.debt && c.debt.counts) || {}).reduce((a, x) => a + x, 0); return c.orders + ' pesanan baru' + (n ? ', ' + n + ' bayar hutang' : ''); };
+function methodSplit(c) { // per method: order payments vs hutang paid vs top-up
+  const t = (c.topup && c.topup.methods) || {}, sale = {}, top = {}, debt = (c.debt && c.debt.methods) || {};
+  Object.keys(c.methods).forEach(m => { const tv = t[m] || 0; sale[m] = c.methods[m] - tv - (debt[m] || 0); if (tv) top[m] = tv; });
   Object.keys(t).forEach(m => { if (t[m] && !(m in top)) top[m] = t[m]; });
-  return { sale: sale, top: top, topTotal: (c.topup && c.topup.total) || 0 };
+  return { sale: sale, debt: debt, debtTotal: Object.values(debt).reduce((a, x) => a + x, 0), top: top, topTotal: (c.topup && c.topup.total) || 0 };
 }
 function renderClosing() {
   const c = S.cl;
@@ -4062,32 +4080,36 @@ function renderClosing() {
   shiftLabels(c);
   const today = c.date === ymd(new Date()), editOpen = !c.started && !roPast;
   if (c.closed) clStatus('done', 'ok', 'Sudah ditutup pukul ' + esc(hm(c.closedAt)), c.closedBy ? 'Oleh ' + esc(c.closedBy) : '');
-  else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), c.orders + ' pesanan ' + (today ? 'hari ini' : 'hari itu'));
-  else clStatus('wait', 'clock', 'Belum ditutup', c.orders + ' pesanan');
+  else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), clOrders(c));
+  else clStatus('wait', 'clock', 'Belum ditutup', clOrders(c));
+  const blind = countFirst(), sdo = (c.debt && c.debt.saldo) || 0;
   $('#clBody').innerHTML = `
-    <div class="cl-more cl-rin"><div class="cl-rh">Rincian ${today ? 'hari ini' : 'hari itu'}<span>${c.orders} pesanan</span></div>
-    ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
+    ${blind ? '<div class="cl-hero"><small>Hitung uang di laci dulu. Uang cash seharusnya, selisih, dan rincian tampil setelah tutup kasir disimpan.</small></div>' : `<div class="cl-more cl-rin"><div class="cl-rh">Rincian ${today ? 'hari ini' : 'hari itu'}<span>${clOrders(c)}</span></div>
+    ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
       return Object.keys(sp.sale).map(m => `<div class="kv ind"><span>${esc(m)}${m === 'Cash' ? ' diterima' : ''}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
-        `<div class="kv b"><span>Pembayaran pesanan</span><span>${money(saleTotal)}</span></div>` +
+        `<div class="kv b"><span>Pembayaran pesanan baru</span><span>${money(saleTotal)}</span></div>` +
+        (dk.length ? dk.map(m => `<div class="kv ind"><span>Bayar hutang (${esc(m)})</span><span>${money(sp.debt[m])}</span></div>`).join('') +
+          `<div class="kv b"><span>Total bayar hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
         (tk.length ? tk.map(m => `<div class="kv ind"><span>Top-up saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
           `<div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div>` : '') +
         (c.topup && c.topup.back ? `<div class="kv muted"><span>Top-up batal &amp; saldo dikembalikan (sudah termasuk)</span><span>-${money(c.topup.back)}</span></div>` : ''); })()}
     ${c.refunds ? `<div class="kv muted"><span>Pengembalian dana (sudah termasuk)</span><span>-${money(c.refunds)}</span></div>` : ''}
     <div class="kv b"><span>Total diterima</span><span>${money(c.received)}</span></div>
-    ${c.saldo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo)}</span></div>` : ''}
+    ${c.saldo - sdo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo - sdo)}</span></div>` : ''}
+    ${sdo ? `<div class="kv muted"><span>Hutang dibayar dengan saldo (tidak termasuk)</span><span>${money(sdo)}</span></div>` : ''}
     ${c.unpaid ? `<div class="kv muted"><span>Belum lunas dari pesanan ${today ? 'hari ini' : 'hari itu'}</span><span>${money(c.unpaid)}</span></div>` : ''}
     </div>
-    <div class="cl-hero"><small>Uang cash seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>
+    <div class="cl-hero"><small>Uang cash seharusnya di laci</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
     ${editOpen ? `<div class="cl-sec">Kas awal (modal laci)</div>
     <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
       : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
     <div class="cl-sec">Uang cash yang dihitung</div>
     <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Hitung uang di laci" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
-    <div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>
+    ${blind ? '' : '<div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>'}
     <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
     ${roPast ? `<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang dapat mengubah tutup kasir tanggal lalu.' : auto ? 'Ditutup otomatis, kas belum dihitung. Kas awal tetap.' : 'Membuka lagi perlu persetujuan admin atau manager di Back Office. Kas awal tetap.'}</div>` : ''}
     <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Perbarui tutup kasir' : 'Tutup kasir ' + (today ? 'hari ini' : fmtD(c.date))}</button>`}
-    <button class="btn ic" id="clPrint">${tileIn('print', 'Cetak ringkasan')}</button></div>`;
+    ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak ringkasan')}</button>`}</div>`;
   histLoad();
   calcClosing();
   if (!roPast) {
@@ -4096,7 +4118,7 @@ function renderClosing() {
     if ($('#clSave')) $('#clSave').onclick = saveClosing;
   }
   if (shut) $('#clAgain').onclick = reopenShift;
-  $('#clPrint').onclick = () => printClosing();
+  if (!blind) $('#clPrint').onclick = () => printClosing();
 }
 async function reopenShift() {
   const btn = $('#clAgain'), c = S.cl; btn.disabled = true;
@@ -4108,10 +4130,14 @@ async function reopenShift() {
 }
 const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAlertAmt || '').replace(/\D/g, '')) || 0) : 0;
 const uncounted = () => S.cl.closedBy === 'Otomatis' && curVal($('#clCount').value) === Number(S.cl.counted); // closed by the clock: the amount is only what should be there
+/* "Hitung kas dulu": a cashier sees what should be in the drawer only after the count is saved.
+   shortcut: hidden on screen only, the server still sends the numbers; leave them out there if a cashier could read them. */
+const countFirst = () => /^(true|1|on|yes)$/i.test(String(S.settings.CountFirstOn || '')) && !!S.user && S.user.role === 'cashier' && (!S.cl.closed || S.cl.closedBy === 'Otomatis');
 function calcClosing() {
-  const op = curVal($('#clOpen').value), exp = op + S.cl.cash, tc = (S.cl.topup && S.cl.topup.methods && S.cl.topup.methods.Cash) || 0;
+  if (countFirst()) return;
+  const op = curVal($('#clOpen').value), exp = op + S.cl.cash, sp = methodSplit(S.cl), inc = [['top-up', sp.top.Cash], ['hutang', sp.debt.Cash]].filter(x => x[1]);
   $('#clExp').textContent = money(exp);
-  $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${tc ? ` <span>(termasuk top-up ${money(tc)})</span>` : ''}`;
+  $('#clEq').innerHTML = `<span>Modal ${money(op)}</span> + <span>cash ${money(S.cl.cash)}</span>${inc.length ? ` <span>(termasuk ${inc.map(x => x[0] + ' ' + money(x[1])).join(' dan ')})</span>` : ''}`;
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
   if (uncounted()) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
@@ -4124,7 +4150,7 @@ function calcClosing() {
 async function saveClosing() {
   if ($('#clCount').value === '') return fieldErr($('#clCount'), 'Isi jumlah kas yang dihitung');
   { const lim = cashAlert(), diff = curVal($('#clCount').value) - (curVal($('#clOpen').value) + S.cl.cash);
-    if (lim > 0 && Math.abs(diff) > lim && !$('#clNotes').value.trim()) return fieldErr($('#clNotes'), 'Selisih ' + money(Math.abs(diff)) + ' melebihi batas. Isi catatan dulu.'); }
+    if (lim > 0 && Math.abs(diff) > lim && !$('#clNotes').value.trim()) return fieldErr($('#clNotes'), countFirst() ? 'Uang tidak cocok dan selisihnya melebihi batas. Hitung lagi, atau isi catatan.' : 'Selisih ' + money(Math.abs(diff)) + ' melebihi batas. Isi catatan dulu.'); }
   const btn = $('#clSave'); morph(btn);
   try {
     S.cl = await rpc('saveClosing', { date: S.cl.date, opening: curVal($('#clOpen').value),
@@ -4149,19 +4175,25 @@ function closingRows() {
   if (c.startedAt) kv('Mulai', fmtDT(c.startedAt));
   kv('Tutup', c.closedAt ? fmtDT(c.closedAt) : 'Belum ditutup');
   head('PESANAN');
-  kv('Jumlah pesanan', c.orders); kv('Lunas', c.paidCount); kv('Belum lunas', c.unpaidCount);
+  kv('Pesanan baru', c.orders); kv('Lunas', c.paidCount); kv('Belum lunas', c.unpaidCount);
   kv('Sudah diambil', c.picked); if (c.voided) kv('Dibatalkan', c.voided);
   head('PENJUALAN');
   kv('Subtotal', num(c.gross)); if (c.discount) kv('Diskon', '-' + num(c.discount));
   kv('Penjualan bersih', money(c.net), true);
-  head('PEMBAYARAN PESANAN');
-  const sp = methodSplit(c), tcn = (c.topup && c.topup.counts) || {}, tk = Object.keys(sp.top);
+  head('PEMBAYARAN PESANAN BARU');
+  const sp = methodSplit(c), tcn = (c.topup && c.topup.counts) || {}, tk = Object.keys(sp.top), dcn = (c.debt && c.debt.counts) || {}, dk = Object.keys(sp.debt), sdo = (c.debt && c.debt.saldo) || 0;
   Object.keys(sp.sale).forEach(m => {
-    const n = ((c.methodCounts && c.methodCounts[m]) || 0) - (tcn[m] || 0);
+    const n = ((c.methodCounts && c.methodCounts[m]) || 0) - (tcn[m] || 0) - (dcn[m] || 0);
     kv((m === 'Cash' ? 'Cash diterima' : m) + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
   });
   if (c.refunds) kv('Pengembalian', '-' + num(c.refunds));
-  R.push({ t: 'hr' }); kv('Total pembayaran pesanan', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
+  R.push({ t: 'hr' }); kv('Total pesanan baru', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
+  if (dk.length) {
+    head('BAYAR HUTANG');
+    dk.forEach(m => kv(m + (dcn[m] ? ' (' + dcn[m] + 'x)' : ''), num(sp.debt[m])));
+    kv('Total bayar hutang', money(sp.debtTotal), true);
+    R.push({ t: 'hr' });
+  }
   if (tk.length || (c.topup && c.topup.back)) {
     head('TOP-UP SALDO');
     tk.forEach(m => { const n = tcn[m]; kv(m + (n ? ' (' + n + 'x)' : ''), num(sp.top[m])); });
@@ -4170,7 +4202,8 @@ function closingRows() {
     R.push({ t: 'hr' });
   }
   kv('Total diterima', money(c.received), true);
-  if (c.saldo) kv('Via saldo (di luar)', num(c.saldo));
+  if (c.saldo - sdo) kv('Via saldo (di luar)', num(c.saldo - sdo));
+  if (sdo) kv('Hutang via saldo (di luar)', num(sdo));
   head('HUTANG');
   kv('Belum dibayar', money(c.unpaid), true);
   head('KAS LACI');
