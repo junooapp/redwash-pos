@@ -150,7 +150,7 @@ body{
   letter-spacing:-0.01em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
   background:var(--bg);color:var(--ink);
 }
-body.sb-min{--sbw:72px}
+body.sb-min{--sbw:58px}
 ::selection{background:var(--acc-soft);color:var(--ink)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 input,select,textarea,button{font-family:inherit;color:inherit}
@@ -813,19 +813,19 @@ button.mrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-
   position:fixed;inset:0;z-index:60;background:var(--scrim);
   display:flex;align-items:center;justify-content:center;padding:var(--s-4);
 }
+#overlay{padding:var(--s-3)}
 #pickOv{z-index:70}#cfOv{z-index:85}
 html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a dialog stays still */
 .modal,#pickOv .pklist,#cfOv .cbox{overscroll-behavior:contain}
 #overlay[hidden]{display:none}
 #overlay{animation:dim var(--dur-zoom) var(--ease)}@keyframes dim{from{background-color:transparent}} /* forms are centred dialogs on every screen */
 .modal,#pickOv .pbox{
-  background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:90dvh;overflow:auto;
+  background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-6);animation:zoomIn var(--dur-zoom) var(--ease);
+  padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
-.modal{max-width:500px}
-.modal .acts{position:sticky;bottom:calc(var(--s-6) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-6) * -1) calc(var(--s-6) * -1);padding:var(--s-3) var(--s-6) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
-#pickOv .pbox{display:flex;flex-direction:column;padding:var(--s-4);max-height:82dvh}
+.modal .acts{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
+#pickOv .pbox{display:flex;flex-direction:column;max-width:500px;padding:var(--s-4);max-height:82dvh}
 #pickOv .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
 #pickOv .x{border:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:20px;line-height:1;width:34px;height:34px;border-radius:var(--r-sm);cursor:pointer;display:grid;place-items:center}
@@ -841,8 +841,8 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 .modal .acts{display:flex;gap:var(--s-2);justify-content:flex-end;margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .modal hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
 #cfOv .cbox{
-  background:var(--card);color:var(--ink);width:100%;max-width:380px;border-radius:var(--r-lg);
-  border:1px solid var(--line-strong);padding:var(--s-5);animation:zoomIn var(--dur-zoom) var(--ease);
+  background:var(--card);color:var(--ink);width:100%;max-width:360px;border-radius:var(--r-lg);
+  border:1px solid var(--line-strong);padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
 #cfOv p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
@@ -890,11 +890,17 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
 
 /* Desktop collapsed sidebar (>= 1025px) */
 @media (min-width:1025px){
-  body.sb-min #nav .lbl,body.sb-min #nav .sbt,body.sb-min .kbtn span,body.sb-min .kbtn kbd{display:none}
-  body.sb-min .sbhead{justify-content:center;padding-left:0;padding-right:0}
-  body.sb-min #nav button,body.sb-min #nav a.sbl{justify-content:center;padding:0}
-  body.sb-min #nav .sb-div{display:none}
-  body.sb-min #nav .sbg{height:1px;padding:0;font-size:0;background:var(--line);margin:var(--s-2)}
+  #nav{overflow:hidden}
+  body.sb-min #nav :is(.lbl,.sbt,svg.chev,svg.gchev){opacity:0}
+  #nav button.sbg{position:relative}
+  #nav button.sbg::before{content:"";position:absolute;left:var(--s-2);right:var(--s-2);top:60%;height:1px;background:var(--line);opacity:0;visibility:visible}
+  body.sb-min #nav button.sbg{visibility:hidden;color:transparent}
+  body.sb-min #nav button.sbg::before{opacity:1}
+  body.sb-min #nav button.popped{background:var(--fill);color:var(--ink)}
+  body.sb-mv{transition:padding-left var(--dur-short) var(--ease)}
+  body.sb-mv #nav{transition:width var(--dur-short) var(--ease)}
+  body.sb-mv #nav :is(.lbl,.sbt,svg.chev,svg.gchev,.sbg){transition:opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),visibility var(--dur-micro)}
+  body.sb-mv #nav .sbg::before{transition:opacity var(--dur-micro) var(--ease)}
 }
 #nav button.feat-off{display:none!important}
 .set-sec{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;margin:var(--s-6) var(--s-h) var(--s-3);padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
@@ -928,8 +934,6 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   #nav #sbToggle{display:none}
   #top .crumb{display:none}
   .kbtn{min-width:0;width:36px;padding:0;justify-content:center}.kbtn span,.kbtn kbd{display:none}
-  .modal{padding:var(--s-5) var(--s-4)}
-  .modal .acts{bottom:calc(var(--s-4) * -1);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))!important}
   #toast{left:50%}
   .wrap{padding:var(--s-2) var(--s-3) calc(var(--s-10) + env(safe-area-inset-bottom))}
   .head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-1) var(--s-2);margin:var(--s-2) 0 var(--s-3)}
@@ -1372,8 +1376,7 @@ table.cx-o :is(th,td):nth-child(7){display:none}
 #nav .sbsub button{height:34px;margin:0 0 1px;padding:0 var(--s-3);font-size:13.5px;color:var(--muted);font-weight:500}
 #nav .sbsub button.on{background:var(--acc-soft);color:var(--acc);font-weight:650;box-shadow:none}
 #nav .sbsub button.on::before{content:"";position:absolute;left:-13px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--acc)}
-body.sb-min #nav .sbsub,body.sb-min #nav svg.chev,body.sb-min #nav svg.gchev{display:none}
-body.sb-min #nav .sgrp.fold .sglist{display:flex}
+@media (min-width:1025px){body.sb-min #nav .sbsub{display:none;height:0;opacity:0;margin-block:0;overflow:clip}body.sb-min #nav .sgrp.fold .sglist{display:flex}}
 /* One look for every menu level: opening a menu does not restyle it, and the page you are on gets one highlight */
 #nav button.has-sub[aria-expanded=true]:not(.on){color:var(--muted);font-weight:500}
 #nav button.has-sub[aria-expanded=true]>svg:first-child{color:inherit}
@@ -1637,7 +1640,7 @@ body.ops-on #view{max-width:none;padding:0}
 #lock{transition:opacity .3s var(--ease),display .3s allow-discrete}#lock[hidden]{opacity:0;pointer-events:none}
 .rwrap.open .tgl.rpop{transform-origin:0 0;animation:popIn var(--dur-micro) var(--ease)}
 /* What comes into view inside a page or a window */
-:is(.mspanel,.gr-auto,.drow,.savebar,.modal .field):not([hidden]){animation:rise var(--dur-short) var(--ease)}
+:is(.mspanel,.drow,.savebar):not([hidden]){animation:rise var(--dur-short) var(--ease)}
 .cl-sub:not([hidden])>td>*{animation:rise var(--dur-short) var(--ease)}
 /* Folds close by height, where the browser can; they open by grow() */
 :root{interpolate-size:allow-keywords}
@@ -1872,6 +1875,15 @@ details[open]::details-content{height:auto;opacity:1}
 }
 @media (max-width:380px){#view #txBar{gap:5px}#view #txBar .rdd{padding-right:3px;gap:1px}#view #txBar :is(.rdd,select){font-size:12px}#view #txBar :is(.rdd,select){padding-left:6px}}
 @media (max-width:420px){#view #txBar:has(>.drow:not([hidden])) :is(.rdd,select){font-size:12px}}
+/* Operasional lives in its own frame: the bars around it go dark together with it */
+#top::after,#nav::after{content:"";position:absolute;inset:0;z-index:1;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--dur-zoom) var(--ease)}
+body.ops-dim:has(#opsFrame) :is(#top,#nav)::after{opacity:1;pointer-events:auto}
+@media (max-width:1024px){html{touch-action:pan-y pinch-zoom}} /* sideways belongs to the menu */
+#navPop{position:fixed;left:calc(var(--sbw) + 6px);z-index:45;min-width:190px;max-height:calc(100dvh - 16px);overflow:auto;padding:var(--s-2);background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:0 12px 32px -12px oklch(0.1 0.02 12 / .45);transform-origin:0 20px;animation:zoomIn var(--dur-zoom) var(--ease)}
+#navPop b{display:block;padding:var(--s-2) var(--s-3);font:600 12px/1.2 var(--font-sans);color:var(--muted)}
+#navPop button{display:block;width:100%;height:36px;padding:0 var(--s-3);border:0;border-radius:8px;background:none;color:var(--ink);font:500 14px/1 var(--font-sans);text-align:left;cursor:pointer}
+#navPop button:hover{background:var(--fill)}
+#navPop button.on{background:var(--acc-soft);color:var(--acc);font-weight:650}
 </style>
 <script>
 (function(){
@@ -2382,7 +2394,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && !quiet && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, ops: vOps, services: vServicesLoad, promos: vPromosLoad, tx: vTx, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
   $('#view').onclick = null; $('#view').onchange = null;
-  if (SUBSET[v]) SUB_OPEN.add(v);
+  if (SUBSET[v] && !quiet) { SUB_OPEN.clear(); SUB_OPEN.add(v); }
   document.body.classList.toggle('ops-on', v === 'ops');
   if (!quiet) window.scrollTo({ top: 0, behavior: 'instant' }); arm(quiet); fn(); syncSub(); if (quiet) return; checkAlerts();
   { const vw = $('#view'); [...vw.children].forEach(c => c.toggleAttribute('data-wait', !!c.querySelector('[aria-busy]'))); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
@@ -2399,7 +2411,8 @@ function countUp(root) {
   });
 }
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
-const SUB_OPEN = new Set(); // view lists stay open until folded, so nothing above the pointer moves
+const drawer = matchMedia('(max-width:1024px)'); // the menu is a drawer here, not a bar
+const SUB_OPEN = new Set(); // the one open list; a page without a list leaves it as it is, so nothing moves under the pointer
 const SUBSET = { ops: k => { A.ops = k; }, tx: k => { A.tx.mode = k; A.tx.page = 0; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
 /* Each page has its own address (#hutang, #pelanggan/quiet), so reload, Back and a saved link open the same page. */
 const ROUTE = { overview: 'ringkasan', ops: 'operasional', tx: 'transaksi', closings: 'tutup-kasir', customers: 'pelanggan', debts: 'hutang', topups: 'top-up', services: 'layanan', promos: 'promo', users: 'pengguna', audit: 'log', settings: 'pengaturan' };
@@ -2499,6 +2512,34 @@ $('#apvWrap').addEventListener('click', async e => {
   APV.busy = false; checkApv();
 });
 $('#alertWrap').addEventListener('click', e => { const b = e.target.closest('[data-al]'); if (b) { A.audit.f = b.dataset.al; show('audit'); } });
+function goPage(v) {
+  if (v === 'customers') A.cust.sel = null; // always land on the list, not on the last opened customer
+  if (v === A.tab) RC.clear(); // clicking the open page forces a fresh load
+  show(v);
+}
+const goSub = b => { SUBSET[b.dataset.sub](b.dataset.k); document.body.classList.remove('sb-open'); show(b.dataset.sub); };
+/* Computer, side bar folded to icons: the list of a page pops out beside its icon */
+const rail = () => !drawer.matches && document.body.classList.contains('sb-min');
+let pop = null; // { el, b }
+function closePop(back) {
+  if (!pop) return;
+  const { el, b } = pop; pop = null; b.classList.remove('popped'); if (back) b.focus();
+  el.inert = true; if (still()) return el.remove();
+  el.animate({ opacity: [1, 0] }, { duration: 130, fill: 'forwards' }).onfinish = () => el.remove();
+}
+function openPop(b, keys) {
+  const same = pop && pop.b === b; closePop(); if (same) return;
+  const el = document.createElement('div'); el.id = 'navPop'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', b.title);
+  el.innerHTML = '<b>' + esc(b.title) + '</b>' + $('.sbsub[data-for="' + b.dataset.v + '"]').innerHTML;
+  document.body.append(el); b.classList.add('popped'); pop = { el, b };
+  const r = b.getBoundingClientRect(); el.style.top = Math.max(8, Math.min(r.top, innerHeight - el.offsetHeight - 8)) + 'px';
+  el.onclick = e => { const s = e.target.closest('button'); if (s) { closePop(); goSub(s); } };
+  el.addEventListener('focusout', e => { if (e.relatedTarget && !el.contains(e.relatedTarget) && pop && pop.el === el) closePop(); });
+  if (keys) $('button', el).focus();
+}
+document.addEventListener('pointerdown', e => { if (pop && !pop.el.contains(e.target) && !pop.b.contains(e.target)) closePop(); }, true);
+document.addEventListener('keydown', e => { if (pop && e.key === 'Escape') { e.stopPropagation(); closePop(true); } }, true);
+window.addEventListener('resize', () => closePop());
 $('#nav').addEventListener('click', e => {
   const gh = e.target.closest('button.sbg');
   if (gh) {
@@ -2508,20 +2549,22 @@ $('#nav').addEventListener('click', e => {
     return;
   }
   const sb = e.target.closest('button[data-sub]');
-  if (sb) { SUBSET[sb.dataset.sub](sb.dataset.k); document.body.classList.remove('sb-open'); show(sb.dataset.sub); return; }
+  if (sb) return goSub(sb);
   const b = e.target.closest('button[data-v]'); if (!b) return;
-  if (b.classList.contains('has-sub') && b.dataset.v === A.tab && SUB_OPEN.has(A.tab)) { SUB_OPEN.delete(A.tab); syncSub(); return; } // second tap folds the views
-  if (b.dataset.v === 'customers') A.cust.sel = null; // always land on the list, not on the last opened customer
-  if (!b.classList.contains('has-sub')) document.body.classList.remove('sb-open'); // pages with views keep the phone menu open to pick one
-    if (b.dataset.v === A.tab) RC.clear(); /* clicking the open page forces a fresh load */
-  show(b.dataset.v);
+  if (b.classList.contains('has-sub')) { // only the list opens or folds, the page changes when one of its views is picked
+    if (rail()) return openPop(b, !e.detail);
+    const v = b.dataset.v, open = !SUB_OPEN.has(v); SUB_OPEN.clear(); if (open) SUB_OPEN.add(v); syncSub();
+    if (open) setTimeout(() => [$('.sbsub[data-for="' + v + '"]'), b].forEach(x => x.scrollIntoView({ block: 'nearest' })), 340); // once it has its full height
+    return;
+  }
+  document.body.classList.remove('sb-open'); goPage(b.dataset.v);
 });
 /* Ctrl K (or the search button): jump to a page, a setting, a customer or an order */
 (function () {
   let res = [], at = 0, far = [], seq = 0, wait = 0;
   const icon = v => $('#nav button[data-v="' + v + '"] svg').outerHTML, has = (s, q) => s.toLowerCase().includes(q);
   const near = q => {
-    const pages = $$('#nav button[data-v]').filter(b => pageBtn(b.dataset.v)).map(b => ({ v: b.dataset.v, t: $('.lbl', b).textContent, go: () => b.click() }));
+    const pages = $$('#nav button[data-v]').filter(b => pageBtn(b.dataset.v)).map(b => ({ v: b.dataset.v, t: $('.lbl', b).textContent, go: () => goPage(b.dataset.v) }));
     if (!q) return pages;
     const subs = $$('#nav .sbsub button').filter(b => pageBtn(b.dataset.sub)).map(b => ({ v: b.dataset.sub, t: $('.lbl', b).textContent, s: $('.lbl', $('#nav button[data-v="' + b.dataset.sub + '"]')).textContent, go: () => b.click() }));
     const sets = SET_TABS.flatMap(x => x[2].filter(n => !(isMgr() && SET_MGR_HIDE.includes(n)) && !(n === 'Data uji' && A.role !== 'admin') && !(/per outlet$/.test(n) && A.outlets.length < 2)).map(n => ({ v: 'settings', t: n, s: 'Pengaturan, ' + x[1], go: () => {
@@ -2585,13 +2628,55 @@ document.addEventListener('click', e => {
 }, true);
 /* sidebar: collapse (desktop, remembered) and drawer (mobile) */
 try { if (localStorage.getItem('bo_sbmin') === '1') document.body.classList.add('sb-min'); } catch (e) {}
+const sbTitle = () => { $('#sbToggle').title = document.body.classList.contains('sb-min') ? 'Lebarkan menu' : 'Ciutkan menu'; }; sbTitle();
 $('#sbToggle').addEventListener('click', () => {
-  const on = document.body.classList.toggle('sb-min');
+  const cls = document.body.classList; cls.add('sb-mv'); // the slide only runs for this click, not at load or when the window changes size
+  const on = cls.toggle('sb-min'); sbTitle();
+  if (!on) $$('#nav .sbsub:not([hidden])').forEach(grow);
   try { localStorage.setItem('bo_sbmin', on ? '1' : '0'); } catch (e) {}
-  requestAnimationFrame(() => fitToggles());
+  clearTimeout(sbTitle.t); sbTitle.t = setTimeout(() => { cls.remove('sb-mv'); fitToggles(); }, 360);
 });
 $('#menuBtn').addEventListener('click', () => document.body.classList.toggle('sb-open'));
 $('#scrim').addEventListener('click', () => document.body.classList.remove('sb-open'));
+/* Phone, tablet: the menu follows the finger. Swipe right from the left third of the screen to open, left to close. */
+function menuSwipe(doc) {
+  const nav = $('#nav'), scr = $('#scrim'), cls = document.body.classList;
+  let s = null;
+  const end = open => { cls.toggle('sb-open', open); nav.style.transition = nav.style.transform = scr.style.transition = scr.style.opacity = ''; s = null; };
+  const busy = el => { // something here already moves sideways
+    if (el.closest('input,select,textarea,.seg,.fpill,.tabs,.pay-hdl,#rs-ch')) return true;
+    for (; el && el !== doc.documentElement; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  const on = (t, f) => doc.addEventListener(t, f, { passive: true, capture: true });
+  on('touchstart', e => {
+    if (s && s.on) end(s.open); s = null;
+    const t = e.touches[0], open = cls.contains('sb-open');
+    if (e.touches.length > 1 || !drawer.matches || cls.contains('ops-dim') || $$('#lock,#overlay,#pal').some(x => !x.hidden) || $('#pickOv,#cfOv')) return;
+    if (!open && (t.clientX > innerWidth / 3 || busy(e.target))) return;
+    s = { x: t.clientX, y: t.clientY, w: nav.offsetWidth, open, lx: t.clientX, lt: e.timeStamp, v: 0 };
+  });
+  on('touchmove', e => {
+    if (!s) return;
+    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.on) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5 || (dx > 0) === s.open) { s = null; return; } // a scroll, or the wrong way
+      s.on = true; nav.style.transition = scr.style.transition = 'none';
+    }
+    s.v = (t.clientX - s.lx) / Math.max(1, e.timeStamp - s.lt); s.lx = t.clientX; s.lt = e.timeStamp;
+    s.p = Math.max(0, Math.min(s.w, (s.open ? s.w : 0) + dx));
+    nav.style.transform = 'translateX(' + (s.p - s.w) + 'px)'; scr.style.opacity = s.p / s.w;
+  });
+  on('touchend', () => { if (s && s.on) end(Math.abs(s.v) > .3 ? s.v > 0 : s.p > s.w / 2); s = null; });
+  on('touchcancel', () => { if (s && s.on) end(s.open); s = null; });
+}
+menuSwipe(document);
+/* An open form in Operasional: a tap on the dark bars closes it, like a tap beside the form */
+$$('#top,#nav').forEach(x => x.addEventListener('click', e => {
+  if (!document.body.classList.contains('ops-dim') || !$('#opsFrame')) return;
+  e.stopImmediatePropagation(); const d = $('#opsFrame').contentDocument, f = d.querySelector('dialog[open]') || d.querySelector('.formcol.open'); if (f) f.click();
+}, true));
 /* Phone card layout: copy each column title onto its cells (the CSS shows it as a small label). Closings keeps its normal table. */
 function labelTables() {
   $$('table:not(.rc)').forEach(t => {
@@ -2808,6 +2893,9 @@ function vOps() {
   $('#opsFrame').onload = function () {
     try { // same site: hide the app's own menus, the back office sidebar replaces them
       const d = this.contentDocument;
+      const dim = () => document.body.classList.toggle('ops-dim', d.body.classList.contains('sheet') || !!d.querySelector('dialog[open]')); // the bars around the frame go dark with it
+      dim(); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['open'], subtree: true });
+      menuSwipe(d); d.addEventListener('pointerdown', () => closePop(), true);
       const src = d.getElementById('sync'), chip = $('#opsSync'); // its sync status moves to the top bar; tap = sync again
       const ICO = { ok: '<path d="M5 12l5 5 9-10"/>', err: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', busy: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>', '': '<path d="M7 18h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 18z"/>' };
       const mirror = () => { const st2 = ['ok', 'err', 'busy'].find(c => src.classList.contains(c)) || ''; chip.className = 'osync ' + st2; chip.title = src.title; chip.setAttribute('aria-label', 'Muat ulang data, ' + src.textContent.trim()); chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[st2] + '</svg><span>' + esc(src.textContent.trim()) + '</span>'; };
@@ -6490,9 +6578,9 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 /* ---------- centered floating form modal (Rich Burgundy header bar) ---------- */
 .formcol{position:fixed;inset:0;z-index:50}
 .formcol:not(.open){pointer-events:none}
-.formcol::before{content:"";position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .24s ease}
+.formcol::before{content:"";position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .2s cubic-bezier(.25,.1,.3,1)}
 .formcol.open::before{opacity:1}
-.formcol .panel{position:absolute;left:50%;top:calc(50% - var(--hb) / 2);width:min(440px,calc(100% - 24px - var(--sl) - var(--sr)));max-height:min(calc(88dvh - var(--hb)),calc(var(--vvh) * .88 - var(--hb)),780px);display:flex;flex-direction:column;border-radius:22px;box-shadow:var(--sh-modal);overflow:hidden;opacity:0;transform:translate(-50%,-50%) scale(var(--zoom,.96));transition:transform .2s var(--ease),opacity .2s var(--ease)}
+.formcol .panel{position:absolute;left:50%;top:calc(50% - var(--hb) / 2);width:min(520px,calc(100% - 24px - var(--sl) - var(--sr)));max-height:min(calc(88dvh - var(--hb)),calc(var(--vvh) * .88 - var(--hb)),780px);display:flex;flex-direction:column;border-radius:20px;box-shadow:none;overflow:hidden;opacity:0;transform:translate(-50%,-50%) scale(var(--zoom,.96));transition:transform .2s cubic-bezier(.25,.1,.3,1),opacity .2s cubic-bezier(.25,.1,.3,1)}
 .formcol.open .panel{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .formcol .panel-b{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px}
 .formcol .panel-h{flex:none;padding:14px 16px;background:linear-gradient(145deg,var(--hero-a),var(--hero-b));color:var(--hero-ink)}
@@ -6510,9 +6598,9 @@ body.sheet .chips{touch-action:pan-x}
 body.sheet .fab,body.sheet .colw{opacity:0;pointer-events:none}
 
 /* ---------- dialog & toast ---------- */
-dialog{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;width:min(92vw,380px);color:var(--ink);box-shadow:var(--sh-modal);margin-top:calc(var(--ht) + 14px);margin-bottom:calc(var(--hb) + var(--emb-b) + 14px);max-height:calc(var(--vvh) - var(--ht) - var(--hb) - var(--emb-b) - 28px);opacity:0;transform:scale(var(--zoom,.96));transition:opacity .2s var(--ease),transform .2s var(--ease),overlay .2s allow-discrete,display .2s allow-discrete}
+dialog{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 16px 16px;width:min(100% - 24px,360px);color:var(--ink);margin-top:calc(var(--ht) + 14px);margin-bottom:calc(var(--hb) + var(--emb-b) + 14px);max-height:calc(var(--vvh) - var(--ht) - var(--hb) - var(--emb-b) - 28px);opacity:0;transform:scale(var(--zoom,.96));transition:opacity .2s cubic-bezier(.25,.1,.3,1),transform .2s cubic-bezier(.25,.1,.3,1),overlay .2s allow-discrete,display .2s allow-discrete}
 dialog[open]{opacity:1;transform:none}
-dialog::backdrop{background:var(--scrim);opacity:0;transition:opacity .2s ease,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog::backdrop{background:var(--scrim);opacity:0;transition:opacity .2s cubic-bezier(.25,.1,.3,1),overlay .2s allow-discrete,display .2s allow-discrete}
 dialog[open]::backdrop{opacity:1}
 .formcol:not(.open) .panel,dialog:not([open]){transition-timing-function:cubic-bezier(.4,0,.6,1)} /* closing: the same curve as leave() */
 @starting-style{dialog[open]{opacity:0;transform:scale(var(--zoom,.96))}dialog[open]::backdrop{opacity:0}}
