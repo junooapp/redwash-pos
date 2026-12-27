@@ -791,7 +791,7 @@ a.srow,button.srow{cursor:pointer}
 :is(#pm,#pmRest,#tuM).chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} /* payment methods: small rounded squares, as many in a row as the screen fits; long names wrap */
 :is(#pm,#pmRest,#tuM) .chip.pm{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);
-  aspect-ratio:1;padding:var(--s-1);border-radius:14px;font-size:12px;font-weight:700;text-align:center;min-width:0;white-space:normal;
+  aspect-ratio:1;padding:var(--s-1) 1px;border-radius:14px;font-size:12px;letter-spacing:-.02em;font-weight:700;text-align:center;min-width:0;white-space:normal;
 }
 :is(#pm,#pmRest,#tuM) .chip.pm svg{width:20px;height:20px;flex-basis:20px}
 :is(#pm,#pmRest,#tuM) .chip.pm span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
