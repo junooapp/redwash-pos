@@ -751,6 +751,7 @@ a.srow,button.srow{cursor:pointer}
   display:flex;align-items:center;justify-content:center;padding:var(--s-3);overscroll-behavior:contain;
 }
 #overlay[hidden]{display:none}
+#sheet:focus{outline:none} /* the window itself takes the focus, no line around it */
 #sheet{
   background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
@@ -1486,17 +1487,14 @@ function rpcCore(quiet, method, args) {
 
 /* ---------- sheet (bottom modal) ---------- */
 let lockY = null;
-function lockScroll() { // freeze the page behind a dialog
+function lockScroll() { // freeze the page behind a dialog; the body is not pinned: iPhone then leaves an empty strip at the bottom
   if (lockY !== null) return;
   lockY = window.pageYOffset || document.documentElement.scrollTop || 0;
-  const b = document.body;
-  b.style.position = 'fixed'; b.style.top = (-lockY) + 'px'; b.style.left = '0'; b.style.right = '0'; b.style.width = '100%';
   document.documentElement.style.overflow = 'hidden';
 }
 function unlockScroll() {
   if (lockY === null) return;
-  const b = document.body, y = lockY; lockY = null;
-  b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = '';
+  const y = lockY; lockY = null;
   document.documentElement.style.overflow = '';
   window.scrollTo({ top: y, behavior: 'instant' });
 }
@@ -4126,7 +4124,7 @@ function renderClosing() {
   $('#clBody').innerHTML = `
     ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-more cl-rin"><div class="cl-rh">Rincian${c.closed ? `<span>${clOrders(c)}</span>` : ''}</div>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
-      return Object.keys(sp.sale).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
+      return Object.keys(sp.sale).filter(m => m === 'Cash' || sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         (saleTotal === c.received ? '' : `<div class="kv b"><span>Total pesanan baru</span><span>${money(saleTotal)}</span></div>`) +
         (dk.length ? dk.map(m => `<div class="kv ind"><span>Bayar hutang (${esc(m)})</span><span>${money(sp.debt[m])}</span></div>`).join('') +
           `<div class="kv b"><span>Total bayar hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
