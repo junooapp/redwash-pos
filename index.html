@@ -29,6 +29,7 @@
   --line-strong:oklch(0.800 0.012 12);
   --acc:oklch(0.345 0.138 14);
   --acc-hover:oklch(0.295 0.132 14);
+  --btn:var(--acc);--btn-hover:var(--acc-hover);--btn-lo:color-mix(in oklch,var(--btn),black 18%);--bar:var(--acc); /* fills under white words, and chart bars: in the dark --acc is a light pink, for words and icons only */
   --acc-ink:oklch(0.985 0.004 14);
   --acc-soft:oklch(0.942 0.024 14);
   --acc-blush:color-mix(in oklch,var(--acc-soft) 55%,var(--card));
@@ -45,8 +46,7 @@
   --bad-rule:oklch(0.825 0.068 22);
   --info:oklch(0.455 0.125 255);
   --info-soft:oklch(0.945 0.022 255);
-  --acc-lo:color-mix(in oklch,var(--acc),black 18%); /* dark end of the gradients */
-  --svc-bg:var(--card);--trk-off:var(--fill-2);
+  --svc-bg:var(--card);--trk-off:var(--fill-2);--thumb:var(--card);
   --toast-bg:oklch(0.215 0.014 12);
   --toast-ink:oklch(0.985 0.004 12);
   --toast-bad-bg:oklch(0.440 0.175 24);
@@ -79,78 +79,80 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
-    --bg:oklch(0.148 0.010 12);
-    --card:oklch(0.184 0.011 12);
-    --fill:oklch(0.224 0.013 12);
-    --fill-2:oklch(0.268 0.015 12);
-    --ink:oklch(0.948 0.006 12);
-    --muted:oklch(0.715 0.010 12);
-    --subtle:oklch(0.615 0.012 12);
-    --line:oklch(0.295 0.014 12);
-    --line-strong:oklch(0.375 0.018 12);
-    --acc:oklch(0.745 0.118 12);
-    --acc-hover:oklch(0.805 0.105 12);
-    --acc-ink:oklch(0.145 0.018 12);
-    --acc-soft:oklch(0.245 0.036 14);
+    --bg:oklch(0.185 0.003 20);
+    --card:oklch(0.228 0.004 20);
+    --fill:oklch(0.268 0.005 20);
+    --fill-2:oklch(0.300 0.006 20);
+    --ink:oklch(0.955 0.003 20);
+    --muted:oklch(0.735 0.006 20);
+    --subtle:oklch(0.665 0.007 20);
+    --line:oklch(0.325 0.006 20);
+    --line-strong:oklch(0.420 0.008 20);
+    --acc:oklch(0.800 0.085 14);
+    --acc-hover:oklch(0.850 0.070 14);
+    --btn:oklch(0.440 0.152 15);--btn-hover:oklch(0.480 0.155 15);--btn-lo:var(--btn);--bar:oklch(0.600 0.165 15);
+    --acc-ink:oklch(0.985 0.004 14);
+    --acc-soft:oklch(0.300 0.055 14);
     --acc-blush:color-mix(in oklch,var(--acc-soft) 60%,var(--card));
-    --acc-rule:oklch(0.415 0.075 14);
-    --focus:oklch(0.785 0.118 12);
-    --brand:oklch(0.680 0.125 12);
-    --ok:oklch(0.745 0.115 152);
-    --ok-soft:oklch(0.245 0.042 152);
-    --warn:oklch(0.795 0.118 75);
-    --warn-soft:oklch(0.255 0.042 75);
-    --warn-rule:oklch(0.440 0.070 75);
-    --bad:oklch(0.735 0.145 22);
-    --bad-soft:oklch(0.255 0.048 22);
-    --bad-rule:oklch(0.455 0.085 22);
-    --info:oklch(0.745 0.105 255);
-    --info-soft:oklch(0.245 0.042 255);
-    --acc-lo:var(--acc);--svc-bg:var(--fill-2);--trk-off:var(--line-strong); /* dark ink on the gradients; shadows do not show on black */
-  --toast-bg:oklch(0.948 0.006 12);
-    --toast-ink:oklch(0.148 0.010 12);
+    --acc-rule:oklch(0.500 0.110 14);
+    --focus:oklch(0.830 0.085 14);
+    --brand:oklch(0.660 0.150 15);
+    --ok:oklch(0.790 0.125 152);
+    --ok-soft:oklch(0.290 0.050 152);
+    --warn:oklch(0.830 0.115 78);
+    --warn-soft:oklch(0.305 0.048 75);
+    --warn-rule:oklch(0.470 0.070 75);
+    --bad:oklch(0.770 0.130 24);
+    --bad-soft:oklch(0.280 0.055 22);
+    --bad-rule:oklch(0.480 0.100 22);
+    --info:oklch(0.790 0.095 250);
+    --info-soft:oklch(0.300 0.055 250);
+    --svc-bg:var(--fill-2);--trk-off:var(--line-strong);--thumb:oklch(0.960 0.004 12);
+  --toast-bg:oklch(0.955 0.003 20);
+    --toast-ink:oklch(0.185 0.003 20);
     --toast-bad-bg:oklch(0.745 0.145 22);
     --toast-bad-ink:oklch(0.145 0.015 22);
-    --scrim:oklch(0.080 0.008 12 / 0.72);
-    --charge-pill-bg:oklch(0.145 0.018 12 / 0.18);
+    --scrim:oklch(0.090 0.003 20 / 0.72);
+    --charge-pill-bg:oklch(1 0 0 / 0.16);
     --fw-body:350;
   }
 }
 :root[data-theme=dark]{
-  --bg:oklch(0.148 0.010 12);
-  --card:oklch(0.184 0.011 12);
-  --fill:oklch(0.224 0.013 12);
-  --fill-2:oklch(0.268 0.015 12);
-  --ink:oklch(0.948 0.006 12);
-  --muted:oklch(0.715 0.010 12);
-  --subtle:oklch(0.615 0.012 12);
-  --line:oklch(0.295 0.014 12);
-  --line-strong:oklch(0.375 0.018 12);
-  --acc:oklch(0.745 0.118 12);
-  --acc-hover:oklch(0.805 0.105 12);
-  --acc-ink:oklch(0.145 0.018 12);
-  --acc-soft:oklch(0.245 0.036 14);
+  --bg:oklch(0.185 0.003 20);
+  --card:oklch(0.228 0.004 20);
+  --fill:oklch(0.268 0.005 20);
+  --fill-2:oklch(0.300 0.006 20);
+  --ink:oklch(0.955 0.003 20);
+  --muted:oklch(0.735 0.006 20);
+  --subtle:oklch(0.665 0.007 20);
+  --line:oklch(0.325 0.006 20);
+  --line-strong:oklch(0.420 0.008 20);
+  --acc:oklch(0.800 0.085 14);
+  --acc-hover:oklch(0.850 0.070 14);
+  --btn:oklch(0.440 0.152 15);--btn-hover:oklch(0.480 0.155 15);--btn-lo:var(--btn);--bar:oklch(0.600 0.165 15);
+  --acc-ink:oklch(0.985 0.004 14);
+  --acc-soft:oklch(0.300 0.055 14);
   --acc-blush:color-mix(in oklch,var(--acc-soft) 60%,var(--card));
-  --acc-rule:oklch(0.415 0.075 14);
-  --focus:oklch(0.785 0.118 12);
-  --brand:oklch(0.680 0.125 12);
-  --ok:oklch(0.745 0.115 152);
-  --ok-soft:oklch(0.245 0.042 152);
-  --warn:oklch(0.795 0.118 75);
-  --warn-soft:oklch(0.255 0.042 75);
-  --warn-rule:oklch(0.440 0.070 75);
-  --bad:oklch(0.735 0.145 22);
-  --bad-soft:oklch(0.255 0.048 22);
-  --bad-rule:oklch(0.455 0.085 22);
-  --info:oklch(0.745 0.105 255);
-  --info-soft:oklch(0.245 0.042 255);
-  --acc-lo:var(--acc);--svc-bg:var(--fill-2);--trk-off:var(--line-strong); /* dark ink on the gradients; shadows do not show on black */
-  --toast-bg:oklch(0.948 0.006 12);
-  --toast-ink:oklch(0.148 0.010 12);
+  --acc-rule:oklch(0.500 0.110 14);
+  --focus:oklch(0.830 0.085 14);
+  --brand:oklch(0.660 0.150 15);
+  --ok:oklch(0.790 0.125 152);
+  --ok-soft:oklch(0.290 0.050 152);
+  --warn:oklch(0.830 0.115 78);
+  --warn-soft:oklch(0.305 0.048 75);
+  --warn-rule:oklch(0.470 0.070 75);
+  --bad:oklch(0.770 0.130 24);
+  --bad-soft:oklch(0.280 0.055 22);
+  --bad-rule:oklch(0.480 0.100 22);
+  --info:oklch(0.790 0.095 250);
+  --info-soft:oklch(0.300 0.055 250);
+  --svc-bg:var(--fill-2);--trk-off:var(--line-strong);--thumb:oklch(0.960 0.004 12);
+  --toast-bg:oklch(0.955 0.003 20);
+  --toast-ink:oklch(0.185 0.003 20);
   --toast-bad-bg:oklch(0.745 0.145 22);
   --toast-bad-ink:oklch(0.145 0.015 22);
-  --scrim:oklch(0.080 0.008 12 / 0.72);
-  --charge-pill-bg:oklch(0.145 0.018 12 / 0.18);
+  --scrim:oklch(0.090 0.003 20 / 0.72);
+  --charge-pill-bg:oklch(1 0 0 / 0.16);
   --fw-body:350;
 }
 
@@ -265,8 +267,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 .btn:hover{background:var(--fill);border-color:var(--line-strong)}
 .btn:active{transform:scale(0.98)}
-.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.btn.primary:hover{background:var(--acc-hover);border-color:var(--acc-hover)}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--acc-ink)}
+.btn.primary:hover{background:var(--btn-hover);border-color:var(--btn-hover)}
 .btn.danger{color:var(--bad);background:var(--bad-soft);border-color:var(--bad-rule)}
 .btn.danger:hover{opacity:0.92}
 .btn.block{width:100%;display:flex;margin-top:var(--s-2)}
@@ -330,7 +332,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .chip.pm svg{width:22px;height:22px;flex:0 0 22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg{display:inline-flex;flex:0 0 auto;gap:var(--s-h);background:var(--fill);color:var(--ink);border-radius:var(--r-pill);padding:var(--s-h);border:1px solid var(--line)}
 .seg button{border:0;background:none;color:var(--muted);border-radius:var(--r-pill);padding:0 var(--s-3);min-width:40px;min-height:32px;font:600 13px/1 var(--font-sans);cursor:pointer}
-.seg button.on{background:var(--acc);color:var(--acc-ink)}
+.seg button.on{background:var(--btn);color:var(--acc-ink)}
 .badge{
   display:inline-flex;align-items:center;padding:var(--s-h) var(--s-2);border-radius:var(--r-pill);
   font:700 11px/1.25 var(--font-sans);background:var(--fill);color:var(--muted);white-space:nowrap;
@@ -383,7 +385,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .svc .pr{font:600 15px/1.2 var(--font-sans);color:var(--ink);letter-spacing:-0.01em;margin-top:var(--s-h)}
 .svc .for{color:var(--acc);font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* customer-only service: who it is for */
 .svc .pr i{font-style:normal;font-weight:500;color:var(--muted)}
-.svc .tick{position:absolute;top:var(--s-3);right:var(--s-3);width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center}
+.svc .tick{position:absolute;top:var(--s-3);right:var(--s-3);width:22px;height:22px;border-radius:50%;background:var(--btn);color:var(--acc-ink);display:grid;place-items:center}
 .svc .tick svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .svc.in b{padding-right:26px}
 .svc.in{
@@ -449,11 +451,11 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 #btnCharge{
   pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);
   border:1px solid var(--acc);cursor:pointer;text-align:left;
-  background:var(--acc);color:var(--acc-ink);
+  background:var(--btn);color:var(--acc-ink);
   border-radius:var(--r-md);padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease);
 }
-#btnCharge:hover{background:var(--acc-hover)}
+#btnCharge:hover{background:var(--btn-hover)}
 #btnCharge:active{transform:scale(0.99)}
 #btnCharge .cl small{display:block;font-size:12px;font-weight:600;opacity:0.88}
 #btnCharge .cl b{display:block;font:800 20px/1.15 var(--font-display);letter-spacing:-0.025em}
@@ -612,13 +614,13 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .trk small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:inherit}
 .order .trk i{display:flex;gap:3px;margin-bottom:var(--s-1)}
 .order .trk i u{width:16px;height:5px;border-radius:3px;background:var(--trk-off)}
-.order .trk i u.on{background:var(--acc)}
+.order .trk i u.on{background:var(--bar)}
 .order .adv{
   width:88px;height:44px;flex:none;padding:0 3px;border:1px solid var(--acc-rule);border-radius:var(--r-sm); /* one size for every step, long text wraps */
   font:700 13px/1.2 var(--font-sans);background:var(--acc-soft);color:var(--acc);cursor:pointer;
   transition:transform var(--dur-micro) var(--ease);
 }
-.order .adv:hover,.order[data-s=Ready] .adv{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.order .adv:hover,.order[data-s=Ready] .adv{background:var(--btn);color:var(--acc-ink);border-color:var(--btn)}
 .order .adv:active{transform:scale(0.95)}
 
 /* ===== TAB 3: CLOSING (TUTUP KASIR) ===== */
@@ -700,8 +702,8 @@ a.srow,button.srow{cursor:pointer}
 .set-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .set-ico.ok{background:var(--ok-soft);color:var(--ok)}
 .set-sw{position:relative;width:52px;height:32px;flex:none;border-radius:var(--r-pill);border:0;padding:0;background:var(--line-strong);cursor:pointer;transition:background-color var(--dur-micro) var(--ease)}
-.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .25);transition:transform var(--dur-micro) var(--ease)}
-.set-sw[aria-checked=true]{background:var(--acc)}
+.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--thumb);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .25);transition:transform var(--dur-micro) var(--ease)}
+.set-sw[aria-checked=true]{background:var(--btn)}
 .set-sw[aria-checked=true]::after{transform:translateX(20px)}
 .set-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--fill);flex:none}
 .set-seg button{min-height:38px;min-width:60px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
@@ -736,9 +738,9 @@ a.srow,button.srow{cursor:pointer}
 #tabCloseLbl{white-space:nowrap}
 #tabbar #btnScan{
   justify-self:center;width:78px;height:78px;margin-top:-34px;border-radius:50%;
-  background:var(--acc);color:var(--acc-ink);border:5px solid var(--bg);font-weight:700;gap:2px;
+  background:var(--btn);color:var(--acc-ink);border:5px solid var(--bg);font-weight:700;gap:2px;
 }
-#tabbar #btnScan:hover{background:var(--acc-hover)}
+#tabbar #btnScan:hover{background:var(--btn-hover)}
 #tabbar #btnScan svg{width:22px;height:22px;stroke-width:1.8}
 #tabbar #btnScan span{font-size:11px;line-height:1.05}
 
@@ -872,7 +874,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto}
 #toast.bad{background:var(--toast-bad-bg);color:var(--toast-bad-ink)}
 #toast.act{display:flex;align-items:center;gap:var(--s-3);padding-right:var(--s-1)}
-#toast .tact{appearance:none;border:0;background:var(--charge-pill-bg);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
+#toast .tact{appearance:none;border:0;background:color-mix(in oklch,currentColor 20%,transparent);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
 #toast .tact.wa{background:var(--ok-soft);color:var(--ok);min-height:40px}
 
 /* Lock Screen */
@@ -1036,11 +1038,11 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 }
 
 /* Gradient buttons: main actions shade lighter red to deep maroon; plain buttons get a soft raised shade. Disabled stays flat. */
-.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent}
-.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
+.btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);border-color:transparent}
+.btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);filter:brightness(1.06)}
 /* Save buttons that wait for the server (morph): a circle with a turning ring, then full size again in green with what was done, or burgundy with Gagal. */
 :is(.btn,.adv).mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
-.btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
+.btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
 .btn.primary.mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
 .btn.primary.mo.go[disabled]{--s:cubic-bezier(.3,.2,.2,1);clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s var(--s),color .24s var(--s)} /* --s: moves at once; with --e the words were gone before the button shrank */
 .btn.primary.mo.ok[disabled]{border-color:var(--ok);box-shadow:inset 0 0 0 400px var(--ok)}
@@ -1059,14 +1061,14 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 .mo.go.go::after{inset:-1px calc(50% - var(--h) / 2);border-radius:calc(var(--h) / 2);transition-timing-function:cubic-bezier(.3,.2,.2,1)}
 .sqbtn.mo.go.go::after{inset:calc(50% - 28px);border-radius:28px}
 :is(.btn.take,.btn.step,.order .adv).mo.mo[disabled]{--bd:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));border-color:transparent}
-:is(.btn.take,.btn.step,.order .adv).mo.mo.bad[disabled]{--bd:var(--acc)}
+:is(.btn.take,.btn.step,.order .adv).mo.mo.bad[disabled]{--bd:var(--btn)}
 /* Proses, Tandai siap and the status squares: burgundy ring on their own soft fill, then green like Ambil, or Gagal */
 :is(.btn.step,.order .adv):not(.take,.topay).mo[disabled]{--bd:var(--acc-rule);opacity:1;cursor:progress;background:var(--acc-soft);box-shadow:inset 0 0 0 400px transparent}
 .order.owe .adv:not(.take,.topay).mo[disabled]{background:var(--card)}
 :is(.btn.step,.order .adv):not(.take,.topay).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
 :is(.btn.step,.order .adv):not(.take,.topay).mo .ring{stroke:var(--acc)}
 :is(.btn.step,.order .adv):not(.take,.topay).mo.mo.ok[disabled]{--bd:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px var(--ok-soft)}
-:is(.btn.step,.order .adv):not(.take,.topay).mo.mo.bad[disabled]{--bd:var(--acc);box-shadow:inset 0 0 0 400px var(--acc)}
+:is(.btn.step,.order .adv):not(.take,.topay).mo.mo.bad[disabled]{--bd:var(--btn);box-shadow:inset 0 0 0 400px var(--btn)}
 .btn.take.mo[disabled],.order .adv.take.mo{opacity:1;cursor:progress;background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px transparent}
 :is(.btn.take,.order .adv).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
 .order .adv.mo.go{clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
@@ -1074,7 +1076,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 .btn.sqbtn.mo.go[disabled]{clip-path:inset(calc(50% - 28px) calc(50% - 28px) round 28px);transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
 .btn.sqbtn.mo .ring{width:32px;height:32px;margin:-16px 0 0 -16px;stroke-width:2.6;stroke:var(--acc-ink)}
 .take.mo .ring,.btn.sqbtn.take.mo .ring{stroke:var(--ok)}
-:is(.btn,.order .adv).take.mo.bad[disabled]{border-color:var(--acc);box-shadow:inset 0 0 0 400px var(--acc)}
+:is(.btn,.order .adv).take.mo.bad[disabled]{border-color:var(--btn);box-shadow:inset 0 0 0 400px var(--btn)}
 .sqbtn .say{flex-direction:column}
 .adv .say{inset:0 2px;gap:4px}.adv .say svg{width:18px;height:18px}
 @keyframes moTurn{to{transform:rotate(1turn)}}
@@ -1089,8 +1091,8 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 .topay{position:relative;--pulse:var(--acc)}
 .take::after,.topay::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 4px color-mix(in oklch,var(--pulse,var(--ok)) 38%,transparent);pointer-events:none;animation:takePulse 1.8s ease-in-out infinite}
 @keyframes takePulse{0%,100%{opacity:0}50%{opacity:1}}
-#btnCharge,#tabbar #btnScan{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);border-color:transparent;color:var(--acc-ink)}
-#btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);filter:brightness(1.06)}
+#btnCharge,#tabbar #btnScan{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);border-color:transparent;color:var(--acc-ink)}
+#btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);filter:brightness(1.06)}
 #tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
 </style>
 <style id="pageStyle"></style>
@@ -1117,7 +1119,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 @keyframes tabIn{from{opacity:0;transform:translateX(var(--dx,0px))}}
 #tabbar button[data-tab]:active{transform:none}#tabbar button[data-tab] svg{transition:transform var(--dur-micro) var(--ease)}#tabbar button[data-tab]:active svg{transform:scale(.88);transition-duration:90ms} /* the icon gives way, not the button: its highlight may glide */
 .seg{isolation:isolate}.seg button{position:relative}.seg button.on{background:none}
-.seg button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--acc)}
+.seg button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--btn)}
 .svc.just{animation:svcPop .32s var(--ease)} /* the tapped service gives a small bounce */
 @keyframes svcPop{40%{transform:scale(1.035)}}
 .svc.just .tick{animation:tickIn .34s cubic-bezier(.34,1.56,.64,1)} /* its tick pops in */
@@ -1131,7 +1133,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 @media (hover:hover) and (pointer:fine){.svc:hover{scale:1.015}}
 .chip,.seg button,.btn,.svc,.order,.x{transition:scale .3s cubic-bezier(0,0,.5,1),transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
 .chip{position:relative;isolation:isolate}
-.chip::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,color-mix(in oklch,var(--acc),white 22%) 0%,var(--acc) 50%,var(--acc-lo) 100%);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
+.chip::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
 .chip.on:not(.debt)::after{opacity:1}
 .chip.on:not(.debt),.pcard .chip.on:not(.debt){background:var(--card);border-color:transparent;color:var(--acc-ink)}
 /* Windows: the dark behind them fades too. Closing: leave() in the script. */
