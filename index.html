@@ -424,6 +424,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .grid .svc>:not(b){flex:none}
 .svc.in :is(.pr,small,.for){color:var(--acc)}
 .svc .pr{margin:0}
+.rcit .kv>span{white-space:nowrap}
 .svc .tick{top:auto;bottom:var(--s-3)}
 .svc :is(.pills,.for){position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px)}
 .svc .pills{width:auto;margin:0}
@@ -1296,7 +1297,8 @@ const SK = {
   rows: n => SK.wrap(Array.from({ length: n || 5 }, (_, i) => `<div class="sk-row"><div class="sk-col">${SK.bar([46, 58, 38, 52, 42][i % 5])}${SK.bar([30, 24, 34, 28, 22][i % 5], 'sm')}</div>${SK.bar(18, 'sm')}</div>`).join('')),
   card: () => SK.wrap(`<div class="sk-col">${SK.bar(40, 'sm')}${SK.bar(62, 'lg')}</div><div class="sk-col">${SK.bar(78)}${SK.bar(54)}${SK.bar(66)}</div>`, 'card sk-card')
 };
-const money = n => 'Rp ' + num(n);
+const money = n => 'Rp\u00a0' + num(n); // Rp and its number never stand on two lines
+const plain = s => String(s).replace(/\u00a0/g, ' '); // for the printer (it knows no such space) and for text that leaves the app
 /* currency text boxes: shows "Rp 50.000" while typing; curVal() reads the number back */
 const curFmt = n => (n === '' || n === null || n === undefined) ? '' : money(n);
 const curVal = v => Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0;
@@ -3151,7 +3153,7 @@ function waLink(phone, text) {
   const cc = S.settings.CountryCode || '';
   if (d.charAt(0) === '0') d = cc + d.slice(1);
   // The two slashes are split on purpose: Apps Script's page processing treats a literal // inside a string as a comment.
-  return 'https:/' + '/wa.me/' + d + '?text=' + encodeURIComponent(text);
+  return 'https:/' + '/wa.me/' + d + '?text=' + encodeURIComponent(plain(text));
 }
 const sendWa = o => o.phone ? window.open(waLink(o.phone, waText(o)), '_blank') : toast('No. HP pelanggan belum ada', true); // the popup must open from the tap itself
 /* Fill a WhatsApp text. A line whose placeholders are all empty is dropped, and so are empty brackets and a comma left before
@@ -3262,7 +3264,7 @@ async function receiptCanvas(o) {
 /* Share the receipt picture. On a phone this opens the share sheet (choose WhatsApp, then the customer).
    If the browser cannot share files, the picture is shown so it can be saved and attached in WhatsApp. */
 async function shareReceipt(o, withText) {
-  if (withText) { try { navigator.clipboard.writeText(waText(o)); } catch (e) {} } // backup: paste as caption if WhatsApp drops the text
+  if (withText) { try { navigator.clipboard.writeText(plain(waText(o))); } catch (e) {} } // backup: paste as caption if WhatsApp drops the text
   let blob;
   try {
     const cv = await receiptCanvas(o);
@@ -3471,7 +3473,7 @@ function renderDetail(o) {
     ${o.pickedAt ? `<div class="small muted">${mt('Diambil ' + esc(fmtDT(o.pickedAt)), o.pickedBy && 'Diserahkan oleh ' + esc(o.pickedBy))}</div>` : ''}
     ${noteParts(o.notes).pcs ? `<div class="small"><b>Jumlah: ${noteParts(o.notes).pcs} pcs</b></div>` : ''}${noteParts(o.notes).text ? `<div class="small">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     <hr>
-    ${o.items.map(i => `<div class="rcit"><div>${esc(i.name)}</div><div class="kv"><small class="muted">${qtyId(i.qty)} \u00d7${i.free ? '' : ' ' + money(i.price)}</small><span>${i.free ? 'Gratis' : money(i.base || i.total)}</span></div>${i.off || i.free ? `<div class="kv"><small class="muted">Promo ${esc(i.promo ? i.promo.name : '')}</small><span>${i.free ? '' : '-' + money(i.off)}</span></div>` : ''}</div>`).join('')}
+    ${o.items.map(i => `<div class="rcit"><div>${esc(i.name)}</div><div class="kv"><small class="muted">${qtyId(i.qty)} \u00d7${i.free ? '' : ' ' + money(i.price)}</small><span>${i.free ? 'Gratis' : money(i.base || i.total)}</span></div>${i.off || i.free ? `<div class="kv"><small class="muted">${/^promo\b/i.test(i.promo ? i.promo.name : '') ? '' : 'Promo '}${esc(i.promo ? i.promo.name : '')}</small><span>${i.free ? '' : '-' + money(i.off)}</span></div>` : ''}</div>`).join('')}
     <hr>
     ${o.discount ? `<div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
     <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
@@ -4281,7 +4283,7 @@ function closingText(rows) {
     else if (r.t === 'sign') L.push('', '', ln('_________', '_________'), ln(r.a, r.b));
     else L.push(ln(r.a, r.b));
   });
-  return L.join('\n').replace(/[^\x20-\x7E\n]/g, '?');
+  return plain(L.join('\n')).replace(/[^\x20-\x7E\n]/g, '?');
 }
 async function printClosing(rows) { // rows: another slip drawn the same way (top-up)
   if (ethOn() || (PR.dev && await ensurePrinter())) {
@@ -4378,7 +4380,7 @@ function receiptText(o) {
   { const np = noteParts(o.notes); if (np.pcs) L.push(bold(ln('Jumlah', np.pcs + ' pcs'))); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
   { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
     if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => prBrk(l, w)).map(ctr)); }
-  return L.join('\n').replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
+  return plain(L.join('\n')).replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
 }
 /* Text -> bytes, turning the \x01 / \x02 markers into ESC E 1 / ESC E 0 (bold on / off). */
 function encBold(te, str) {
@@ -4477,7 +4479,7 @@ async function printOrder(o, loads, copies) {
       const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
       if (ethOn()) for (; left > 1; left--) more.push(join());
       for (; left > 1; left--) { await sendBytes(join()); await new Promise(res => setTimeout(res, 1500)); } // time to print it: a small printer memory cannot hold two receipts
-      const asc = t => te.encode(String(t).replace(/[^\x20-\x7E\n]/g, '?'));
+      const asc = t => te.encode(plain(t).replace(/[^\x20-\x7E\n]/g, '?'));
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
         parts.push([...prInit(), 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('Load ' + k + '/' + n + '\n'),

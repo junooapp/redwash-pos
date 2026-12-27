@@ -1629,8 +1629,10 @@ body.ops-on #view{max-width:none;padding:0}
 @media (max-width:600px){
   #olSel{max-width:150px;height:34px;min-height:34px;font-size:12.5px;padding-left:var(--s-2)}
   .olk{height:34px;font-size:12px;line-height:32px;padding:0 var(--s-2);max-width:92px}
-  body.ol-on #olSel{max-width:104px}
+  body.ol-on #olSel{flex:none;max-width:138px;text-overflow:ellipsis}
+  body.ol-on .top-r{flex:none}
   body.ol-on #top .hbt{min-width:32px}
+  body.ol-on #top .hbt b{display:none} /* the outlet's name needs the room */
   body.ol-on #top:has(#opsSync:not([hidden])) .hbt{display:none} /* Operasional on a phone: no room beside the save sign */
   .ol-split .ol-s{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ol-split .ol-s>div{grid-column:1/-1}
@@ -1899,6 +1901,40 @@ details[open]::details-content{height:auto;opacity:1}
   .head:has(#cImp)::after{content:"";order:1;flex:0 0 100%}
   #view .head:has(#cImp) .btn{order:2;flex:1 1 auto}
   #view .head:has(#cImp) #cAdd{order:0;flex:none}
+  .head:not(:has(:is(.hback,.sub,#cImp))){display:flex;flex-wrap:wrap} /* buttons that do not fit beside the title go below it */
+  .head:not(:has(:is(.hback,.sub,#cImp))) .ltitle{flex:1 0 auto}
+  #cDep .swval:has(#cDepOut){flex-wrap:wrap} /* a customer with saldo has two buttons: they share the row below the amount */
+  #cDep .swval:has(#cDepOut) b{flex:1 0 100%}
+  #cDep .swval:has(#cDepOut) .btn{flex:1 1 0}
+  /* long customer names are shown whole: in Transaksi on a line of their own, in Hutang beside the WhatsApp button */
+  #view table.rc:is(.cx-o,.cx-pay) td:nth-child(3){white-space:normal;overflow:visible}
+  #view table.rc:is(.cx-o,.cx-pay) .tx-cn{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+  #view table.rc.cx-d td:first-child{white-space:normal;overflow:visible;overflow-wrap:anywhere;padding-right:var(--s-6)}
+}
+@media (max-width:640px){#view .ol-split .ol-s>span b,table.rc:is(.tu-mini,.cx-dd) td.num,table.rc:is(.tu-mini,.cx-dd) td.num b{white-space:nowrap}}
+@media (max-width:374px){ /* the narrowest phones: slightly smaller, so an amount in millions stays whole */
+  #view .ol-split .ol-s>span b,#view table.rc td.num,#view table.rc td.num b,#modal table.rc td.num,#modal table.rc td.num b{font-size:12.5px;letter-spacing:-.03em;white-space:nowrap}
+  #view .kpi:not(.acc) b{font-size:15px;letter-spacing:-.03em;white-space:nowrap}
+}
+/* computer: a long name wraps, so the last column stays in view */
+@media (min-width:1025px){
+  #view table:is(.cx-c,.cx-d) :is(td.c-nm,td:first-child){white-space:normal;min-width:130px}
+  #view table:is(.cx-o,.cx-pay) .tx-cn{white-space:normal;overflow:visible}
+}
+@media (min-width:1025px) and (max-width:1279px){
+  table.cx-c :is(th,td){padding-left:5px;padding-right:5px}
+  table.cx-c :is(td.c-lv,td.c-jn){white-space:normal;min-width:78px}
+  #view table.cx-c td.c-nm{min-width:108px}
+  table.cx-d :is(th,td){padding-left:7px;padding-right:7px}
+  #view table.cx-o td.trunc{max-width:70px}
+}
+@media (min-width:1025px) and (max-width:1199px){ /* one date column, the one the list is sorted by, like the cards */
+  table.cx-c:not(.by-jn) :is(th,td):nth-last-child(2),table.cx-c.by-jn :is(th,td):nth-last-child(3){display:none}
+  .tu-two{grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:1025px) and (max-width:1100px){
+  #view table:is(.cx-c,.cx-o) :is(th,td){padding-left:3px!important;padding-right:3px!important}
+  #view table.cx-c td.c-nm{min-width:90px}
 }
 @media (max-width:600px){#view .cus-top>.card>.swrow{background:none;border:0;border-radius:0;padding:0}} /* Kategori: one card, no box inside it */
 /* Tablet, customer details: the numbers stand in three even columns, like the cards in the lists */
@@ -2071,7 +2107,7 @@ document.addEventListener('change', e => {
   RC.clear(); A.rep.data = null; A.tx.last = null; show(A.tab);
 });
 const num = n => Math.round(Number(n) || 0).toLocaleString('id-ID');
-const money = n => (n < 0 ? '-' : '') + 'Rp ' + num(Math.abs(n));
+const money = n => (n < 0 ? '-' : '') + 'Rp\u00a0' + num(Math.abs(n)); // Rp and its number never stand on two lines
 /* Additional feature switches (Settings > Additional). Default-on switches stay on unless explicitly 'false'. */
 const defOn = v => !/^(false|0|off|no)$/i.test(String(v == null ? 'true' : v));
 const loyaltyOn = () => defOn(A.settings && A.settings.LoyaltyOn);
@@ -3358,7 +3394,7 @@ function csvSafe(v) {
   return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }
 function downloadCsv(name, head, lines) {
-  const q = v => '"' + csvSafe(v).replace(/"/g, '""') + '"';
+  const q = v => '"' + csvSafe(v).replace(/\u00a0/g, ' ').replace(/"/g, '""') + '"';
   const text = '\ufeff' + [head].concat(lines).map(l => l.map(q).join(',')).join('\r\n');
   try {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -3980,7 +4016,7 @@ function editPromo(v) {
   };
   m.oninput = m.onchange = m.onclick = paintTerms; paintTerms();
   $('#pQuota', m).onblur = $('#pStart', m).onblur = () => { if (!read().quota || $('#pStart', m).value) return; $('#pStart', m).value = ymd(new Date()); paintTerms(); }; // a quota is counted from the start date
-  $('#pCopy', m).onclick = () => navigator.clipboard.writeText(promoTerms(read())).then(() => toast('Syarat dan ketentuan disalin'), () => toast('Tidak bisa menyalin. Tekan lama teksnya, lalu salin.', true));
+  $('#pCopy', m).onclick = () => navigator.clipboard.writeText(promoTerms(read()).replace(/\u00a0/g, ' ')).then(() => toast('Syarat dan ketentuan disalin'), () => toast('Tidak bisa menyalin. Tekan lama teksnya, lalu salin.', true));
   $('#pCancel', m).onclick = closeModal;
   $('#pSave', m).onclick = async ev => {
     const p = read(), type = p.type;
@@ -4572,7 +4608,7 @@ function waUrl(phone, text) {
   if (!d) return '';
   const cc = String((A.settings && A.settings.CountryCode) || '').replace(/\D/g, '');
   if (d.charAt(0) === '0') d = cc + d.slice(1);
-  return 'https:/' + '/wa.me/' + d + '?text=' + encodeURIComponent(text);
+  return 'https:/' + '/wa.me/' + d + '?text=' + encodeURIComponent(text.replace(/\u00a0/g, ' '));
 }
 const plainName = n => String(n || '').replace(/\s+\d{4}$/, ''); // "Budi 1234" -> "Budi"
 const shopName = () => (A.settings && A.settings.ShopName) || '';
@@ -7036,7 +7072,7 @@ const pad2 = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 const today = () => ymd(new Date());
 const dayShift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
-const rp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+const rp = n => 'Rp\u00a0' + Math.round(+n || 0).toLocaleString('id-ID');
 const num = n => Math.round(+n || 0).toLocaleString('id-ID');
 const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const fmtDate = s => { const [y, m, d] = String(s).split('-').map(Number); if (!y) return s || '-'; return new Date(y, m - 1, d).toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short', year:'numeric'}); };
