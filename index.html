@@ -3210,11 +3210,11 @@ function waText(o) {
       name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
       status: o.balance > 0 ? owes(o) + ': ' + money(o.balance) + '.' : '' });
   }
-  const lines = o.items.map(i => `- ${i.name} x ${qtyId(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n');
+  const lines = o.items.map(i => `- ${i.name} x ${qtyId(i.qty)} = ${i.free ? 'Gratis' : money(i.total)}`).join('\n') + (o.discount > 0 ? '\nDiskon: -' + money(o.discount) : ''), off = o.status === 'Void';
   return fillTpl(s.WaReceipt || '*{shop}*\nOutlet {outlet}\n{address}\nPesanan {order}\n{items}\nTotal: {total}\n{status}\n{due}{footer}', {
     name: nm, shop: s.ShopName, outlet: s.OutletName || '', address: olAddr(), phone: s.Phone || '', order: o.orderNo, items: lines, total: money(o.total), paid: money(o.paid), balance: money(o.balance),
-    status: paidRows(o).filter(r => r[1] > 0).map(([a, n]) => a + ': ' + money(n) + '\n').join('') + (o.balance > 0 ? owes(o) + ': ' + money(o.balance) : 'Status: ' + (zeroBy(o) || 'Lunas')) + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : '') + ptsRows(o).map(([a, b]) => '\n' + a + ': ' + b).join(''),
-    due: o.dueDate ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: footerWith(s, ymd(new Date())) });
+    status: paidRows(o).filter(r => r[1] > 0).map(([a, n]) => a + ': ' + money(n) + '\n').join('') + (off ? 'Status: Dibatalkan' : o.balance > 0 ? owes(o) + ': ' + money(o.balance) : 'Status: ' + (zeroBy(o) || 'Lunas')) + (o.saldoLeft != null ? '\nSisa saldo: ' + money(o.saldoLeft) : '') + ptsRows(o).map(([a, b]) => '\n' + a + ': ' + b).join(''),
+    due: o.dueDate && !off ? 'Estimasi selesai: ' + fmtDID(o.dueDate) + '\n' : '', footer: off ? '' : footerWith(s, ymd(new Date())) }); // cancelled: nothing to pick up
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -3921,8 +3921,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 
 /* ======================= CLOSING ======================= */
 async function loadClosing() {
-  const d = $('#clDate').value || ymd(new Date());
-  $('#clDate').value = d;
+  const t = ymd(new Date()), v = $('#clDate').value, d = !v || v > t ? t : v; // never a day that has not come yet
+  $('#clDate').max = t; $('#clDate').value = d;
   if (!$('#clBody').children.length) $('#clBody').innerHTML = SK.card();
   try { S.cl = await rpc('getClosing', d); renderClosing(); } catch (e) { fail(e); }
 }

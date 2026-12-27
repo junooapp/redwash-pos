@@ -4104,7 +4104,7 @@ function renderTx() {
   const rows = sorted.slice(T.page * PAGE, T.page * PAGE + PAGE);
   let sums, table;
   if (T.mode === 'orders') {
-    sums = `<span>${r.count} pesanan</span><span>Total <b>${money(r.sumTotal)}</b></span><span>Dibayar <b>${money(r.sumPaid)}</b></span><span>Belum bayar <b class="${r.sumBalance > 0 ? 'neg' : ''}">${money(r.sumBalance)}</b></span>`;
+    const vo = r.voids || 0; sums = `<span>${vo && vo === r.count ? '' : r.count - vo + ' pesanan'}${vo && vo < r.count ? ', ' : ''}${vo ? vo + ' dibatalkan' : ''}</span><span>Total <b>${money(r.sumTotal)}</b></span><span>Dibayar <b>${money(r.sumPaid)}</b></span><span>Belum bayar <b class="${r.sumBalance > 0 ? 'neg' : ''}">${money(r.sumBalance)}</b></span>`;
     table = `<thead><tr><th>Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Item</th><th class="num">Total</th><th class="num">Dibayar</th><th></th><th>Pembayaran</th><th>Status</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(o => `<tr class="click" data-no="${esc(o.orderNo)}"><td><b>${esc(o.orderNo)}</b></td>${dtCell(o.createdAt)}
         <td><span class="ino">${esc(o.orderNo)}</span> <span class="tx-cn">${esc(o.customer)}</span><span class="tb">${esc(fmtDT(o.createdAt))}</span>${o.phone ? `<div class="muted small">${esc(o.phone)}</div>` : ''}</td><td class="trunc" title="${esc(itemsId(o.itemsText))}">${esc(itemsId(o.itemsText))}</td>
@@ -4115,7 +4115,7 @@ function renderTx() {
     const ordTot = r.orderTotal != null ? r.orderTotal : (r.total - (r.topTotal || 0));
     sums = `<span>${r.count} catatan</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Top-up <b>${money(r.topTotal || 0)}</b></span>${r.bonusTotal ? `<span>Diskon bonus saldo (tidak masuk Omset) <b>${money(r.bonusTotal)}</b></span>` : ''}` +
       (r.cashInTotal != null ? `<span>Uang masuk cash &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
-      Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(m)} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
+      Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(payN(m))} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
     table = `<thead><tr><th>Tanggal</th><th>Pesanan</th><th>Pelanggan</th><th>Metode</th><th>Jenis</th><th class="num">Jumlah</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(p => `<tr class="click" data-no="${esc(p.orderNo)}">${dtCell(p.date)}<td><b>${esc(p.orderNo)}</b></td><td><span class="ino">${esc(p.orderNo)}</span> <span class="tx-cn">${esc(p.customer)}</span><span class="tb">${esc(fmtDT(p.date))}</span></td>
         <td><span class="lb">Metode</span>${esc(payN(p.method))}</td><td>${badge(p.type, p.type === 'Refund' ? 'Void' : (p.type === 'Topup' ? 'Received' : 'Paid'))}</td><td class="num ${p.amount < 0 ? 'neg' : ''}"><span class="lb">Jumlah</span>${money(p.amount)}</td><td class="small"><span class="lb">Kasir</span>${esc(p.cashier || '-')}</td></tr>`).join('')}</tbody>`;
@@ -4135,8 +4135,8 @@ async function orderDetail(no) {
       <div class="muted small" style="margin:4px 0 12px">${mt(esc(o.orderNo), esc(fmtDT(o.createdAt)), esc(o.phone), o.cashier && 'Kasir ' + esc(o.cashier))}</div>
       ${o.dueDate ? `<div class="small">Estimasi selesai ${esc(fmtD(o.dueDate))}</div>` : ''}${o.pickedUpAt ? `<div class="small">${mt('Diambil ' + esc(fmtDT(o.pickedUpAt)), o.pickedBy && 'Diserahkan oleh ' + esc(o.pickedBy))}</div>` : ''}
       ${(m => (m ? `<div class="small">Jumlah: ${m[1]}</div>` : '') + (m && !m[2] || !o.notes ? '' : `<div class="small">Catatan: ${esc(m ? m[2] : o.notes)}</div>`))(String(o.notes || '').match(/^\[(\d+ (?:Load|pcs))\]\s*(?:\| )?([^]*)$/))}<hr>
-      ${o.items.map(i => `<div class="kv"><span>${esc(i.name)} <span class="muted">${qtyId(i.qty)} × ${num(i.price)}</span></span><span>${money(i.base || i.total)}</span></div>
-        ${i.off ? `<div class="kv small pos"><span>Promo: ${esc(i.promo ? i.promo.name : '')}</span><span>-${money(i.off)}</span></div>` : ''}`).join('')}<hr>
+      ${o.items.map(i => `<div class="kv"><span>${esc(i.name)} <span class="muted">${qtyId(i.qty)}${i.free ? '' : ' × ' + num(i.price)}</span></span><span>${i.free ? 'Gratis' : money(i.base || i.total)}</span></div>
+        ${i.off || i.free ? `<div class="kv small pos"><span>Promo: ${esc(i.promo ? i.promo.name : '')}</span><span>${i.free ? '' : '-' + money(i.off)}</span></div>` : ''}`).join('')}<hr>
       ${o.discount ? `<div class="kv"><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div class="kv"><span>Diskon</span><span>-${money(o.discount)}</span></div>` : ''}
       <div class="kv"><b>Total</b><b>${money(o.total)}</b></div>${o.paid ? `<div class="kv"><span>Dibayar</span><span>${money(o.paid)}</span></div>` : ''}
       ${o.balance > 0 && o.paid ? `<div class="kv neg"><b>Sisa bayar</b><b>${money(o.balance)}</b></div>` : ''}
@@ -4162,7 +4162,7 @@ async function exportCsv(ev) {
     lines = r.rows.map(o => [o.orderNo, o.createdAt, o.customer, o.phone, itemsId(o.itemsText), o.subtotal, o.discount, o.total, o.paid, o.balance, STID[o.payStatus] || o.payStatus, STID[o.status] || o.status, o.dueDate, o.notes, o.cashier]);
   } else {
     head = ['Tanggal', 'Pesanan', 'Pelanggan', 'Metode', 'Jenis', 'Jumlah', 'Kasir'];
-    lines = r.rows.map(p => [p.date, p.orderNo, p.customer, p.method, STID[p.type] || p.type, p.amount, p.cashier]);
+    lines = r.rows.map(p => [p.date, p.orderNo, p.customer, payN(p.method), STID[p.type] || p.type, p.amount, p.cashier]);
   }
   if (downloadCsv('laundry-' + (mode === 'orders' ? 'pesanan' : 'pembayaran') + '-' + ymd(new Date()) + '.csv', head, lines)) csvDone(r);
 }
@@ -4188,6 +4188,12 @@ function paintToClose(todo, counted) {
     try { closeDayForm(await rpc('dayToClose', todo[b.dataset.tc].date, todo[b.dataset.tc].outlet), todo[b.dataset.tc]); morphOff(b); } catch (err) { fail(err); await morphBad(b, err); }
   };
 }
+/* Closing forms: above the limit in Pengaturan the note is required (the server refuses it too). Returns true while it is missing. */
+function noteNeeded(m, id, diff) {
+  const lim = alertsOn() ? Number(A.settings.CashAlertAmt) || 0 : 0, need = lim > 0 && Math.abs(diff) > lim;
+  $('#' + id + 'L', m).textContent = need ? 'Catatan wajib, selisih lebih dari ' + money(lim) : 'Catatan (opsional)';
+  return need && !$('#' + id, m).value.trim();
+}
 function closeDayForm(d, t) {
   const kv = (a, b) => `<div class="kv" style="margin-bottom:6px"><span>${a}</span><b>${b}</b></div>`;
   const m = openModal(`<div class="mhd"><h3>${t.kind === 'auto' ? 'Hitung kas' : 'Tutup kasir'} ${esc(fmtD(d.date))}</h3><button class="xbtn" id="tcX" type="button" aria-label="Tutup">&times;</button></div>
@@ -4197,18 +4203,19 @@ function closeDayForm(d, t) {
     ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${kv(d.today ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
     <label class="field"><span>Kas dihitung</span><input id="tcN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0"></label>
     ${kv('Selisih', '<span id="tcD">-</span>')}
-    <label class="field"><span>Catatan (opsional)</span><input id="tcNote" maxlength="300" autocomplete="off"></label>
+    <label class="field"><span id="tcNoteL">Catatan (opsional)</span><input id="tcNote" maxlength="300" autocomplete="off"></label>
     <div class="acts"><button class="btn" data-ic="close" id="tcNo" type="button">Batal</button>${d.today || d.last ? '' : '<button class="btn" data-ic="lock" id="tcBlind" type="button">Tutup tanpa hitung</button>'}<button class="btn primary" data-ic="save" id="tcOk" type="button">Simpan</button></div>`);
   const inp = $('#tcN', m), val = () => inp.value.replace(/\D/g, '');
   inp.oninput = () => {
     const v = val(), x = Number(v) - d.expected, o = $('#tcD', m);
     inp.value = v === '' ? '' : money(Number(v));
     o.textContent = v === '' ? '-' : x === 0 ? 'Cocok' : money(Math.abs(x)) + (x < 0 ? ' kurang' : ' lebih');
-    o.className = v === '' ? '' : x === 0 ? 'pos' : 'neg';
+    o.className = v === '' ? '' : x === 0 ? 'pos' : 'neg'; noteNeeded(m, 'tcNote', v === '' ? 0 : x);
   };
   $('#tcX', m).onclick = $('#tcNo', m).onclick = closeModal;
   const send = blind => async ev => {
     if (!blind && val() === '') { inp.focus(); return toast('Isi kas yang dihitung', true); }
+    if (!blind && noteNeeded(m, 'tcNote', Number(val()) - d.expected)) { $('#tcNote', m).focus(); return toast('Isi catatan', true); }
     const bs = $$('.acts .btn', m); bs.forEach(b => { b.disabled = true; });
     const ok = await saving(ev.currentTarget, () => rpc('closeDay', { date: d.date, outlet: t.outlet, counted: Number(val()), notes: $('#tcNote', m).value.trim(), blind }), blind ? 'Kasir ditutup' : 'Tersimpan');
     if (!ok) return bs.forEach(b => { b.disabled = false; });
@@ -4229,20 +4236,21 @@ function editCloseForm(c) {
     ${kv('Cash hari itu', money(cash))}${kv('Seharusnya di laci hari itu', '<span id="ceE"></span>')}
     <label class="field"><span>Kas dihitung</span><input id="ceN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0" value="${auto ? '' : esc(money(c.counted))}"></label>
     ${kv('Selisih', '<span id="ceD"></span>')}
-    <label class="field"><span>Catatan (opsional)</span><input id="ceNote" maxlength="300" autocomplete="off" value="${auto ? '' : esc(c.notes || '')}"></label>
+    <label class="field"><span id="ceNoteL">Catatan (opsional)</span><input id="ceNote" maxlength="300" autocomplete="off" value="${auto ? '' : esc(c.notes || '')}"></label>
     <div class="acts"><button class="btn" data-ic="close" id="ceNo" type="button">Batal</button><button class="btn primary" data-ic="save" id="ceOk" type="button">Simpan perubahan</button></div>`);
   const O = $('#ceO', m), N = $('#ceN', m), val = i => i.value.replace(/\D/g, '');
   const calc = () => {
     const exp = Number(val(O)) + cash, x = Number(val(N)) - exp, d = $('#ceD', m), no = val(O) === '' || val(N) === '';
     $('#ceE', m).textContent = money(exp);
     d.textContent = no ? '-' : x === 0 ? 'Cocok' : money(Math.abs(x)) + (x < 0 ? ' kurang' : ' lebih');
-    d.className = no ? '' : x === 0 ? 'pos' : 'neg';
+    d.className = no ? '' : x === 0 ? 'pos' : 'neg'; return noteNeeded(m, 'ceNote', no ? 0 : x);
   };
   [O, N].forEach(i => { i.oninput = () => { const v = val(i); i.value = v === '' ? '' : money(Number(v)); calc(); }; });
   calc();
   $('#ceX', m).onclick = $('#ceNo', m).onclick = closeModal;
   $('#ceOk', m).onclick = async ev => {
     const miss = [O, N].find(i => val(i) === ''); if (miss) { miss.focus(); return toast(miss === O ? 'Isi kas awal' : 'Isi kas yang dihitung', true); }
+    if (calc()) { $('#ceNote', m).focus(); return toast('Isi catatan', true); }
     const bs = $$('.acts .btn', m); bs.forEach(b => { b.disabled = true; });
     const ok = await saving(ev.currentTarget, () => rpc('editClosing', { date: c.date, outlet: c.outlet, opening: Number(val(O)), counted: Number(val(N)), notes: $('#ceNote', m).value.trim() }), 'Tersimpan');
     if (!ok) return bs.forEach(b => { b.disabled = false; });
@@ -5301,7 +5309,7 @@ function vTopups() {
     let r = T.last; if (!r || !r.rows.length) return toast('Belum ada data untuk diekspor', true);
     try { r = await allRows(r, 'topups', T.f, ev.currentTarget); } catch (e) { return fail(e); }
     if (downloadCsv('laundry-saldo-' + ymd(new Date()) + '.csv', ['Tanggal', 'Pelanggan', 'HP', 'Jenis', 'Pesanan', 'Metode', 'Catatan', 'Jumlah', 'Termasuk bonus', 'Saldo setelah', 'Oleh'],
-      r.rows.map(x => [x.date, x.customer, x.phone, tuLbl(x.type), x.orderNo, x.method, x.note, x.amount, x.bonus, x.balance, x.by]))) csvDone(r);
+      r.rows.map(x => [x.date, x.customer, x.phone, tuLbl(x.type), x.orderNo, payN(x.method), x.note, x.amount, x.bonus, x.balance, x.by]))) csvDone(r);
   };
   if ($('#tuAdd')) $('#tuAdd').onclick = openTopup;
   loadTopups();
@@ -5827,7 +5835,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
         </div></div>
       </div>
 
-      <div class="card set-card"><div class="set-h"><h3>Tutup kasir otomatis${tip('Paling awal 19:00, paling lambat 23:30. Kasir tetap bisa menghitung kas sesudahnya.')}</h3><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Tutup kasir otomatis"><span></span></label></div>
+      <div class="card set-card"><div class="set-h"><h3>Tutup kasir otomatis${tip('Paling lambat 23:30. 30 menit sesudahnya diperiksa sekali lagi: kasir yang masih terbuka atau dibuka lagi ikut ditutup. Kas tetap bisa dihitung sesudahnya.')}</h3><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Tutup kasir otomatis"><span></span></label></div>
         <div id="sAcBox"><label class="field"><span>Jam tutup</span><input id="sAcTime" type="time" max="23:30" value="${esc(s.AutoCloseTime || '21:00')}"></label></div>
       </div>
 
@@ -8465,7 +8473,7 @@ const report = {
       const vr = RP_SEWA_AUTO.map(k => ({v: 1, src: 'Sewa', jenis: 'Pemasukan', kategori: k, nominal: rpSewaCat(ry, rm, k)})).concat([{v: 1, src: 'Auto', jenis: 'Pengeluaran', kategori: 'Uwash', nominal: rpUwash(ry, rm)}]).filter(x => x.nominal > 0);
       const grp = (j, c) => {
         const l = rs.filter(r => r.jenis === j && !rpIsAuto(r)).concat(vr.filter(x => x.jenis === j)).sort((a, b) => String(a.kategori).localeCompare(String(b.kategori), 'id'));
-        const tot = sum(j === 'Pengeluaran' ? l.filter(r => r.kategori !== 'Deposit Daus') : l, 'nominal');
+        const tot = sum(l.filter(r => r.kategori !== (j === 'Pengeluaran' ? 'Deposit Daus' : 'Sewa Tempat TL')), 'nominal'); // shown in the list, but not part of Ringkasan
         return l.length ? `<tr class="g ${c}"><td colspan="2">${j}</td><td class="n">${num(tot)}</td></tr>` + l.map(r => r.v
           ? `<tr class="v"><td class="d">${r.src}</td><td class="k">${esc(r.kategori)}${RP_TL_ALWAYS.includes(r.kategori) ? '<span class="tlp">TL</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`
           : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMulti() && (r.jenis === 'Pengeluaran' || r.kategori === 'Laundry') ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
@@ -8535,9 +8543,10 @@ const report = {
       if (!tOpen) return;
       const cm = Array.from({length: 12}, (_, i) => { const c = rpCalc(ry, i + 1); return {m: i + 1, p: c.pend, e: c.peng, g: c.gross}; });
       const act = cm.map((x, i) => ({...x, i})).filter(x => x.p || x.e);
+      const nowM = today().slice(0, 7), ended = act.filter(x => ry + '-' + pad2(x.m) < nowM), cmp = ended.length >= 2 ? ended : []; // an unfinished month is not compared
       const lowGood = tMetric === 'e', mLabel = tMetric === 'g' ? 'Laba kotor' : tMetric === 'p' ? 'Pendapatan' : 'Pengeluaran';
-      const best = act.length ? act.reduce((a, b) => (lowGood ? b[tMetric] < a[tMetric] : b[tMetric] > a[tMetric]) ? b : a, act[0]) : null;
-      const worst = act.length ? act.reduce((a, b) => (lowGood ? b[tMetric] > a[tMetric] : b[tMetric] < a[tMetric]) ? b : a, act[0]) : null;
+      const best = cmp.length ? cmp.reduce((a, b) => (lowGood ? b[tMetric] < a[tMetric] : b[tMetric] > a[tMetric]) ? b : a, cmp[0]) : null;
+      const worst = cmp.length ? cmp.reduce((a, b) => (lowGood ? b[tMetric] > a[tMetric] : b[tMetric] < a[tMetric]) ? b : a, cmp[0]) : null;
       // Scale includes zero, so a loss month sits below the baseline instead of being flipped up.
       const vals = act.map(x => x[tMetric]), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), span = Math.max(1, hi - lo);
       const W = 320, top = 24, base = 108, gw = W / 12, Y = v => base - (v - lo) / span * (base - top), zy = Y(0);
@@ -8549,7 +8558,8 @@ const report = {
       const shortRp = v => { const a = Math.abs(v), t = a >= 1e6 ? (Math.round(a / 1e5) / 10 + 'jt') : a >= 1e3 ? Math.round(a / 1e3) + 'rb' : String(a); return (v < 0 ? '-' : '') + t.replace('.', ','); };
       const cur = cm[inspM - 1], prv = inspM > 1 ? cm[inspM - 2] : null, hasCur = cur && (cur.p || cur.e), hasPrv = prv && (prv.p || prv.e);
       let dl = '';
-      if (hasCur && hasPrv) {
+      if (hasCur && hasPrv && ry + '-' + pad2(inspM) >= nowM) dl = `<span class="rt-dl flat">${MONTHS[inspM - 2]} ${sg2(prv[tMetric])}</span>`;
+      else if (hasCur && hasPrv) {
         const a = cur[tMetric], b = prv[tMetric], pc = b ? Math.round((a - b) / Math.abs(b) * 100) : 0, up = a > b, good = lowGood ? !up : up;
         dl = `<span class="rt-dl ${a === b ? 'flat' : good ? 'up' : 'down'}">${a === b ? 'Sama' : (up ? '▲ ' : '▼ ') + (b ? Math.abs(pc) + '%' : shortRp(Math.abs(a - b)))}<i> vs ${MONTHS[inspM - 2]}</i></span>`;
       }
