@@ -2493,7 +2493,7 @@ function rpcRaw(method) {
       if (r && r.ok) return res(r.data);
       const m = (r && r.error) || 'Kesalahan tidak diketahui';
       if (m === 'AUTH') needPin();
-      if (m.indexOf('LOCKED:') === 0) { needPin('Terlalu banyak salah. Coba lagi dalam ' + m.slice(7) + ' menit.'); return rej(new Error('AUTH')); }
+      if (m.indexOf('LOCKED:') === 0) { needPin(m === 'LOCKED:admin' ? 'Akun terkunci. Minta admin membuka kunci.' : 'Terlalu banyak salah. Coba lagi dalam ' + m.slice(7) + ' menit.'); return rej(new Error('AUTH')); }
       rej(new Error(m));
     };
     const bad = e => { load(-1); rej(new Error((e && e.message) || 'Tidak bisa terhubung. Periksa internet.')); };
@@ -5323,7 +5323,7 @@ const LOG_ID = [
   [/^(Created|Updated|Deleted|Activated|Deactivated) (user|outlet) /, (m, a, b) => ({ Created: 'Dibuat', Updated: 'Diubah', Deleted: 'Dihapus', Activated: 'Diaktifkan', Deactivated: 'Dinonaktifkan' })[a] + ': ' + (b === 'user' ? 'pengguna' : b) + ' '],
   [/ \u00b7 (cashier|manager|supervisor|admin)\b|\((cashier|manager|supervisor|admin)\)/, (m, a, b) => { const t = LOG_ROLE[a || b]; return b ? '(' + t + ')' : ' \u00b7 ' + t; }],
   [/ \u00b7 PIN set$/, ' \u00b7 PIN diatur'], [/ \u00b7 inactive$/, ' \u00b7 nonaktif'], [/^Renamed outlet (\S+) to (\S+)/, 'Kode outlet $1 diganti $2'], [/ \u00b7 Operasional rows not moved$/, ' \u00b7 data Operasional belum pindah'],
-  [/^Unlocked: /, 'Kunci PIN dibuka: '], [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '], [/ \u00b7 fingerprint \u00b7 /, ' \u00b7 sidik jari \u00b7 '], [/^Fingerprint added/, 'Sidik jari diaktifkan'], [/^Fingerprint removed/, 'Sidik jari dihapus'],
+  [/ until an admin opens it \u00b7 (\d+) locks in a row$/, ' sampai dibuka admin \u00b7 $1 kali terkunci berturut-turut'], [/^Unlocked: /, 'Kunci PIN dibuka: '], [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '], [/ \u00b7 fingerprint \u00b7 /, ' \u00b7 sidik jari \u00b7 '], [/^Fingerprint added/, 'Sidik jari diaktifkan'], [/^Fingerprint removed/, 'Sidik jari dihapus'],
   [/^Imported (\d+) customers, skipped (\d+)$/, '$1 pelanggan diimpor, $2 dilewati'],
   [/^(Total .+?), paid /, '$1, dibayar '], [/^Discount (.+?) on subtotal /, 'Diskon $1 dari subtotal '], [/ \(includes ([^()]+?) from points\)/, ' (termasuk $1 dari poin)'], [/ \(includes ([^()]+?) tier\)/, ' (termasuk $1)'],
   [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],

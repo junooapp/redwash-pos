@@ -1773,9 +1773,9 @@ $('#pinLost').addEventListener('click', () => {
     if (n !== $('#fpNew2', body).value.trim()) return fieldErr($('#fpNew2', body), 'PIN baru tidak sama');
     btn.disabled = true;
     try {
-      const { id } = await rpc('forgotPin', { username: u, pin: n });
+      const { id, admin } = await rpc('forgotPin', { username: u, pin: n });
       btn.disabled = false;
-      if (!await waitAnswer(id, 'PIN baru untuk username ' + u + '. Minta supervisor, manager, atau admin menjawab di Back Office.', 'forgot', id.slice(-4).toUpperCase())) return;
+      if (!await waitAnswer(id, 'PIN baru untuk username ' + u + '. Minta ' + (admin ? 'admin' : 'supervisor, manager, atau admin') + ' menjawab di Back Office.', 'forgot', id.slice(-4).toUpperCase())) return;
       closeSheet(); $('#loginUser').value = u; $('#loginPass').value = n; doLogin();
     } catch (e) { btn.disabled = false; fail(e); }
   };
