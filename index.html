@@ -896,6 +896,7 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
   background:var(--bg);color:var(--ink);
 }
 #lock[hidden]{display:none}
+html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN opens over the login page */
 #lock .box{
   width:100%;max-width:380px;text-align:left;background:var(--card);color:var(--ink);
   border-radius:var(--r-lg);padding:var(--s-6);border:1px solid var(--line-strong);
@@ -1354,6 +1355,7 @@ details[open]::details-content{height:auto;opacity:1}
     <button type="button" id="pwToggle" aria-label="Tampilkan PIN" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
   <div id="pinErr" role="alert" aria-live="polite"></div>
   <button class="btn primary block" id="pinOk" data-ic="in" type="submit">Masuk</button>
+  <button class="btn block" id="pinLost" data-ic="key" type="button">Lupa PIN</button>
 </form></div>
 <div id="printArea"></div>
 
@@ -1749,6 +1751,35 @@ async function doLogin() {
     boot(); morphOff(btn);
   } catch (e) { if (e.message !== 'AUTH') err(e.message); await morphBad(btn, e); }
 }
+/* Lupa PIN: a new PIN that works once somebody above this user agrees in Back Office. The code shows them that the request comes from this phone. */
+$('#pinLost').addEventListener('click', () => {
+  const body = openSheet(`<div class="between"><h3>Lupa PIN</h3><button class="x" id="fpX" type="button" aria-label="Tutup">&times;</button></div>
+    <div class="pcard">
+      <label class="lbl" for="fpUser">Username</label>
+      <input id="fpUser" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+      <label class="lbl" for="fpNew">PIN baru (4-8 angka)</label>
+      <input id="fpNew" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <label class="lbl" for="fpNew2">Ulangi PIN baru</label>
+      <input id="fpNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    </div>
+    <div class="btnrow"><button class="btn" id="fpNo" data-ic="close" type="button">Batal</button><button class="btn primary" id="fpOk" data-ic="send" type="button">Kirim permintaan</button></div>`);
+  ['#fpNew', '#fpNew2'].forEach(q => $(q, body).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); }));
+  $('#fpUser', body).value = $('#loginUser').value.trim();
+  $('#fpX', body).onclick = $('#fpNo', body).onclick = closeSheet;
+  $('#fpOk', body).onclick = async () => {
+    const u = $('#fpUser', body).value.trim(), n = $('#fpNew', body).value.trim(), btn = $('#fpOk', body);
+    if (!u) return fieldErr($('#fpUser', body), 'Isi username');
+    if (!/^\d{4,8}$/.test(n)) return fieldErr($('#fpNew', body), 'PIN baru harus 4-8 angka');
+    if (n !== $('#fpNew2', body).value.trim()) return fieldErr($('#fpNew2', body), 'PIN baru tidak sama');
+    btn.disabled = true;
+    try {
+      const { id } = await rpc('forgotPin', { username: u, pin: n });
+      btn.disabled = false;
+      if (!await waitAnswer(id, 'PIN baru untuk username ' + u + '. Minta supervisor, manager, atau admin menjawab di Back Office.', 'forgot', id.slice(-4).toUpperCase())) return;
+      closeSheet(); $('#loginUser').value = u; $('#loginPass').value = n; doLogin();
+    } catch (e) { btn.disabled = false; fail(e); }
+  };
+});
 $('#loginForm').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
 $('#loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#loginPass').focus(); } });
 $('#loginPass').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); });
@@ -1936,11 +1967,20 @@ function openQueue() {
       else go();
     } else if (b.dataset.oq === 'fix') {
       askConfirm('Perbaiki pesanan?', 'Isi pesanan ' + it.order.customer + ' dipindahkan ke keranjang.' +
-        (it.order.paid > 0 ? ' Uang ' + money(it.order.paid) + ' sudah diterima, jangan minta lagi.' : '') + (S.cart.length ? ' Isi keranjang sekarang diganti.' : ''), 'Perbaiki').then(ok => { if (ok) offFix(it); });
+        (it.order.paid > 0 ? ' Uang ' + money(it.order.paid) + ' sudah diterima, jangan minta lagi.' : '') + (S.cart.length ? ' Isi keranjang sekarang diganti.' : ''), 'Perbaiki').then(ok => { if (ok) offCheck(it); });
     } else if (b.dataset.oq === 'del') {
       askConfirm('Hapus pesanan?', 'Pesanan ' + it.order.customer + ' tidak bisa dikembalikan.', 'Hapus', true).then(ok => { if (ok) { offRemove(it.ref); updateNet(); openQueue(); } });
     }
   };
+}
+/* Before a rejected order is made again: was it saved after all? Then a second one would count the money twice. */
+async function offCheck(it) {
+  let o = null;
+  try { o = await rpcQ('getOrder', it.payload.clientRef); }
+  catch (e) { if (!e || e.message !== 'Pesanan tidak ditemukan') return fail(e); } // no answer: nobody knows yet, so nothing is made twice
+  if (!o) return offFix(it);
+  offMapSet(it.ref, o.orderNo); offRemove(it.ref); updateNet(); openQueue(); toast('Pesanan ' + it.order.customer + ' sudah tersimpan');
+  if (document.body.dataset.tab === 'orders') loadOrders(true);
 }
 /* A rejected order goes back into the cart. It was never saved, so it is paid and sent as a new one. */
 function offFix(it) {
@@ -2405,11 +2445,14 @@ const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss(
 /* Sends the request to Back Office and waits for the answer there. Resolves with an approval token, or '' when withdrawn, refused or too late. */
 async function askApproval(text, what) {
   const { id } = await rpc('askApproval', what);
+  return waitAnswer(id, text + (what.kind === 'reopen' ? ' Minta manager atau admin menjawab di Back Office.' : ' Minta supervisor, manager, atau admin menjawab di Back Office.'), 'approval');
+}
+function waitAnswer(id, text, api, code) {
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'cfOv';
-    ov.innerHTML = '<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="apT"><div aria-live="polite"><h3 id="apT">Menunggu persetujuan</h3><p id="apTx">' + esc(text) + (what.kind === 'reopen' ? ' Minta manager atau admin menjawab di Back Office.' : ' Minta supervisor, manager, atau admin menjawab di Back Office.') + '</p></div>' +
-      '<div class="apwait"><span id="apSec">0:00</span></div>' +
+    ov.innerHTML = '<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="apT"><div aria-live="polite"><h3 id="apT">Menunggu persetujuan</h3><p id="apTx">' + esc(text) + '</p></div>' +
+      '<div class="apwait">' + (code ? '<span>Kode ' + esc(code) + '</span>' : '') + '<span id="apSec">0:00</span></div>' +
       '<div class="btnrow"><button class="btn" id="apNo" data-ic="close" type="button">Batalkan permintaan</button></div></div>';
     document.body.appendChild(ov);
     const no = $('#apNo', ov), t0 = Date.now(); let over = false;
@@ -2417,10 +2460,10 @@ async function askApproval(text, what) {
     const stop = () => { over = true; clearInterval(tick); };
     const done = v => { stop(); leave(ov); ov.remove(); res(v); };
     const end = (title, msg) => { stop(); $('#apT', ov).textContent = title; $('#apTx', ov).textContent = msg; $('.apwait', ov).remove(); no.textContent = 'Tutup'; no.onclick = () => done(''); };
-    no.onclick = () => { rpcQ('approvalCancel', id).catch(() => {}); done(''); };
+    no.onclick = () => { rpcQ(api + 'Cancel', id).catch(() => {}); done(''); };
     const ask = async () => {
       if (over) return;
-      let r = null; try { r = await rpcQ('approvalState', id); } catch (e) { if (e.message === 'AUTH') return done(''); } // no connection: keep waiting
+      let r = null; try { r = await rpcQ(api + 'State', id); } catch (e) { if (e.message === 'AUTH') return done(''); } // no connection: keep waiting
       if (over) return;
       if (r && r.st === 'ok') { toast('Disetujui ' + r.who); return done(id); }
       if (r && r.st === 'no') return end('Ditolak oleh ' + r.who, '');
@@ -2778,6 +2821,7 @@ function openPaySheet(o) {
     PCTX.id = id || ''; PCTX.used = used || []; PCTX.fresh = fresh; if (cat) PCTX.cat = cat; PCTX.pts = Number(pts) || 0; PCTX.redeem = 0; PCTX.dep = Number(dep) || 0; PCTX.bonus = Number(bonus) || 0; PCTX.tier = tier || null;
     setDue(o.getDue());
   };
+  let useCode = null; // Bayar uses a code that was typed without Pakai
   const cpGo = $('#pCouponGo', body); // coupon box only exists in the new-order dialog
   if (cpGo) {
     const cpIn = $('#pCoupon', body), cpMsg = $('#pCouponMsg', body);
@@ -2799,6 +2843,14 @@ function openPaySheet(o) {
       cpGo.disabled = false;
     };
     cpGo.addEventListener('click', applyCode);
+    useCode = async () => {
+      const code = cpIn.value.trim().toUpperCase(), a0 = getAmt(), d0 = due; if (!code || code === S.coupon) return true;
+      await applyCode();
+      if (!amt.isConnected || S.coupon !== code) return false; // refused: the message says why
+      if (a0 !== d0 && method !== 'Hutang') { setAmt(a0); change(); } // keep the cash amount already typed
+      if (cpMsg.classList.contains('no')) { toast(cpMsg.textContent, true); return false; } // a valid code that gives nothing: the next Bayar goes on without it
+      return true;
+    };
     const cpScan = $('#pCouponScan', body);
     if (cpScan) cpScan.addEventListener('click', () => scanOverlay(c => {
       if (!body.contains(cpIn)) return;
@@ -2893,6 +2945,7 @@ function openPaySheet(o) {
       if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
       cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
     }
+    if (useCode) { btn.disabled = true; const ok = await useCode(); btn.disabled = false; if (!ok || !amt.isConnected) return; }
     const debt = payM() === 'Hutang', received = getAmt(), need = base();
     if (method === 'Saldo' && !split() && depNow() < (o.customer ? due : Math.min(received, due))) return toast('Saldo tidak cukup', true);
     if (!debt && (o.customer ? received < need : received <= 0 && !split())) return fieldErr(amt, o.customer ? 'Jumlah kurang dari total' : 'Isi jumlah pembayaran');
@@ -3160,9 +3213,10 @@ function startPay() {
       if (rest) { payload.saldoAmount = amount; payload.restMethod = rest.method; }
       const same = JSON.stringify(Object.assign({}, payload, { priceMs: 0, customer: [cust.name, cust.phone], notes: noteStr() })); // not the id: a second lookup can fill it in; not the loads: another label count is still the same order
       if (same !== refFor) { refFor = same; tok = ''; clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
-      if (needApprove(t)) { // cashier discount above the limit: answered in Back Office
-        if (!navigator.onLine) throw new Error('Diskon di atas batas butuh persetujuan dan internet');
-        tok = tok || await askApproval('Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.', { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '' });
+      const over = needApprove(t), free = isBoss() ? [] : S.cart.filter(i => !i.custom && !(i.price > 0));
+      if (over || free.length) { // cashier discount above the limit, or a service without a price: answered in Back Office
+        if (!navigator.onLine) throw new Error((free.length ? 'Layanan Rp 0' : 'Diskon di atas batas') + ' butuh persetujuan dan internet');
+        tok = tok || await askApproval([free.length ? 'Layanan Rp 0: ' + free.map(i => i.name).join(', ') + '.' : '', over ? 'Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.' : ''].filter(Boolean).join(' '), { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '', free: free.map(i => i.serviceId) });
         if (!tok) throw new Error('AUTH'); // cancelled: stays silent
       }
       payload.clientRef = clientRef; payload.approveToken = tok;
@@ -3203,7 +3257,7 @@ function qrPayload(orderNo) {
 function orderFromCode(c) {
   c = String(c || '').trim();
   const m = c.match(/[?&]order=([^&#\s]+)/);
-  if (!m) return offMapGet(c);
+  if (!m) return offMapGet(c.toUpperCase()); // typed in small letters
   try { return offMapGet(decodeURIComponent(m[1])); } catch (e) { return offMapGet(m[1]); }
 }
 
@@ -3540,7 +3594,7 @@ const waitDays = o => o.status === 'Ready' && o.readyAt ? Math.floor((Date.now()
 /* The stub shows the last part of the order number: the same number as on the bag tag. */
 function ticket(o) {
   const no = String(o.orderNo).split('-').pop().slice(-5), dt = shortDT(o.createdAt), cutAt = dt.lastIndexOf(' '), k = STATUS.indexOf(o.status), gone = o.status === 'Picked Up';
-  const what = (o.items || []).map(i => i.name + (i.qty == null || Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + (i.unit === 'kg' ? ' kg' : '\u00d7'))).join(', ');
+  const what = (o.items || []).map(i => i.name + (i.qty == null || Number(i.qty) === 1 ? '' : ' ' + qtyId(i.qty) + '\u00d7')).join(', ');
   const wait = waitDays(o), late = wait >= 3;
   const debt = o.status === 'Void' || o.payStatus === 'Paid' ? '' : `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa bayar' : 'Belum bayar'}<b>${money(o.balance)}</b></span>`;
   return `<div class="order${debt ? ' owe' : ''}${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" title="${esc(o.orderNo)}">
@@ -4204,19 +4258,19 @@ function lateCard(c) {
   if (c.late) $('#clLateGo').onclick = () => lateSheet(c);
 }
 function lateSheet(c) {
-  const l = c.late, exp = l.expected;
+  const l = c.late, exp = l.expected, hide = hideCash();
   const b = openSheet(`<h3>Hitung kas ${esc(fmtD(l.date))}</h3>
     <div class="small muted" style="margin-bottom:10px">Hanya uang dari hari itu, termasuk kas awal.</div>
-    <div class="kv"><span>Kas seharusnya</span><span>${money(exp)}</span></div>
+    ${hide ? '' : `<div class="kv"><span>Kas seharusnya</span><span>${money(exp)}</span></div>`}
     <input id="ltCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Kas dihitung" aria-label="Kas dihitung">
-    <div class="cl-diff" id="ltBox"><span>Selisih</span><b id="ltDiff">\u2013</b></div>
+    <div class="cl-diff" id="ltBox"${hide ? ' style="display:none"' : ''}><span>Selisih</span><b id="ltDiff">\u2013</b></div>
     <input id="ltNote" class="cl-note" type="text" maxlength="300" placeholder="Catatan (opsional)" aria-label="Catatan">
     <div class="btnrow"><button class="btn" id="ltNo" data-ic="close" type="button">Batal</button><button class="btn primary" id="ltOk" data-ic="save" type="button">Simpan kas</button></div>`, true);
   const inp = $('#ltCount', b), go = $('#ltOk', b);
   inp.addEventListener('input', () => {
     curInput(inp);
     const d = curVal(inp.value) - exp, no = inp.value === '';
-    $('#ltDiff', b).textContent = no ? '\u2013' : d === 0 ? 'Pas \u2713' : money(Math.abs(d)) + (d > 0 ? ' lebih' : ' kurang');
+    if (!hide) $('#ltDiff', b).textContent = no ? '\u2013' : d === 0 ? 'Pas \u2713' : money(Math.abs(d)) + (d > 0 ? ' lebih' : ' kurang');
     $('#ltBox', b).className = 'cl-diff' + (no ? '' : d === 0 ? ' ok' : ' bad');
   });
   $('#ltNo', b).onclick = closeSheet;
@@ -4226,7 +4280,8 @@ function lateSheet(c) {
     try {
       await rpc('saveClosing', { date: l.date, late: 'day', counted: curVal(inp.value), notes: $('#ltNote', b).value.trim(), cashier: S.staff });
       if (await morphOk(go, 'Tersimpan')) closeSheet();
-      toast('Kas ' + fmtD(l.date) + ' tersimpan');
+      const d = curVal(inp.value) - exp;
+      toast('Kas ' + fmtD(l.date) + ' tersimpan' + (hide ? ', ' + (d ? money(Math.abs(d)) + (d > 0 ? ' lebih' : ' kurang') : 'pas') : ''));
       if (document.body.dataset.tab === 'close') loadClosing(); else refreshShift(true);
     } catch (e) { fail(e); await morphBad(go, e); }
   };
@@ -4357,7 +4412,8 @@ const cashAlert = () => alertsOn() ? Math.max(0, Number(String(S.settings.CashAl
 const uncounted = () => S.cl.closedBy === 'Otomatis' && curVal($('#clCount').value) === Number(S.cl.counted); // closed by the clock: the amount is only what should be there
 /* "Hitung kas dulu": a cashier sees what should be in the drawer only after the count is saved.
    shortcut: hidden on screen only, the server still sends the numbers; leave them out there if a cashier could read them. */
-const countFirst = () => /^(true|1|on|yes)$/i.test(String(S.settings.CountFirstOn || '')) && !!S.user && S.user.role === 'cashier' && (!S.cl.closed || S.cl.closedBy === 'Otomatis');
+const hideCash = () => /^(true|1|on|yes)$/i.test(String(S.settings.CountFirstOn || '')) && !!S.user && S.user.role === 'cashier';
+const countFirst = () => hideCash() && (!S.cl.closed || S.cl.closedBy === 'Otomatis');
 function calcClosing() {
   if (countFirst()) return;
   const op = curVal($('#clOpen').value), exp = op + S.cl.cash, sp = methodSplit(S.cl), inc = [['top-up', sp.top.Cash], ['hutang', sp.debt.Cash]].filter(x => x[1]);

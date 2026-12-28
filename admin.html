@@ -338,7 +338,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
   .pay-list:not(.nomdr) .pay-hd,.pay-cash .pay-in{display:none}
   .pay-list:not(.nomdr) .pay-cash{border-top:0}
   .pay-in::before{display:block;height:20px;font-size:12px;font-weight:600;line-height:16px;color:var(--muted);white-space:nowrap}
-  .pay-p::before{content:"MDR"}.pay-m::before{content:"Jika di atas"}
+  .pay-p::before{content:"MDR"}.pay-m::before{content:"Nominal Transaksi >"}
   .pay-in i{margin-top:10px} /* centred in the box, not in box and title */
 }
 .pkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-4);align-items:start}
@@ -2027,6 +2027,17 @@ html{overscroll-behavior-y:none}
 }
 @media (min-width:1025px){.cx-s{table-layout:fixed}.cx-s th:nth-child(1){width:42%}.cx-s th:nth-child(2){width:16%}.cx-s th:nth-child(3){width:22%}.cx-s th:nth-child(4){width:10%}}
 .olpr{margin-bottom:var(--s-2)}
+/* the number starts right of "Rp" */
+.pay-in.pfx input{padding-left:42px!important}.pay-in.pfx i{left:16px}
+/* Pengguna: a wrong-PIN lock */
+.ulock{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-2)}
+.pinold{display:flex;gap:var(--s-2);align-items:center}.pinold input{flex:1;min-width:0;margin:0}.pinold .btn{flex:none}
+@media (max-width:640px){ /* Top-up saldo: a line for each amount, and the whole name */
+  table.rc.cx-tu td:nth-child(6),table.rc.cx-tu td:nth-child(7),table.rc.cx-tu td:nth-child(8){grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-top:0;padding-top:0;font-size:14px;text-align:right}
+  table.rc.cx-tu td:nth-child(6){grid-row:3;margin-top:var(--s-1);padding-top:var(--s-2)}table.rc.cx-tu td:nth-child(7){grid-row:4}table.rc.cx-tu td:nth-child(8){grid-row:5}
+  table.rc.cx-tu td:nth-child(5),table.rc.cx-tu td:nth-child(4){grid-row:6}
+  table.rc.cx-tu td:nth-child(2),table.rc.cx-tu td:nth-child(2) b{white-space:normal;overflow-wrap:anywhere}
+}
 </style>
 <script>
 (function(){
@@ -2344,6 +2355,8 @@ const TILE = {
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/>',
   load: '<path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.700-1.500"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   'in': '<path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M9 17l5-5-5-5M14 12H3"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
@@ -2508,7 +2521,7 @@ $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') le
 window.addEventListener('beforeunload', e => { if (mdTyped || setDirty()) e.preventDefault(); });
 /* Our own confirm dialog (replaces the browser confirm). Returns a promise: true = OK, false = cancel.
    run: the request behind OK. The window then stays until it is done, and after Gagal, so it can be tried again; said: see saving(). */
-const CF_IC = { Buang: 'trash', Hapus: 'trash', Keluar: 'out', Keluarkan: 'out', 'Tetap simpan': 'save', Kembalikan: 'redo', Kurangi: 'minus', Gabungkan: 'merge', 'Ya, terima': 'pay', 'Ganti kode': 'edit' };
+const CF_IC = { Edit: 'edit', Buang: 'trash', Hapus: 'trash', Keluar: 'out', Keluarkan: 'out', 'Tetap simpan': 'save', Kembalikan: 'redo', Kurangi: 'minus', Gabungkan: 'merge', 'Ya, terima': 'pay', 'Ganti kode': 'edit' };
 function askConfirm(title, text, okLabel, danger, run, said) {
   return new Promise(res => {
     const old = $('#cfOv'); if (old) old.remove();
@@ -2709,9 +2722,11 @@ async function checkAlerts() {
 const APV = { list: [], busy: false };
 /* Title and details of one request. */
 function apvTxt(q) {
+  if (q.kind === 'pin') return ['PIN baru untuk ' + q.by, ['Username ' + q.user, 'Kode ' + q.id.slice(-4).toUpperCase() + ' harus sama dengan di HP ' + q.by]];
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
   if (q.kind === 'topup') return ['Batalkan top-up ' + money(q.disc), [q.name, q.method]];
   if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ', uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
+  if (q.free) return ['Layanan Rp 0: ' + q.freeTxt + (q.disc > 0 ? ', dan diskon ' + money(q.disc) : ''), [q.name, 'total jadi ' + money(q.sub - q.disc)]];
   return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ', ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
 }
 function paintApv(list) {
@@ -3507,7 +3522,7 @@ function reportTable(v, d) {
   if (v === 'service') {
     return { head: ['Layanan', 'Jumlah', 'Pesanan', 'Penjualan', 'Porsi'], num: [1, 2, 3, 4], empty: !d.services.length,
       rows: d.services.map(x => [x.name, qtyId(x.qty), x.orders, x.sales, pctId(x.sales, d.services.reduce((a, y) => a + y.sales, 0))]),
-      foot: null, money: [3], csv: d.services.map(x => [x.name, x.unit, x.qty, x.orders, x.sales, pct(x.sales, d.services.reduce((a, y) => a + y.sales, 0))]), csvHead: ['Layanan', 'Satuan', 'Jumlah', 'Pesanan', 'Penjualan', 'Porsi %'] };
+      foot: null, money: [3], csv: d.services.map(x => [x.name, x.qty, x.orders, x.sales, pct(x.sales, d.services.reduce((a, y) => a + y.sales, 0))]), csvHead: ['Layanan', 'Jumlah', 'Pesanan', 'Penjualan', 'Porsi %'] };
   }
   if (v === 'method') {
     const tp = t.topup || 0;
@@ -5308,7 +5323,7 @@ const LOG_ID = [
   [/^(Created|Updated|Deleted|Activated|Deactivated) (user|outlet) /, (m, a, b) => ({ Created: 'Dibuat', Updated: 'Diubah', Deleted: 'Dihapus', Activated: 'Diaktifkan', Deactivated: 'Dinonaktifkan' })[a] + ': ' + (b === 'user' ? 'pengguna' : b) + ' '],
   [/ \u00b7 (cashier|manager|supervisor|admin)\b|\((cashier|manager|supervisor|admin)\)/, (m, a, b) => { const t = LOG_ROLE[a || b]; return b ? '(' + t + ')' : ' \u00b7 ' + t; }],
   [/ \u00b7 PIN set$/, ' \u00b7 PIN diatur'], [/ \u00b7 inactive$/, ' \u00b7 nonaktif'], [/^Renamed outlet (\S+) to (\S+)/, 'Kode outlet $1 diganti $2'], [/ \u00b7 Operasional rows not moved$/, ' \u00b7 data Operasional belum pindah'],
-  [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '], [/ \u00b7 fingerprint \u00b7 /, ' \u00b7 sidik jari \u00b7 '], [/^Fingerprint added/, 'Sidik jari diaktifkan'], [/^Fingerprint removed/, 'Sidik jari dihapus'],
+  [/^Unlocked: /, 'Kunci PIN dibuka: '], [/^Logged out everywhere: /, 'Dikeluarkan dari semua perangkat: '], [/ \u00b7 fingerprint \u00b7 /, ' \u00b7 sidik jari \u00b7 '], [/^Fingerprint added/, 'Sidik jari diaktifkan'], [/^Fingerprint removed/, 'Sidik jari dihapus'],
   [/^Imported (\d+) customers, skipped (\d+)$/, '$1 pelanggan diimpor, $2 dilewati'],
   [/^(Total .+?), paid /, '$1, dibayar '], [/^Discount (.+?) on subtotal /, 'Diskon $1 dari subtotal '], [/ \(includes ([^()]+?) from points\)/, ' (termasuk $1 dari poin)'], [/ \(includes ([^()]+?) tier\)/, ' (termasuk $1)'],
   [/ -> removed\b/g, ' -> dihapus'], [/ \[approved by (.+?)\]/, ' [disetujui $1]'],
@@ -5555,13 +5570,14 @@ async function vUsers() {
   $('#usAdd').onclick = () => editUser(null);
   const paint = () => {
     $('#usCard').innerHTML = A.users.length ? `<div class="tbl"><table class="cx-u"><thead><tr><th>Pengguna</th><th>Username</th><th>Peran</th>${A.outlets.length ? '<th>Outlet</th>' : ''}<th></th></tr></thead><tbody>
-      ${A.users.map(u => `<tr class="click" data-ed="${esc(u.username)}"><td><div class="urow"><button class="pname" type="button"><b>${esc(u.name)}</b></button></div></td>
+      ${A.users.map(u => `<tr class="click" data-ed="${esc(u.username)}"><td><div class="urow"><button class="pname" type="button"><b>${esc(u.name)}</b></button></div>${u.locked ? `<div class="ulock"><span class="badge b-Void">Terkunci</span><button class="btn sm" data-ic="unlock" type="button" data-ul="${esc(u.username)}">Buka kunci</button></div>` : ''}</td>
         <td>${esc(u.username)}</td><td>${roleBadge(u.role)}</td>${A.outlets.length ? `<td>${esc(userOls(u))}</td>` : ''}
         <td class="num"><button class="btn sm danger io" data-ic="trash" aria-label="Hapus pengguna" data-del="${esc(u.username)}"></button></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="empty">Belum ada pengguna.<br>Tambahkan admin dulu, lalu kasir.</div>';
   };
   $('#view').onclick = async e => {
-    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]'), ul = e.target.closest('[data-ul]');
+    if (ul) { const ok = await saving(ul, async () => rpc('unlockUser', ul.dataset.ul), 'Terbuka'); if (ok) { A.users = ok.r; toast(ul.dataset.ul + ' bisa masuk lagi'); if (A.tab === 'users') paint(); } return; }
     if (ed && !del) return editUser(A.users.find(u => u.username === ed.dataset.ed));
     if (del) {
       const u = A.users.find(x => x.username === del.dataset.del);
@@ -5576,7 +5592,8 @@ async function vUsers() {
   } catch (e) { fail(e); $('#usCard').innerHTML = '<div class="empty">Gagal memuat pengguna.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
 }
 function editUser(v) {
-  let role = v ? v.role : 'cashier';
+  let role = v ? v.role : 'cashier', lost = false; // lost: the old PIN is forgotten, an admin types their own
+  const self = !!v && v.username.toLowerCase() === String(localStorage.getItem('bo_user') || '').trim().toLowerCase();
   const m = openModal(`
     <h3>${v ? 'Ubah pengguna' : 'Tambah pengguna'}</h3>
     <label class="field"><span>Username</span><input id="uUser" value="${esc(v ? v.username : '')}" placeholder="mis. rina" autocapitalize="none" autocomplete="off"${v ? ' disabled' : ''}>
@@ -5589,6 +5606,7 @@ function editUser(v) {
       return `<div class="field"><span>Outlet</span><select id="uOl" aria-label="Outlet">${L.map(o => `<option value="${esc(o.code)}"${first === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>
       <div id="uOls">${L.map(o => `<label class="chk"><input type="checkbox" value="${esc(o.code)}"${had.includes(o.code) || (!v && o.code === L[0].code) ? ' checked' : ''}>${esc(o.name)}</label>`).join('')}</div>
       <div class="hint" id="uOlHint"></div></div>`; })() : ''}
+    ${v ? `<div class="field"><span id="uOldL">PIN lama</span><div class="pinold"><input id="uOld" aria-labelledby="uOldL" type="password" inputmode="numeric" maxlength="8" autocomplete="off">${!self ? '<button class="btn sm" id="uLost" data-ic="key" type="button">Lupa PIN</button>' : ''}</div></div>` : ''}
     <label class="field"><span>${v ? 'PIN baru' : 'PIN'}</span><input id="uPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="${v ? 'Tidak diganti' : ''}">
       <div class="hint">4–8 angka</div></label>
     ${v ? `<div class="field"><span>Sesi login</span><div><button class="btn sm" data-ic="out" id="uOut" type="button">Keluarkan dari semua perangkat</button></div></div>` : ''}
@@ -5605,6 +5623,7 @@ function editUser(v) {
   setRole(role);
   $('#uRoleSeg', m).onclick = e => { const b = e.target.closest('button'); if (b) setRole(b.dataset.r); };
   $('#uCancel', m).onclick = closeModal;
+  if ($('#uLost', m)) $('#uLost', m).onclick = () => { lost = !lost; $('#uOldL', m).textContent = lost ? 'PIN Anda' : 'PIN lama'; $('#uLost', m).lastChild.textContent = lost ? 'Pakai PIN lama' : 'Lupa PIN'; $('#uOld', m).value = ''; $('#uOld', m).focus(); };
   if ($('#uOut', m)) $('#uOut', m).onclick = async () => {
     if (!await askConfirm('Keluarkan ' + v.name + '?', v.name + ' harus masuk lagi di semua perangkat, dan sidik jarinya dihapus.', 'Keluarkan', true, () => rpc('logoutUser', v.username), 'Dikeluarkan')) return;
     toast(v.name + ' dikeluarkan dari semua perangkat');
@@ -5613,11 +5632,16 @@ function editUser(v) {
   $('#uSave', m).onclick = async ev => {
     const username = $('#uUser', m).value.trim(), pin = $('#uPin', m).value.trim();
     if (!v && !/^[A-Za-z0-9_.-]{2,30}$/.test(username)) return toast('Username: 2–30 huruf, angka, . _ -', true);
+    const same = !v && A.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+    if (same) { if (await askConfirm('Username sudah dipakai, edit?', same.name + ', ' + LOG_ROLE[same.role], 'Edit')) editUser(same); return; }
     if (!v && !pin) return toast('Isi PIN', true);
+    const old = v ? $('#uOld', m).value.trim() : '';
+    if (v && pin && !old) { toast(lost ? 'Isi PIN Anda' : 'Isi PIN lama', true); return $('#uOld', m).focus(); }
+    if (v && old && !pin) { toast('Isi PIN baru', true); return $('#uPin', m).focus(); }
     if (pin && !/^\d{4,8}$/.test(pin)) return toast('PIN harus 4–8 angka', true);
     if (v && v.role === 'admin' && role !== 'admin' && adminCount() <= 1) return toast('Harus ada minimal satu admin', true);
     const ok = await saving(ev.currentTarget, async () => {
-      A.users = await rpc('saveUser', { isNew: !v, username: v ? v.username : username, name: $('#uName', m).value, role: role, password: pin, outlet: !$('#uOl', m) ? '' : role === 'manager' ? $$('#uOls input:checked', m).map(i => i.value).join(',') : $('#uOl', m).value });
+      A.users = await rpc('saveUser', { isNew: !v, username: v ? v.username : username, name: $('#uName', m).value, role: role, password: pin, ...(pin && v ? { [lost ? 'adminPin' : 'oldPin']: old } : {}), outlet: !$('#uOl', m) ? '' : role === 'manager' ? $$('#uOls input:checked', m).map(i => i.value).join(',') : $('#uOl', m).value });
     }, v ? 'Tersimpan' : 'Ditambahkan');
     if (!ok) return;
     if (ok.on) closeModal();
@@ -5874,7 +5898,7 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
       </div>
 ` : ''}      <div class="card set-card b-wide" id="sPay"><h3>Metode pembayaran <span class="pay-cnt" id="payCnt"></span>${tip('Urutannya sama dengan tombol bayar di POS. Seret untuk mengubah.' + (canMdr() ? '\n\nMDR adalah biaya yang dipotong bank dari pembayaran. Hanya dipotong jika nominalnya di atas batas.' : ''))}</h3>
         <div class="pay-list${canMdr() ? '' : ' nomdr'}">
-          <div class="pay-row pay-hd" aria-hidden="true"><span></span><span class="pay-nm">Metode</span><span class="pay-p">MDR</span><span class="pay-m">Jika di atas</span><span class="pay-on">Aktif</span><span></span></div>
+          <div class="pay-row pay-hd" aria-hidden="true"><span></span><span class="pay-nm">Metode</span><span class="pay-p">MDR</span><span class="pay-m">Nominal Transaksi &gt;</span><span class="pay-on">Aktif</span><span></span></div>
           <div class="pay-row pay-cash"><span></span><b class="pay-nm">Cash</b><span class="pay-in pay-p"><input value="—" disabled tabindex="-1" aria-label="Cash tanpa potongan MDR"></span><span class="pay-in pfx pay-m"><input value="—" disabled tabindex="-1" aria-hidden="true"></span><span class="pay-fix">Selalu aktif</span><button class="btn sm pay-rm pay-ghost" type="button" tabindex="-1" aria-hidden="true" disabled></button></div>
           <div id="payRows"></div>
         </div>
@@ -6709,7 +6733,7 @@ html.pg-report .fab{display:none}
 .emp-b:active{transform:scale(.97)}
 .emp-b.on{background:var(--pine-w);border-color:var(--pine)}
 .emp-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
-.emp-top b{font-family:var(--font-disp);font-size:var(--fs-lg);font-weight:700;letter-spacing:-.015em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.emp-top b{font-family:var(--font-disp);font-size:var(--fs-lg);font-weight:700;letter-spacing:-.015em;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}
 .emp-top strong{font-family:var(--font-disp);font-size:var(--fs-lg);font-weight:700;letter-spacing:-.02em;line-height:1.15;white-space:nowrap;flex:none}
 .emp-rows{display:grid;gap:3px}
 .emp-row{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:var(--fs-xs);color:var(--mute);min-width:0}
@@ -7546,11 +7570,14 @@ let lastRaw = '', lastVer = '', lastFull = 0, noVer = false, noBatch = false, wb
 function cacheLoad() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || 'null');
-    if (c && c.data) { SHEETS.forEach(k => S[k] = (c.data[k] || []).map(normRow)); lastSync = c.sync || 0; lastRaw = c.sig || ''; lastVer = c.ver || ''; lastFull = c.full || 0; return true; }
+    if (c && c.data) { SHEETS.forEach(k => S[k] = (c.data[k] || []).map(normRow)); lastSync = c.sync || 0; lastRaw = c.sig || ''; lastVer = c.ver || ''; lastFull = c.full || 0;
+      left = c.un || []; if (left.length) { lastRaw = lastVer = ''; lastFull = 0; } // what was cut off may not be saved: show the server's rows
+      return true; }
   } catch (e) {}
   return false;
 }
-function cacheSave() { try { localStorage.setItem(CK, JSON.stringify({sync: lastSync, sig: lastRaw, ver: lastVer, full: lastFull, data: S})); } catch (e) {} }
+let going = [], left = []; // changes on their way to the server; those of the last time, cut off when the app closed
+function cacheSave() { try { localStorage.setItem(CK, JSON.stringify({un: going.concat(left), sync: lastSync, sig: lastRaw, ver: lastVer, full: lastFull, data: S})); } catch (e) {} }
 async function req(url, opt) {
   const q = opt && opt.body ? JSON.parse(opt.body) : {action: (/action=(\w+)/.exec(url) || [])[1]};
   const t = new Promise((_, no) => setTimeout(() => no(new Error('Koneksi terlalu lama')), 30000));
@@ -7580,6 +7607,7 @@ async function flushW(items) {
 }
 async function write(sheet, op, row) {
   const old = S[sheet].find(r => r.id === row.id);
+  const u = {sheet, op, row}; if (HAS_URL) going.push(u);
   local(sheet, op, row); wver++; cacheSave();
   if (!HAS_URL) return;
   pending++; setSync();
@@ -7587,8 +7615,16 @@ async function write(sheet, op, row) {
   try { await p; }
   catch (e) {
     if (op === 'add') local(sheet, 'delete', row); else if (old) local(sheet, op === 'update' ? 'update' : 'add', old);
-    wver++; cacheSave(); throw e;
-  } finally { pending--; setSync(); }
+    wver++; throw e;
+  } finally { pending--; going = going.filter(x => x !== u); cacheSave(); setSync(); }
+}
+/* New entries that were cut off are sent again, once the server's rows are here: the id tells whether one arrived after all. A cut-off change or removal is not repeated: somebody may have changed the row since. */
+function resend() {
+  const l = left; left = []; cacheSave();
+  l.filter(x => x.op === 'add' && S[x.sheet] && !S[x.sheet].some(r => r.id === x.row.id)).forEach(x => {
+    write(x.sheet, 'add', x.row).then(() => toast('Data yang tertunda sudah tersimpan'), e => { x.n = (x.n || 0) + 1; if (x.n < 5) { left.push(x); cacheSave(); } toast('Data tertunda belum tersimpan. ' + (e.message || e), 'err'); }).finally(renderAll);
+  });
+  if (l.length) renderAll();
 }
 const sig = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
 async function sync() {
@@ -7619,7 +7655,7 @@ async function sync() {
   if (changed || wasLoading || (syncErr && !sync.errShown)) renderAll();
   if (wasLoading) enter();
   sync.errShown = !!syncErr;
-  if (!syncErr && fin) autoKas();
+  if (!syncErr && fin) { if (left.length && !sync.sent) { sync.sent = true; resend(); } autoKas(); }
   clearTimeout(sync.rt);
   if (syncErr) { const d = [4, 10, 20, 40, 60][Math.min(sync.n || 0, 4)]; sync.n = (sync.n || 0) + 1; sync.rt = setTimeout(() => { if (!document.hidden) sync(); }, d * 1000); }
   else sync.n = 0;
