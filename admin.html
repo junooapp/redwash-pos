@@ -574,9 +574,16 @@ input[type=color]{-webkit-appearance:auto;appearance:auto;height:40px;padding:va
 .cl-x[aria-expanded=true] svg{transform:rotate(90deg)}
 .cl-sub[hidden]{display:none}
 .cl-sub>td{background:var(--fill)}
-.cl-more{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s-3)}
+.cl-rin{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--s-3) var(--s-5,24px)}
+.cl-kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:6px 0;border-top:1px solid var(--line);font-size:13px}.cl-rin>div>:first-child{border-top:0}
+.cl-kv span{color:var(--muted);min-width:0}.cl-kv b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.cl-kv.b :is(span,b){color:var(--ink);font-weight:700}
 .cl-ed{margin-top:var(--s-3)}.cl-card.click{cursor:pointer}
-.cl-more small{display:block;color:var(--muted);font-size:12px}.cl-more+.small{margin-top:var(--s-3)}
+.cl-rin~.small{margin-top:var(--s-3)}
+.cl-det{margin-top:var(--s-2);border-top:1px solid var(--line);cursor:default}.cl-det>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}.cl-det>summary::-webkit-details-marker{display:none}
+.cl-det>summary::after{content:"";width:7px;height:7px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--dur-micro) var(--ease)}.cl-det[open]>summary::after{transform:rotate(225deg)}
+.cl-det .cl-rin{grid-template-columns:minmax(0,1fr);gap:0}.cl-det .cl-kv{border-top:1px solid var(--line)!important;padding:8px 0;font-size:13.5px}.cl-det .cl-kv.ind span{padding-left:var(--s-3)}.cl-det[open]>.cl-rin{animation:rise var(--dur-in,320ms) var(--ease)}
+#view #clMobHost:has(.cl-det[open]){align-items:start}#view #clMobHost:has(.cl-det[open]) .cl-card{height:auto}
+@media (max-width:640px){.cl-mob .cl-grid{grid-template-columns:repeat(3,auto);justify-content:space-between}.cl-mob .cl-cell{display:block}.cl-mob .cl-cell :is(span,strong){display:block;text-align:left}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cl-mob{display:none}
 .cl-note-bar{padding:var(--s-3) var(--s-4);border-top:1px solid var(--line)}
@@ -3354,7 +3361,7 @@ async function vOverview() {
     { // the last closing of each outlet; one outlet (or an older server): just the last one
       const L = (all.lastClose || [all.closing]).filter(Boolean);
       $('#ovClose').innerHTML = '<h2>Tutup kasir terakhir</h2>' + (L.length ? `<div class="cl-os">${L.map(c => `<div class="cl-o">${olTag(c.outlet)}<b class="cl-d">${esc(fmtDS(c.date))}</b><div class="small muted">${mt(c.orders + ' pesanan', esc(c.closedBy))}</div>
-        <div class="cl-row"><span>Total diterima</span><b>${money(c.received)}</b></div>
+        <div class="cl-row"><span>Total Keseluruhan</span><b>${money(c.received)}</b></div>
         <div class="cl-row"><span>Selisih kas</span><b class="${c.closedBy === 'Otomatis' ? 'muted' : c.difference === 0 ? 'ok' : 'bad'}">${c.closedBy === 'Otomatis' ? 'Tidak dihitung' : c.difference === 0 ? 'Cocok' : (c.difference > 0 ? '+' : '') + money(c.difference)}</b></div></div>`).join('')}</div>
         <button class="btn" data-ic="list" type="button" data-go="closings">Semua tutup kasir</button>` : '<div class="empty">Belum ada tutup kasir</div>');
     }
@@ -4343,6 +4350,22 @@ function editCloseForm(c) {
     toast('Tutup kasir ' + fmtD(c.date) + ' diubah'); if (A.tab === 'closings') vClosings();
   };
 }
+/* Rincian of a closing: the groups, labels and order of the Rincian card in the cashier page. A saved closing knows Cash, QRIS and the other methods together. */
+const CL_REST = 'Transfer &amp; lainnya';
+function clRin(c) {
+  const sum = o => Object.values(o).reduce((x, y) => x + y, 0), debt = {}, D = c.debt || {}, sdo = D.Saldo || 0; // closings from before the hutang split do not know D
+  Object.keys(D).forEach(m => { if (m !== 'Saldo' && D[m]) debt[m] = D[m]; });
+  const all = { Cash: c.cash, QRIS: c.qris, [CL_REST]: c.transfer }, top = { Cash: c.topCash, QRIS: c.topQris, [CL_REST]: c.topup - c.topCash - c.topQris }, sale = {};
+  Object.keys(all).forEach(m => { sale[m] = all[m] - top[m] - (m === CL_REST ? sum(debt) - (debt.Cash || 0) - (debt.QRIS || 0) : debt[m] || 0); });
+  const some = o => Object.keys(o).filter(m => o[m]), kv = (l, v, cls = '') => `<div class="cl-kv${cls}"><span>${l}</span><b>${v}</b></div>`, tk = some(top), dk = Object.keys(debt), tot = sum(sale);
+  const g = [
+    Object.keys(sale).filter(m => m === 'Cash' || sale[m]).map(m => kv(m, money(sale[m]), ' ind')).join('') + (tot === c.received ? '' : kv('Total Pesanan Baru', money(tot), ' b')),
+    dk.length ? dk.map(m => kv('Bayar hutang (' + esc(m) + ')', money(debt[m]), ' ind')).join('') + kv('Total Bayar Hutang', money(sum(debt)), ' b') : '',
+    (tk.length ? tk.map(m => kv('Deposit Saldo (' + m + ')', money(top[m]), ' ind')).join('') + kv('Total Deposit', money(c.topup), ' b') : '') +
+    (c.refunds ? kv('Uang kembali (sudah dikurangi)', '-' + money(c.refunds)) : '') + (sdo ? (c.saldo - sdo ? kv('Pesanan baru (Saldo)', money(c.saldo - sdo), ' ind') : '') + kv('Bayar hutang (Saldo)', money(sdo), ' ind') : '') + (c.saldo || sdo ? kv('Total dibayar dengan Saldo*', money(c.saldo), ' b') : ''),
+    (dk.length || tk.length ? Object.keys(all).filter(m => m === 'Cash' || all[m]).map(m => kv('Total ' + m, money(all[m]), m === 'Cash' ? ' b' : ' ind')).join('') : '') + kv('Total Non-Tunai', money(c.received - c.cash), ' b') + kv('Total Keseluruhan', money(c.received), ' b') + (c.saldo || sdo ? '<div class="muted small">* Tidak termasuk dalam Total Keseluruhan</div>' : '')];
+  return `<div class="cl-rin">${g.filter(Boolean).map(x => '<div>' + x + '</div>').join('')}</div>`;
+}
 async function vClosings() {
   $('#view').innerHTML = head('Tutup kasir', '') + '<div class="card flush" id="clCard">' + SK.rows(8) + '</div>';
   try {
@@ -4362,21 +4385,17 @@ async function vClosings() {
       return '<span class="badge b-Void">' + (c.difference > 0 ? '+' : '-') + money(Math.abs(c.difference)) + '</span>';
     };
     const lateTxt = c => money(c.late) + ' masuk setelah tutup' + (c.lateCash ? ' (cash ' + money(c.lateCash) + ')' : ''); // sent late by an offline phone: not in this closing
-    const kv = (a, b) => `<div><small>${a}</small><b>${b}</b></div>`;
-    // what is left of a method without the hutang paid that day; older closings do not know it
-    const debtOf = (c, m) => m ? c.debt[m] || 0 : Object.keys(c.debt).reduce((a, k) => a + (['Cash', 'QRIS', 'Saldo'].includes(k) ? 0 : c.debt[k]), 0);
-    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan baru</th><th class="num">Total diterima</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th><span class="vh">Rincian</span></th></tr></thead><tbody>
+    const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan baru</th><th class="num">Total Keseluruhan</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th><span class="vh">Rincian</span></th></tr></thead><tbody>
       ${rows.map((c, i) => `<tr class="click" data-cl="${i}"><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num"><b>${money(c.received)}</b></td><td class="num">${money(c.expected)}</td><td class="num">${c.closedBy === 'Otomatis' ? '-' : money(c.counted)}</td>
         <td class="num">${diffBadge(c)}${lim > 0 && Math.abs(c.difference) > lim ? ' <span class="badge b-Void">Peringatan</span>' : ''}</td><td>${esc(c.closedBy)}${c.notes ? `<div class="muted small cl-nt">${esc(c.notes)}</div>` : ''}${c.sent && c.late ? `<div class="small neg">${lateTxt(c)}</div>` : ''}</td>
         <td class="num"><button type="button" class="cl-x" aria-expanded="false" aria-label="Rincian ${esc(fmtD(c.date))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></td></tr>
-      <tr class="sub cl-sub" hidden><td colspan="8"><div class="cl-more">${kv('Kas awal', money(c.opening))}${kv('Cash pesanan', money(c.cash - c.topCash - debtOf(c, 'Cash')))}${kv('QRIS pesanan', money(c.qris - c.topQris - debtOf(c, 'QRIS')))}${kv('Transfer &amp; lainnya', money(c.transfer - (c.topup - c.topCash - c.topQris) - debtOf(c)))}${kv('Saldo', money(c.saldo - debtOf(c, 'Saldo')))}${Object.keys(c.debt).map(m => kv('Bayar hutang (' + esc(m) + ')', money(c.debt[m]))).join('')}${kv('Top-up saldo', money(c.topup))}</div>${c.notes ? `<div class="small">Catatan: ${esc(c.notes)}</div>` : ''}${mayEdit ? `<button class="btn sm cl-ed" data-ic="edit" type="button" data-ce="${i}">Ubah</button>` : ''}</td></tr>`).join('')}
+      <tr class="sub cl-sub" hidden><td colspan="8">${clRin(c)}<div class="small">Kas awal <b>${money(c.opening)}</b></div>${c.notes ? `<div class="small">Catatan: ${esc(c.notes)}</div>` : ''}${mayEdit ? `<button class="btn sm cl-ed" data-ic="edit" type="button" data-ce="${i}">Ubah</button>` : ''}</td></tr>`).join('')}
     </tbody></table></div></div>`;
     const pages = Math.max(1, Math.ceil(rows.length / PG));
     A.clPage = Math.min(A.clPage || 0, pages - 1);
     const paintMob = () => {
       const slice = rows.slice(A.clPage * PG, A.clPage * PG + PG);
       const cards = slice.map(c => {
-        const cashOrd = c.cash - c.topCash - debtOf(c, 'Cash'), qrisOrd = c.qris - c.topQris - debtOf(c, 'QRIS'), trfOrd = c.transfer - (c.topup - c.topCash - c.topQris) - debtOf(c), saldoOrd = c.saldo - debtOf(c, 'Saldo');
         const over = lim > 0 && Math.abs(c.difference) > lim;
         return `<div class="cl-card${mayEdit ? ' click' : ''}" data-ce="${rows.indexOf(c)}">
           <div class="cl-hd">
@@ -4384,18 +4403,15 @@ async function vClosings() {
             <div class="cl-st">${diffBadge(c)}${over ? '<span class="badge b-Void">Peringatan</span>' : ''}</div>
           </div>
           <div class="cl-hero">
-            <div><small>Total diterima${tip('Termasuk top-up.')}</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
+            <div><small>Total Keseluruhan</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
             <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</span></em></div>
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
-            <div class="cl-cell"><span>Cash pesanan</span><strong>${money(cashOrd)}</strong></div>
-            <div class="cl-cell"><span>QRIS pesanan</span><strong>${money(qrisOrd)}</strong></div>
-            <div class="cl-cell"><span>Transfer</span><strong>${money(trfOrd)}</strong></div>
-            ${saldoOrd ? `<div class="cl-cell"><span>Saldo</span><strong>${money(saldoOrd)}</strong></div>` : ''}
-            ${Object.keys(c.debt).map(m => `<div class="cl-cell"><span>Bayar hutang (${esc(m)})</span><strong>${money(c.debt[m])}</strong></div>`).join('')}
-            ${c.topup ? `<div class="cl-cell"><span>Top-up saldo</span><strong>${money(c.topup)}</strong></div>` : ''}
+            <div class="cl-cell"><span>Total Cash</span><strong>${money(c.cash)}</strong></div>
+            <div class="cl-cell"><span>Total Non-Tunai</span><strong>${money(c.received - c.cash)}</strong></div>
           </div>
+          <details class="cl-det"><summary>Rincian</summary>${clRin(c)}</details>
           ${c.notes ? `<div class="cl-note">${esc(c.notes)}</div>` : ''}${c.sent && c.late ? `<div class="cl-note neg">${lateTxt(c)}</div>` : ''}
         </div>`;
       }).join('');
@@ -4409,7 +4425,7 @@ async function vClosings() {
     };
     $('#clCard').innerHTML = deskTable + '<div class="cl-mob" id="clMobHost"></div>' +
       '';
-    if (mayEdit) $('#clCard').onclick = e => { const x = e.target.closest('[data-ce]'); if (x) editCloseForm(rows[x.dataset.ce]); };
+    if (mayEdit) $('#clCard').onclick = e => { const x = !e.target.closest('.cl-det') && e.target.closest('[data-ce]'); if (x) editCloseForm(rows[x.dataset.ce]); };
     $('.cl-desk').onclick = e => {
       const tr = e.target.closest('tr[data-cl]'); if (!tr) return;
       const s = tr.nextElementSibling; s.hidden = !s.hidden; $('.cl-x', tr).setAttribute('aria-expanded', !s.hidden);
