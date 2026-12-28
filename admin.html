@@ -2088,7 +2088,7 @@ html{overscroll-behavior-y:none}
         <button data-v="customers" class="sbit has-sub" aria-expanded="false" title="Pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span class="lbl">Pelanggan</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="sbsub" data-for="customers" hidden><button type="button" data-sub="customers" data-k="all"><span class="lbl">Semua</span></button><button type="button" data-sub="customers" data-k="quiet"><span class="lbl">Jarang datang</span></button><button type="button" data-sub="customers" data-k="insights"><span class="lbl">Wawasan</span></button></div>
         <button data-v="debts" class="sbit" title="Hutang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"/></svg><span class="lbl">Hutang</span></button>
-        <button data-v="topups" class="sbit" title="Top-up saldo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Top-up saldo</span></button>
+        <button data-v="topups" class="sbit" title="Deposit Saldo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Deposit Saldo</span></button>
       </div>
     </div>
 
@@ -2154,7 +2154,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const parseD = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
 const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const DAYC = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYID = { Mon: 'Senin', Tue: 'Selasa', Wed: 'Rabu', Thu: 'Kamis', Fri: 'Jumat', Sat: 'Sabtu', Sun: 'Minggu' }; // promo days are stored as English codes
-const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Diambil', Void: 'Dibatalkan', Paid: 'Lunas', Partial: 'Dibayar sebagian', Unpaid: 'Belum bayar', Payment: 'Pembayaran', Refund: 'Uang kembali', Topup: 'Top-up', Approval: 'Persetujuan', Closing: 'Tutup kasir' }; // stored status -> label
+const STID = { Received: 'Diterima', Washing: 'Diproses', Ready: 'Siap', 'Picked Up': 'Diambil', Void: 'Dibatalkan', Paid: 'Lunas', Partial: 'Dibayar sebagian', Unpaid: 'Belum bayar', Payment: 'Pembayaran', Refund: 'Uang kembali', Topup: 'Deposit', 'Top-up': 'Deposit', Approval: 'Persetujuan', Closing: 'Tutup kasir' }; // stored status -> label
 // ddd, dd mmm yyyy
 const fmtD = s => { if (!s) return ''; const d = parseD(s); return DAY3[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON3[d.getMonth()] + ' ' + d.getFullYear(); };
 const fmtDS = fmtD;
@@ -2725,7 +2725,7 @@ const APV = { list: [], busy: false };
 function apvTxt(q) {
   if (q.kind === 'pin') return ['PIN baru untuk ' + q.by, ['Username ' + q.user, 'Kode ' + q.id.slice(-4).toUpperCase() + ' harus sama dengan di HP ' + q.by]];
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
-  if (q.kind === 'topup') return ['Batalkan top-up ' + money(q.disc), [q.name, q.method]];
+  if (q.kind === 'topup') return ['Batalkan deposit ' + money(q.disc), [q.name, q.method]];
   if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ', uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
   if (q.free) return ['Layanan Rp 0: ' + q.freeTxt + (q.disc > 0 ? ', dan diskon ' + money(q.disc) : ''), [q.name, 'total jadi ' + money(q.sub - q.disc)]];
   return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ', ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
@@ -3342,7 +3342,7 @@ async function vOverview() {
         ${kpiCard('k-pj', 'Penjualan', money(d.orderValue), 'Rata-rata ' + money(d.avgTicket) + ' / pesanan', 'bag', 'info', { go: ['orders', 'Buka pesanan'] })}
         ${kpiCard('k-pd', 'Promo &amp; Diskon', money(d.promoOff + d.manualOff + (d.bonusUsed || 0)), mt('Promo ' + money(d.promoOff), 'Lainnya ' + money(d.manualOff), d.bonusUsed && 'Bonus saldo ' + money(d.bonusUsed)), 'tag', 'warn', { go: ['promo', 'Lihat performa promo'] })}
         ${kpiCard('k-hu', 'Hutang', money(d.periodUnpaid || 0), mt((d.periodUnpaidOrders || 0) + ' pesanan', d.voids && d.voids + ' dibatalkan'), 'clock', 'bad', { neg: (d.periodUnpaid || 0) > 0, go: pageBtn('debts') && ['debts', 'Buka Hutang'] })}
-        ${d.topTotal ? kpiCard('k-tu', 'Top-up saldo', money(d.topTotal), 'Tidak termasuk Omset', 'plus', 'ok', { go: pageBtn('topups') && ['topups', 'Buka Top-up saldo'] }) : ''}
+        ${d.topTotal ? kpiCard('k-tu', 'Deposit Saldo', money(d.topTotal), 'Tidak termasuk Omset', 'plus', 'ok', { go: pageBtn('topups') && ['topups', 'Buka Deposit Saldo'] }) : ''}
       </div>
       ${all.outlets ? olSplitHtml(all.outlets) : ''}
       <div class="ovgrid${short ? ' short' : ''}">
@@ -3529,12 +3529,12 @@ function reportTable(v, d) {
     const tp = t.topup || 0;
     const rows = d.methods.map(x => [payN(x.method), x.count, x.amount - (x.top || 0), x.top || 0, x.amount, pctId(x.amount - (x.top || 0), t.received)]);
     const notes = [];
-    if (t.cashIn != null && (tp || d.methods.some(x => x.method === 'Saldo Deposit'))) notes.push('Uang masuk termasuk top-up, tanpa pembayaran saldo: ' + money(t.cashIn) + '.');
+    if (t.cashIn != null && (tp || d.methods.some(x => x.method === 'Saldo Deposit'))) notes.push('Uang masuk termasuk deposit, tanpa pembayaran saldo: ' + money(t.cashIn) + '.');
     if (t.refunds) notes.push('Uang kembali: ' + money(t.refunds) + ', sudah dikurangi dari pembayaran.');
-    return { head: ['Metode pembayaran', 'Transaksi', 'Pesanan', 'Top-up', 'Total', 'Porsi omset'], num: [1, 2, 3, 4, 5], empty: !d.methods.length && !t.unpaid,
+    return { head: ['Metode pembayaran', 'Transaksi', 'Pesanan', 'Deposit', 'Total', 'Porsi omset'], num: [1, 2, 3, 4, 5], empty: !d.methods.length && !t.unpaid,
       rows: rows.concat([['Hutang', t.unpaidOrders, t.unpaid, '', '', '']]),
       foot: ['Total', '', t.received, tp, '', ''], money: [2, 3, 4], note: notes.join(' '),
-      csv: d.methods.map(x => [payN(x.method), x.count, x.amount - (x.top || 0), x.top || 0, x.amount, pct(x.amount - (x.top || 0), t.received)]).concat([['Hutang', t.unpaidOrders, t.unpaid, '', '', '']]), csvHead: ['Metode pembayaran', 'Transaksi', 'Pembayaran pesanan', 'Top-up saldo', 'Bersih per metode', 'Porsi omset %'] };
+      csv: d.methods.map(x => [payN(x.method), x.count, x.amount - (x.top || 0), x.top || 0, x.amount, pct(x.amount - (x.top || 0), t.received)]).concat([['Hutang', t.unpaidOrders, t.unpaid, '', '', '']]), csvHead: ['Metode pembayaran', 'Transaksi', 'Pembayaran pesanan', 'Deposit Saldo', 'Bersih per metode', 'Porsi omset %'] };
   }
   if (v === 'cashierday') {
     const cd = d.cashierDaily || [];
@@ -3916,7 +3916,7 @@ function promoDoubts(p) {
     const d = new Date((p.start > today ? p.start : today) + 'T12:00:00Z'), hit = [0, 1, 2, 3, 4, 5, 6].some(i => { const x = new Date(+d + i * 864e5); return x.toISOString().slice(0, 10) <= p.end && p.days.includes(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.getUTCDay()]); });
     if (!hit) out.push('Tidak ada hari ' + daysTxt(p) + ' di dalam periode ini, jadi promo tidak pernah berlaku.');
   }
-  if (p.audience === 'Guest' && p.methods.length === 1 && p.methods[0] === 'Saldo') out.push('Hampir tidak ada yang bisa memakai promo ini: Guest yang top-up menjadi Member.');
+  if (p.audience === 'Guest' && p.methods.length === 1 && p.methods[0] === 'Saldo') out.push('Hampir tidak ada yang bisa memakai promo ini: Guest yang deposit menjadi Member.');
   if (p.audience === 'Member' && p.newOnly) out.push('Hampir tidak ada yang bisa memakai promo ini: Member biasanya sudah pernah memesan.');
   return out;
 }
@@ -4222,9 +4222,9 @@ function renderTx() {
   } else {
     const tp = r.top || {};
     const ordTot = r.orderTotal != null ? r.orderTotal : (r.total - (r.topTotal || 0));
-    sums = `<span>${r.count} catatan</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Top-up <b>${money(r.topTotal || 0)}</b></span>${r.bonusTotal ? `<span>Diskon bonus saldo (tidak masuk Omset) <b>${money(r.bonusTotal)}</b></span>` : ''}` +
+    sums = `<span>${r.count} catatan</span><span>Pembayaran pesanan (Omset) <b>${money(ordTot)}</b></span><span>Deposit <b>${money(r.topTotal || 0)}</b></span>${r.bonusTotal ? `<span>Diskon bonus saldo (tidak masuk Omset) <b>${money(r.bonusTotal)}</b></span>` : ''}` +
       (r.cashInTotal != null ? `<span>Uang masuk cash &amp; bank <b>${money(r.cashInTotal)}</b></span>` : '') +
-      Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(payN(m))} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(top-up ${money(tp[m])})</span>` : ''}</span>`).join('');
+      Array.from(new Set(methodsList().concat(Object.keys(r.net)))).map(m => `<span>${esc(payN(m))} <b>${money(r.net[m] || 0)}</b>${tp[m] ? ` <span class="muted">(deposit ${money(tp[m])})</span>` : ''}</span>`).join('');
     table = `<thead><tr><th>Tanggal</th><th>Pesanan</th><th>Pelanggan</th><th>Metode</th><th>Jenis</th><th class="num">Jumlah</th><th>Kasir</th></tr></thead><tbody>
       ${rows.map(p => `<tr class="click" data-no="${esc(p.orderNo)}">${dtCell(p.date)}<td><b>${esc(p.orderNo)}</b></td><td><span class="ino">${esc(p.orderNo)}</span> <span class="tx-cn">${esc(p.customer)}</span><span class="tb">${esc(fmtDT(p.date))}</span></td>
         <td><span class="lb">Metode</span>${esc(payN(p.method))}</td><td>${badge(p.type, p.type === 'Refund' ? 'Void' : (p.type === 'Topup' ? 'Received' : 'Paid'))}</td><td class="num ${p.amount < 0 ? 'neg' : ''}"><span class="lb">Jumlah</span>${money(p.amount)}</td><td class="small"><span class="lb">Kasir</span>${esc(p.cashier || '-')}</td></tr>`).join('')}</tbody>`;
@@ -4427,7 +4427,7 @@ async function vClosings() {
           </div>
           <div class="cl-hero">
             <div><small>Total Keseluruhan</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
-            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</span></em></div>
+            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan deposit.')}</span></em></div>
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
@@ -4690,7 +4690,7 @@ async function vCustomer(id) {
   if ($('#cDepAdj')) $('#cDepAdj').onclick = () => {
     const m = openModal(`<h3 style="margin:0 0 4px">Sesuaikan saldo</h3><div class="muted small" style="margin-bottom:12px">${mt(esc(c.name) + ' punya ' + money(r.deposit || 0), r.depBonus && 'Bonus ' + money(r.depBonus))}</div>
       <label class="field"><span>Jumlah yang ditambah atau dikurangi</span><input id="dpN" type="text" inputmode="numeric" data-rp="-" placeholder="mis. 50.000 atau -20.000" autocomplete="off"></label>
-      <div id="dpInfo" class="hint" role="status" style="margin:0 0 12px">Saldo yang ditambah menjadi bonus. Jika pelanggan membayar, pakai Top-up.</div>
+      <div id="dpInfo" class="hint" role="status" style="margin:0 0 12px">Saldo yang ditambah menjadi bonus. Jika pelanggan membayar, pakai Deposit.</div>
       <label class="field"><span>Alasan (wajib)</span><input id="dpNote" maxlength="120" placeholder="mis. ganti rugi noda luntur"></label>
       <div class="acts"><button class="btn" data-ic="close" id="dpX" type="button">Batal</button><button class="btn primary" data-ic="save" id="dpOk" type="button">Simpan saldo</button></div>`);
     $('#dpX', m).onclick = closeModal; setTimeout(() => $('#dpN', m).focus(), 220);
@@ -5375,8 +5375,8 @@ async function vAudit() {
 }
 //* ======================= TOP-UP (saldo ledger) ======================= */
 A.tu = { p: 'month', f: { from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), type: '', q: '' }, last: null };
-const TU_TYPES = [['', 'Semua'], ['Topup', 'Top-up'], ['Use', 'Pembayaran'], ['Payout', 'Dikembalikan'], ['Cancel', 'Dibatalkan'], ['Refund', 'Pesanan batal'], ['Adjust', 'Penyesuaian']];
-const tuLbl = t => ({ Topup: 'Top-up', Use: 'Pembayaran', Refund: 'Pesanan batal', Adjust: 'Penyesuaian', Payout: 'Dikembalikan', Cancel: 'Dibatalkan' }[t] || t);
+const TU_TYPES = [['', 'Semua'], ['Topup', 'Deposit'], ['Use', 'Pembayaran'], ['Payout', 'Dikembalikan'], ['Cancel', 'Dibatalkan'], ['Refund', 'Pesanan batal'], ['Adjust', 'Penyesuaian']];
+const tuLbl = t => ({ Topup: 'Deposit', Use: 'Pembayaran', Refund: 'Pesanan batal', Adjust: 'Penyesuaian', Payout: 'Dikembalikan', Cancel: 'Dibatalkan' }[t] || t);
 const tuBn = x => (x.type === 'Use' || x.type === 'Refund' || x.type === 'Adjust') && x.bonus ? 'bonus ' + money(Math.abs(x.bonus)) : ''; // top-ups say it in their note
 const tuCls = t => ({ Topup: 'Paid', Use: 'Partial', Refund: 'Received', Adjust: 'Off', Payout: 'Void', Cancel: 'Void' }[t] || 'Off');
 function methodIcon(m) {
@@ -5395,8 +5395,8 @@ function vTopups() {
   const T = A.tu, f = T.f, canAdd = !isMgr() && depOnA();
   freshRange(T.p, f);
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu'], ['all', 'Semua']];
-  $('#view').innerHTML = head('Top-up saldo', depOnA() ? '' : 'Saldo pelanggan sedang dimatikan di Pengaturan.',
-    '<button class="btn" data-ic="load" id="tuCsv" type="button">Ekspor CSV</button>' + (canAdd ? ' <button class="btn primary" data-ic="wallet" id="tuAdd" type="button">Top-up</button>' : '')) + `
+  $('#view').innerHTML = head('Deposit Saldo', depOnA() ? '' : 'Saldo pelanggan sedang dimatikan di Pengaturan.',
+    '<button class="btn" data-ic="load" id="tuCsv" type="button">Ekspor CSV</button>' + (canAdd ? ' <button class="btn primary" data-ic="wallet" id="tuAdd" type="button">Deposit</button>' : '')) + `
     <div id="tuKpi">${SK.kpis(5)}</div>
     <div class="seg vtabs" id="tuSeg">${TU_TYPES.map(x => `<button type="button" data-t="${x[0]}" class="${f.type === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
     <div class="toolbar" id="tuBar">
@@ -5445,7 +5445,7 @@ async function loadTopups() {
     const r = await rpc('topups', T.f);
     if (seq !== tuSeq || A.tab !== 'topups') return;
     T.last = r; paintTopups();
-  } catch (e) { fail(e); const c = $('#tuCard'); if (c) c.innerHTML = '<div class="empty">Gagal memuat top-up.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
+  } catch (e) { fail(e); const c = $('#tuCard'); if (c) c.innerHTML = '<div class="empty">Gagal memuat deposit.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
 }
 function paintTopups() {
   const r = A.tu.last, c = $('#tuCard'); if (!r || !c) return;
@@ -5453,17 +5453,17 @@ function paintTopups() {
   const mini = (head, rows, foot) => `<div class="tbl"><table class="tu-mini"><thead><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.concat([foot]).map((x, k) => `<tr>${x.map((v, i) => i ? `<td class="num">${k === rows.length ? '<b>' + v + '</b>' : v}</td>` : `<td>${k === rows.length ? '<b>Total</b>' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   $('#tuKpi').innerHTML = `<div class="kpis">
     ${kpiCard('', 'Saldo tersimpan hari ini', money(r.held), mt(r.holders + ' pelanggan', r.heldBonus && 'Uang pelanggan ' + money(r.held - r.heldBonus), r.heldBonus && 'Bonus ' + money(r.heldBonus)), 'cash', 'acc')}
-    ${kpiCard('', 'Top-up masuk', money(r.topTotal), mt(r.topCount + ' top-up', mdrOn && 'Perkiraan MDR ' + money(mdr), r.bonusGiven && 'Bonus ' + money(r.bonusGiven)), 'plus', 'ok')}
+    ${kpiCard('', 'Deposit masuk', money(r.topTotal), mt(r.topCount + ' deposit', mdrOn && 'Perkiraan MDR ' + money(mdr), r.bonusGiven && 'Bonus ' + money(r.bonusGiven)), 'plus', 'ok')}
     ${kpiCard('', 'Dibayar dengan saldo', money(r.useTotal), mt(r.useCount + ' pembayaran', r.bonusUsed && 'Bonus terpakai ' + money(r.bonusUsed)), 'bag', 'info')}
     ${r.tens ? (t => {
       const mon = new Date(t.month + '-15T12:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }), sm = mon.slice(0, 3);
       return `<div class="card tu-ten"><h3>Dibayar dengan saldo per 10 hari</h3><div><p class="tot"><span>${mon}</span><b>${money(t.parts[0] + t.parts[1] + t.parts[2])}</b></p>${['1\u201310', '11\u201320', '21\u2013' + t.last].map((d, i) => `<p><span>${d} ${sm}</span><b>${money(t.parts[i])}</b></p>`).join('')}</div></div>`;
     })(r.tens) : ''}
-    ${kpiCard('', 'Dikembalikan ke pelanggan', money(r.payoutTotal), mt(r.payoutCount + ' kali', 'Top-up dibatalkan ' + r.cancelCount + ' (' + money(r.cancelTotal) + ')'), 'tag', 'warn')}</div>
-    ${r.held >= 800000000 ? '<div class="gr-warn" style="margin-bottom:12px">Total saldo semua pelanggan mendekati Rp 1 miliar. Di atas itu, aturan Bank Indonesia mewajibkan izin. Pertimbangkan membatasi top-up.</div>' : ''}
-    ${ms.length ? `<div class="tu-two"><div class="card"><h3>Per metode</h3>${mini(['Metode', 'Top-up'].concat(mdrOn ? ['Perkiraan MDR', 'Setelah MDR'] : []),
+    ${kpiCard('', 'Dikembalikan ke pelanggan', money(r.payoutTotal), mt(r.payoutCount + ' kali', 'Deposit dibatalkan ' + r.cancelCount + ' (' + money(r.cancelTotal) + ')'), 'tag', 'warn')}</div>
+    ${r.held >= 800000000 ? '<div class="gr-warn" style="margin-bottom:12px">Total saldo semua pelanggan mendekati Rp 1 miliar. Di atas itu, aturan Bank Indonesia mewajibkan izin. Pertimbangkan membatasi deposit.</div>' : ''}
+    ${ms.length ? `<div class="tu-two"><div class="card"><h3>Per metode</h3>${mini(['Metode', 'Deposit'].concat(mdrOn ? ['Perkiraan MDR', 'Setelah MDR'] : []),
         ms.map(m => [m, money(r.byMethod[m])].concat(mdrOn ? [money(r.mdr[m] || 0), money(r.byMethod[m] - (r.mdr[m] || 0))] : [])), ['', money(r.topTotal)].concat(mdrOn ? [money(mdr), money(r.topTotal - mdr)] : []))}</div>
-      <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Top-up', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
+      <div class="card"><h3>Per kasir</h3>${mini(['Kasir', 'Deposit', 'Total', 'Dibatalkan'], r.byCashier.map(k => [k.by, num(k.count), money(k.total), num(k.cancelled)]), ['', num(r.topCount), money(r.topTotal), num(r.cancelCount)])}</div></div>` : ''}`;
   const sums = `<span>${r.count} catatan</span><span>Dari pesanan batal <b>${money(r.refundTotal)}</b></span><span>Penyesuaian <b>${money(r.adjustTotal)}</b></span>`;
   c.innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="cx-tu"><thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Jenis</th><th>Pesanan</th><th>Metode / catatan</th><th class="num">Jumlah</th><th class="num">Saldo setelah</th><th>Oleh</th></tr></thead><tbody>
     ${r.rows.map(x => `<tr${x.customer !== 'Pelanggan dihapus' ? ' class="click" data-id="' + esc(x.customerId) + '"' : ''}><td class="small">${esc(fmtDT(x.date))}</td><td><b>${esc(x.customer)}</b>${x.phone ? `<div class="muted small">${esc(x.phone)}</div>` : ''}<span class="tb">${esc(fmtDT(x.date))}</span></td><td>${badge(tuLbl(x.type), tuCls(x.type))}</td><td class="small">${esc(x.orderNo || '-')}</td><td class="small">${mt(esc(x.method), esc(x.note), tuBn(x)) || '-'}</td><td class="num ${x.amount < 0 ? 'neg' : 'pos'}">${money(x.amount)}</td><td class="num">${money(x.balance)}</td><td class="small">${esc(x.by)}</td></tr>`).join('')}
@@ -5482,7 +5482,7 @@ function openTopup() {
   const ms = methodsList().filter(x => x !== 'Saldo'), lim = k => Math.max(0, Number(A.settings[k]) || 0), max = lim('TopupMax'), cap = lim('SaldoMax'), ask = lim('TopupAsk'), packs = topPacks().filter(p => !max || p.pay <= max); // 0 = no limit
   let cust = null, method = ms[0] || 'Cash', tuOl = curOutlet();
   const m = openModal(`
-    <div class="mhd"><h3>Top-up saldo</h3><button class="xbtn" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
+    <div class="mhd"><h3>Deposit Saldo</h3><button class="xbtn" id="tuX" type="button" aria-label="Tutup">&times;</button></div>
     <div class="pcard"><span class="lbl">Pelanggan</span>
       <button class="btn" data-ic="user" id="tuPick" type="button" style="display:block;width:100%;margin:0">Pilih pelanggan</button>
       <div class="small muted" id="tuBal" style="margin-top:6px"></div></div>
@@ -5490,14 +5490,14 @@ function openTopup() {
       <div class="pm4" id="tuO">${olList().map(o => `<button type="button" class="chip${o.code === tuOl ? ' on' : ''}" data-o="${esc(o.code)}"><span>${esc(o.name)}</span></button>`).join('')}</div></div>` : ''}
     <div class="pcard"><span class="lbl">Metode pembayaran</span>
       <div class="pm4" id="tuM">${ms.map(x => `<button type="button" class="chip${x === method ? ' on' : ''}" data-m="${esc(x)}">${methodIcon(x)}<span>${esc(x)}</span></button>`).join('')}</div></div>
-    <div class="pcard"><span class="lbl">Jumlah top-up${max ? ' (maksimal ' + money(max) + ')' : ''}</span>
-      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Jumlah top-up">
+    <div class="pcard"><span class="lbl">Jumlah deposit${max ? ' (maksimal ' + money(max) + ')' : ''}</span>
+      <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Jumlah deposit">
       <div class="tuq" id="tuQ">${packs.length ? packs.map(p => `<button type="button" class="chip" data-a="${p.pay}">${num(p.pay)} + ${num(p.bonus)}</button>`).join('') : [50000, 100000, 200000, 500000].filter(v => !max || v <= max).map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div></div>
-    <div class="acts"><button class="btn" data-ic="close" id="tuNo" type="button">Batal</button><button class="btn primary" data-ic="save" id="tuOk" type="button">Simpan top-up</button></div>`);
+    <div class="acts"><button class="btn" data-ic="close" id="tuNo" type="button">Batal</button><button class="btn primary" data-ic="save" id="tuOk" type="button">Simpan deposit</button></div>`);
   const amt = $('#tuAmt', m);
   $('#tuX', m).onclick = closeModal; $('#tuNo', m).onclick = closeModal;
   const has = () => Number(cust && cust.deposit) || 0, val = () => Number(amt.value.replace(/\D/g, '')) || 0;
-  const wrong = v => max && v > max ? 'Maksimal top-up ' + money(max) : cust && cap && has() + v + bonusFor(v) > cap ? 'Saldo menjadi ' + money(has() + v + bonusFor(v)) + ', maksimal ' + money(cap) : '';
+  const wrong = v => max && v > max ? 'Maksimal deposit ' + money(max) : cust && cap && has() + v + bonusFor(v) > cap ? 'Saldo menjadi ' + money(has() + v + bonusFor(v)) + ', maksimal ' + money(cap) : '';
   const paint = () => {
     const v = val(), w = wrong(v), el = $('#tuBal', m);
     el.classList.toggle('neg', !!w);
@@ -5523,11 +5523,11 @@ function openTopup() {
     if (wrong(v)) return toast(wrong(v), true);
     if (multiOl() && !tuOl) return toast('Pilih outlet yang menerima uang', true);
     const b = ev.currentTarget; b.disabled = true; // also while the question below is open
-    if (ask && v >= ask && !(await askConfirm('Terima ' + money(v) + '?', 'Top-up ' + cust.name + ' dengan ' + method + (bonusFor(v) ? ', bonus ' + money(bonusFor(v)) : '') + '. Pastikan jumlah uangnya benar.', 'Ya, terima'))) { b.disabled = false; return; }
+    if (ask && v >= ask && !(await askConfirm('Terima ' + money(v) + '?', 'Deposit ' + cust.name + ' dengan ' + method + (bonusFor(v) ? ', bonus ' + money(bonusFor(v)) : '') + '. Pastikan jumlah uangnya benar.', 'Ya, terima'))) { b.disabled = false; return; }
     const ok = await saving(b, () => payOnce(['topup', cust.id, cust.deposit, v, method, tuOl], ref => rpc('topup', { customerId: cust.id, amount: v, bonus: bonusFor(v), method: method, outlet: tuOl, ref: ref })), 'Diterima');
     if (!ok) return;
     A.cust.list = null; if (ok.on) closeModal();
-    toast('Top-up disimpan. Saldo: ' + money(ok.r.balance)); if (A.tab === 'topups') vTopups();
+    toast('Deposit disimpan. Saldo: ' + money(ok.r.balance)); if (A.tab === 'topups') vTopups();
   };
 }
 /* Customer picker dialog (same look as the POS): searchable list with name, phone, Guest or Member, points and saldo. */
@@ -5917,14 +5917,14 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
 
       <div class="card set-card b-wide"><div class="set-h"><h3>Saldo pelanggan${tip('Pelanggan mengisi saldo, lalu membayar dengan saldo itu.')}</h3><label class="sw"><input class="add-sw" id="sDpOn" type="checkbox"${depOnA() ? ' checked' : ''} aria-label="Saldo pelanggan"><span></span></label></div>
         <div id="sDpBox">
-          <label class="field"><span>Maksimal per top-up (Rp)${tip('0 = tanpa batas.')}</span><input id="sTuMax" value="${esc(num(s.TopupMax || 0))}" inputmode="numeric"></label>
+          <label class="field"><span>Maksimal per deposit (Rp)${tip('0 = tanpa batas.')}</span><input id="sTuMax" value="${esc(num(s.TopupMax || 0))}" inputmode="numeric"></label>
           <label class="field"><span>Maksimal saldo per pelanggan (Rp)${tip('0 = tanpa batas. Uang dari pesanan batal tetap masuk ke saldo.')}</span><input id="sSdMax" value="${esc(num(s.SaldoMax || 0))}" inputmode="numeric"></label>
-          <label class="field"><span>Konfirmasi top-up mulai (Rp)${tip('Kasir diminta memeriksa jumlahnya lagi. 0 = tidak pernah.')}</span><input id="sTuAsk" value="${esc(num(s.TopupAsk || 0))}" inputmode="numeric"></label>
-          <label class="field"><span>Otomatis Member mulai top-up (Rp)${tip('0 = tidak otomatis.')}</span><input id="sTuMem" value="${esc(num(s.TopupMember || 0))}" inputmode="numeric"></label>
-          <label class="field" style="margin-top:12px"><span>Bonus top-up${tip('Bonus menjadi diskon saat dipakai dan tidak bisa diuangkan. Perubahan berlaku untuk top-up berikutnya.')}</span><select id="sBnT">${[['off', 'Tanpa bonus'], ['paket', 'Paket'], ['persen', 'Persen'], ['harga', 'Harga khusus saldo']].map(x => `<option value="${x[0]}"${(s.BonusType || 'off') === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label>
-          <div data-bn="paket"><div id="sBnP"></div><button class="btn sm" data-ic="plus" id="sBnAdd" type="button">Tambah paket</button>${tip('Bonus hanya untuk top-up yang jumlahnya sama persis.')}</div>
+          <label class="field"><span>Konfirmasi deposit mulai (Rp)${tip('Kasir diminta memeriksa jumlahnya lagi. 0 = tidak pernah.')}</span><input id="sTuAsk" value="${esc(num(s.TopupAsk || 0))}" inputmode="numeric"></label>
+          <label class="field"><span>Otomatis Member mulai deposit (Rp)${tip('0 = tidak otomatis.')}</span><input id="sTuMem" value="${esc(num(s.TopupMember || 0))}" inputmode="numeric"></label>
+          <label class="field" style="margin-top:12px"><span>Bonus deposit${tip('Bonus menjadi diskon saat dipakai dan tidak bisa diuangkan. Perubahan berlaku untuk deposit berikutnya.')}</span><select id="sBnT">${[['off', 'Tanpa bonus'], ['paket', 'Paket'], ['persen', 'Persen'], ['harga', 'Harga khusus saldo']].map(x => `<option value="${x[0]}"${(s.BonusType || 'off') === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label>
+          <div data-bn="paket"><div id="sBnP"></div><button class="btn sm" data-ic="plus" id="sBnAdd" type="button">Tambah paket</button>${tip('Bonus hanya untuk deposit yang jumlahnya sama persis.')}</div>
           <div data-bn="persen"><div class="two"><label class="field"><span>Bonus (%)</span><input id="sBnPct" value="${esc(s.BonusPct || '0')}" inputmode="decimal"></label>
-            <label class="field"><span>Minimal top-up (Rp)</span><input id="sBnMin" value="${esc(num(s.BonusMin || 0))}" inputmode="numeric"></label></div><div class="hint" id="sBnReal"></div></div>
+            <label class="field"><span>Minimal deposit (Rp)</span><input id="sBnMin" value="${esc(num(s.BonusMin || 0))}" inputmode="numeric"></label></div><div class="hint" id="sBnReal"></div></div>
           <div data-bn="harga"><label class="field"><span>Diskon jika lunas dengan saldo (%)</span><input id="sSdPct" value="${esc(s.SaldoPct || '0')}" inputmode="decimal"></label>
             <div class="swrow"><div><b>Gabung dengan diskon lain${tip('Jika dimatikan, diskon terbesar yang dipakai.')}</b></div><label class="sw"><input id="sSdB" type="checkbox"${/^true$/i.test(String(s.SaldoBoth || '')) ? ' checked' : ''} aria-label="Gabung dengan diskon lain"><span></span></label></div></div>
         </div>
@@ -8300,7 +8300,7 @@ function mOld(m) {
 const isTopup = r => String(r.id).startsWith('topup-'); // the server adds these by itself (ops.js); their total stays apart from the transactions
 const mdr = {
   day: rs => { const by = {}, tu = rs.filter(isTopup); rs.filter(r => !isTopup(r)).forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
-    return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + (tu.length ? '<span>Top-up ' + rp(sum(tu, 'nominal')) + '</span>' : '') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
+    return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + (tu.length ? '<span>Deposit ' + rp(sum(tu, 'nominal')) + '</span>' : '') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
   id: 'mdr', p: 'm', sheet: 'MDR', title: 'MDR', icon: 'card', sumTitle: 'Ringkasan', focus: 'nominal', enterAdd: true, defDate: () => dayShift(-1),
   filter: r => !olMulti() || olView().includes(olOf(r)),
   form: p => `
@@ -8336,7 +8336,7 @@ const mdr = {
   },
   item: r => ({
     top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mo'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
-    sub: (isTopup(r) ? `<span class="badge n">Top-up</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : '') + (olMulti() && olView().length > 1 ? ic('store') + esc(olName(olOf(r))) : ''),
+    sub: (isTopup(r) ? `<span class="badge n">Deposit</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : '') + (olMulti() && olView().length > 1 ? ic('store') + esc(olName(olOf(r))) : ''),
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
   summary(all, key) {
@@ -8345,9 +8345,9 @@ const mdr = {
     const totN = sum(rs, 'nominal'), totF = sum(rs, 'potongan');
     const ms = mOrder(Object.fromEntries(Object.keys(by).map(k => [k, by[k].t]))), COL = Object.fromEntries(ms.map((k, i) => [k, 'var(--c-bar' + (i % 3 + 1) + ')']));
     const kpis = `<div class="bento">
-      <div class="btile hero"><small>${ic('percent')}MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF + topF)}</strong><em>${all.length ? `Transaksi ${rp(totF)}<br>Top-up ${rp(topF)}` : 'Belum ada data'}</em></div>
+      <div class="btile hero"><small>${ic('percent')}MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF + topF)}</strong><em>${all.length ? `Transaksi ${rp(totF)}<br>Deposit ${rp(topF)}` : 'Belum ada data'}</em></div>
       <div class="btile card"><small>${ic('coins')}Transaksi</small><strong>${cn(totN)}</strong><em>${rs.length} transaksi</em></div>
-      <div class="btile card"><small>${ic('wallet')}Top-up saldo</small><strong>${cn(topN)}</strong><em>${tu.length} transaksi</em></div>
+      <div class="btile card"><small>${ic('wallet')}Deposit Saldo</small><strong>${cn(topN)}</strong><em>${tu.length} transaksi</em></div>
     </div>`;
     const dd = {}; all.forEach(r => { const o = dd[r.tanggal] || (dd[r.tanggal] = {}); o[r.metode] = (o[r.metode] || 0) + r.nominal - r.potongan; });
     const days = Object.keys(dd).sort().reverse(), bkRow = d => `<div class="bk-r"><div><b>${esc(dayLabel(d))}</b><small>${mOrder(dd[d]).map(k => `<span>${esc(mShort(k))} ${rp(dd[d][k])}</span>`).join('')}</small></div><strong>${rp(Object.values(dd[d]).reduce((a, v) => a + v, 0))}</strong></div>`;
@@ -8367,7 +8367,7 @@ const mdr = {
       <div class="wkl">${bk.map(b => `<span>${b.a}–${b.z}</span>`).join('')}</div>
       <div class="lg2">${ms.map(k => `<span><i style="background:${COL[k]}"></i>${esc(k)}</span>`).join('')}</div></div>`;
     const per = olMulti() && olView().length > 1 ? `<div class="vz"><div class="vz-h"><b>Per outlet</b></div>
-      <div class="mcards" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${olView().map(o => { const f = r => olOf(r) === o, a = all.filter(f); return `<div class="mcard"><span class="mk">${esc(olName(o))}</span><b>${short(sum(rs.filter(f), 'nominal'))}</b><small>Top-up ${short(sum(tu.filter(f), 'nominal'))}</small><small>MDR ${short(sum(a, 'potongan'))}</small></div>`; }).join('')}</div></div>` : '';
+      <div class="mcards" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${olView().map(o => { const f = r => olOf(r) === o, a = all.filter(f); return `<div class="mcard"><span class="mk">${esc(olName(o))}</span><b>${short(sum(rs.filter(f), 'nominal'))}</b><small>Deposit ${short(sum(tu.filter(f), 'nominal'))}</small><small>MDR ${short(sum(a, 'potongan'))}</small></div>`; }).join('')}</div></div>` : '';
     return kpis + `<div class="mx" style="display:grid;gap:8px">${per}<div class="m2">${bank}<div class="m2">${split}${weeks}</div></div></div>`;
   }
 };
