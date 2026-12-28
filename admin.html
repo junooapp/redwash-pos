@@ -67,7 +67,7 @@
 
   /* Motion — GPU transform/opacity only */
   --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens and closes */
-  --ease:cubic-bezier(.25,.1,.3,1);
+  --ease:cubic-bezier(.16,1,.3,1);--dur-in:620ms;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -1349,7 +1349,7 @@ table.cx-o :is(th,td):nth-child(7){display:none}
 }
 
 /* Animations — GPU transform/opacity only */
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes zoomIn{from{opacity:0;transform:scale(var(--zoom))}}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -1486,7 +1486,16 @@ body.ops-on #view{max-width:none;padding:0}
 /* An icon before a button's words, the same as in the POS (data-ic, see TILE) */
 [data-ic]::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic,linear-gradient(#0000,#0000)) center/contain no-repeat;mask:var(--ic,linear-gradient(#0000,#0000)) center/contain no-repeat}
 .btn.sm[data-ic]{gap:6px}.btn.sm[data-ic]::before{width:16px;height:16px}
-[data-ic=next]{flex-direction:row-reverse}.pager .btn{vertical-align:middle} /* the arrow points where it goes */
+/* Hapus buttons: the bin only, square; the words are for screen readers (aria-label) */
+.btn.io.io{flex:none;width:auto;min-width:0;aspect-ratio:1;padding:0!important;gap:0;justify-content:center}
+[data-ic=next]{flex-direction:row-reverse} /* the arrow points where it goes */
+/* Page numbers (pgNav) */
+.pgn{display:flex;align-items:center;gap:2px;min-width:0;isolation:isolate}
+.pgn>*{position:relative;width:36px;flex:0 1 auto;min-width:0;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.pgn button{cursor:pointer;touch-action:manipulation}.pgn button::after{content:"";position:absolute;inset:-4px 0}.pgn button:hover:not(:disabled,.on){color:var(--ink)}.pgn button:disabled{opacity:.35;cursor:default}
+.pgn .on{color:var(--acc);font-weight:700}.pgn .on::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid var(--line-strong);border-radius:inherit;background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 4%));box-shadow:0 3px 8px oklch(0.2 0.02 12/.1)}
+.pgn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:640px){.pager{justify-content:center}}
 /* Save buttons that wait for the server (morph): a circle with a turning ring, then full size again in green with what was done, or burgundy with Gagal. */
 .btn.mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
 .btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
@@ -1664,7 +1673,7 @@ body.ops-on #view{max-width:none;padding:0}
 #sWaBox .wa-col:last-child>:last-child{margin-bottom:0}
 /* Micro-animations: short, transform/opacity only. The reduced-motion rule above turns them off. */
 #view.pg>[data-wait]{animation:none!important} /* grey bars just stand there: only what they wait for comes in */
-#view.pg>*{animation:rise .32s var(--ease) backwards} /* opening a page: blocks settle up in turn */
+#view.pg>*{animation:rise var(--dur-in) var(--ease) backwards} /* opening a page: blocks settle up in turn */
 #view.pg>*:nth-child(2){animation-delay:40ms}#view.pg>*:nth-child(3){animation-delay:80ms}#view.pg>*:nth-child(4){animation-delay:120ms}#view.pg>*:nth-child(n+5){animation-delay:160ms}
 .kpi b{font-variant-numeric:tabular-nums} /* counting numbers keep their width */
 #nav button[data-v]:active{transform:scale(.98)}
@@ -1689,7 +1698,6 @@ details[open]::details-content{height:auto;opacity:1}
 /* Skeleton loading. The shimmer stops with reduced motion (global rule), leaving still grey bars. */
 .sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
 .sk.sm{height:9px}.sk.lg{height:24px;border-radius:var(--r-sm)}
-@keyframes skw{from{background-position:100% 0}to{background-position:-100% 0}}
 .sk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sk-list{padding:var(--s-1) var(--s-4)}
 .sk-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:52px;border-bottom:1px solid var(--line)}
@@ -1954,6 +1962,64 @@ body.ops-dim:has(#opsFrame) :is(#top,#nav)::after{opacity:1;pointer-events:auto;
 #navPop button{display:block;width:100%;height:36px;padding:0 var(--s-3);border:0;border-radius:8px;background:none;color:var(--ink);font:500 14px/1 var(--font-sans);text-align:left;cursor:pointer}
 #navPop button:hover{background:var(--fill)}
 #navPop button.on{background:var(--acc-soft);color:var(--acc);font-weight:650}
+
+/* === The cashier page's style: round buttons and text boxes. Things to choose between (payment methods) stay square.
+   Every rule starts with ":root ": leave() turns that into ":host ", so a closing window keeps its shape. === */
+:root :is(.btn,.kbtn){--r-sm:99px;border-radius:99px}
+:root .btn:not(.primary):not(.danger):not([disabled]){border-color:transparent;background:var(--fill);color:var(--acc);box-shadow:none}
+:root .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill-2)}
+:root :is(.pcard,.swrow,.cl-sub) .btn:not(.primary):not(.danger):not([disabled]){background:var(--card)} /* on a grey card: white */
+:root :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],.sbox input,.dpill input,#pal input),select,.msbtn){border-radius:99px;padding-inline:16px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(select,.toolbar select){padding-right:34px;background-position:right 14px center}
+:root textarea{border-radius:16px;padding-inline:16px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],.sbox input,.dpill input,#pal input,:disabled,[readonly]),select:not(:disabled),textarea:not(:disabled,[readonly]),.msbtn){background-color:var(--card);border-color:var(--line-strong)}
+:root [aria-invalid=true]{border-color:var(--bad)}
+:root .dpill{border-radius:99px;border-color:var(--line-strong);box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(.sbox,.kbtn){border-radius:99px;background:var(--card);border-color:var(--line-strong);box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(.sbox-btn,.sbox-clr,.cl-x){border-radius:50%}
+:root #menuBtn{border:0;border-radius:50%;background:var(--fill);color:var(--acc)}
+:root .sbox-clr{background:var(--fill)}
+:root :is(.xbtn,#pickOv .x){border:0;border-radius:50%;background:var(--fill);color:var(--acc)}
+:root :is(.xbtn,#pickOv .x):hover{background:var(--fill-2)}
+:root :is(.tgl:not(.rpop),.seg:not(.vtabs)),:root :is(.tgl:not(.rpop) .chip,.seg:not(.vtabs) button){border-radius:99px}
+@media (max-width:640px){:root #view #txBar .sbox:not(.open){box-shadow:none}}
+html{overscroll-behavior-y:none}
+/* pull to refresh: a round button that comes from under the header */
+#ptr{position:fixed;z-index:24;width:44px;height:44px;margin-left:-22px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--acc);box-shadow:0 2px 8px rgb(60 20 30/.14);opacity:0;visibility:hidden;pointer-events:none;transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+#ptr.on{visibility:visible;will-change:transform}
+#ptr:is(.ready,.load){background:var(--btn);border-color:transparent;color:var(--acc-ink)}
+#ptr.ready{animation:ptrPop .4s var(--ease)}#ptr.load{animation:ptrLand .4s ease-out}
+@keyframes ptrPop{40%{scale:1.08}}@keyframes ptrLand{40%{scale:1.06 .94}}
+#ptr.done{background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 30%,var(--ok-soft));color:var(--ok)}
+#ptr svg{position:absolute;inset:6px;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#ptr svg *{transition:opacity .22s ease,stroke-dashoffset .45s var(--ease)}
+#ptr .ar{animation:none;transform:rotate(-90deg);stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p,0))}
+#ptr.drag .ar{transition:none}
+#ptr:is(.load,.done) .ar{animation:ptrTurn .9s linear infinite;stroke-dashoffset:70} /* the full ring gets shorter while it already turns */
+#ptr .ck{stroke-dasharray:100 100;stroke-dashoffset:100;opacity:0}
+#ptr:is(.load,.done) .dn,#ptr.done :is(.tr,.ar){opacity:0}
+#ptr.done .ck{opacity:1;stroke-dashoffset:0;transition:opacity .1s .1s,stroke-dashoffset .4s .1s var(--ease)}
+@keyframes ptrTurn{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+@media (prefers-reduced-motion:reduce){#ptr.load .ar{animation-duration:2s!important;animation-iteration-count:infinite!important}}
+/* Smoother loading bars: the light slides with a transform, nothing is painted again */
+.sk{position:relative;overflow:hidden;background:var(--fill);animation:none}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in oklch,var(--fill),var(--card) 70%),transparent);animation:skw 1.4s linear infinite}
+@keyframes skw{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#view .kpis .kpi.sk-kpi:first-child .sk{background-image:none}
+#view .kpis .kpi.sk-kpi:first-child .sk::after{background:linear-gradient(90deg,transparent,color-mix(in oklch,var(--tile-ink) 14%,transparent),transparent)}
+.seg.vtabs button.on::after{transform-origin:0 50%}
+@media (max-width:1024px){
+  #top{background:color-mix(in oklch,var(--bg) 96%,var(--fill));-webkit-backdrop-filter:none;backdrop-filter:none} /* blurring what scrolls below is heavy on a phone */
+  #cCard>div:has(>h2){padding:var(--s-1) 0 var(--s-2)!important}#cCard>.tbl+div:has(>h2){margin-top:var(--s-3);padding-top:var(--s-4)!important}
+  .tu3 .tu-mini td{padding-inline:0}
+}
+@media (max-width:640px){
+  #view .head:not(:has(.btn)){min-height:40px}
+  #view #cCard>.tbl:last-child tr:has(>:nth-child(5):last-child){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  #view .head>div:last-child:has(#cDel){display:flex;flex-wrap:nowrap;justify-self:stretch}#view .head>div:last-child:has(#cDel)>.btn:not(.io){flex:1 1 auto;white-space:nowrap}
+}
+@media (min-width:1025px){.cx-s{table-layout:fixed}.cx-s th:nth-child(1){width:42%}.cx-s th:nth-child(2){width:16%}.cx-s th:nth-child(3){width:22%}.cx-s th:nth-child(4){width:10%}}
+.olpr{margin-bottom:var(--s-2)}
 </style>
 <script>
 (function(){
@@ -2145,7 +2211,7 @@ const svcName = id => id === 'ALL' ? 'Semua layanan' : ((A.services.find(s => s.
 /* Search boxes: redraw once typing pauses, not on every key press. */
 const afterTyping = f => { let t = 0; return e => { clearTimeout(t); t = setTimeout(() => f(e), 250); }; };
 /* ---------- movement ---------- */
-const MV = { duration: 320, easing: 'cubic-bezier(.25,.1,.3,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MV = { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Something around it is fading in already: then it only moves, so nothing on the screen fades in twice */
 const under = e => document.getAnimations().some(a => { const t = a.effect && !a.effect.pseudoElement && a.effect.target; return t && t !== e && t.contains(e) && a.playState !== 'finished' && a.effect.getKeyframes().some(k => +k.opacity < .9); });
 document.addEventListener('animationstart', e => { if (e.animationName === 'rise' && under(e.target)) e.target.getAnimations().forEach(a => a.animationName === 'rise' && a.finish()); }, true); // a box in a new window comes with the window
@@ -2156,7 +2222,7 @@ let mvCss = null;
 function leave(el, over) {
   if (!el || el.hidden || !el.isConnected || still()) return;
   try {
-    if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
+    if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n').replace(/:root (?=[.#:\[ti])/g, ':host ') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
     const c = el.cloneNode(true), h = document.createElement('div'), z = getComputedStyle(el).zIndex, from = $$('*', el), to = $$('*', c);
     from.forEach((x, i) => {
       if (x.type === 'password') to[i].value = '0'.repeat(x.value.length); // only the dots, never the PIN
@@ -2176,15 +2242,26 @@ function leave(el, over) {
 }
 /* One after another, 20 ms apart: the first 14 on the screen, the rest together with the last one. Taps work at once. */
 const ITEMS = 'tbody>tr,.kpis>:not(.sk-kpi),.set-grid>.card,.cl-mob>.cl-card,.need-l>*,.ol-s>*';
+/* One wave from the top left to the bottom right: when something comes in depends on where it stands. Never later than 0.6 s; taps work at once.
+   A card that holds moving parts only fades its surface, so nothing on the screen fades in twice. */
+let wave0 = { x: 0, y: 0 };
+const wave = r => Math.max(0, Math.min(600, (r.top - wave0.y) * .55 + (r.left - wave0.x) * .16));
 function stagger(l) {
   if (still()) return false;
-  l = l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
-  const fade = l[0] && !under(l[0]) ? { opacity: [0, 1] } : {};
-  l.forEach((e, i) => e.animate({ ...fade, transform: ['translateY(6px)', 'none'] }, { ...MV, delay: Math.min(i, 13) * 20, fill: 'backwards' }));
-  return l.length > 0;
+  l = l.map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height && r.top < innerHeight && r.bottom > 0 && r.right > 0);
+  if (!l.length) return false;
+  wave0 = { x: Math.min(...l.map(x => x[1].left)), y: Math.min(...l.map(x => x[1].top)) };
+  const fade = !under(l[0][0]) ? { opacity: [0, 1] } : {};
+  l.forEach(([e, r]) => {
+    const o = { ...MV, delay: wave(r), fill: 'backwards' };
+    if (l.some(([c]) => c !== e && e.contains(c))) { const c = getComputedStyle(e); e.animate({ backgroundColor: ['transparent', c.backgroundColor], borderColor: ['transparent', c.borderTopColor], boxShadow: ['none', c.boxShadow] }, o); return; }
+    e.animate({ ...fade, transform: ['translateY(12px)', 'none'] }, o);
+  });
+  countUp(l.map(x => x[0]));
+  return true;
 }
 /* The highlight of a switch or the menu glides to the tapped choice */
-{ const GL = '.seg button';
+{ const GL = '.seg button,.pgn button';
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest(GL), on = b && [...b.parentNode.children].find(x => x.matches('.on,.active'));
     if (!on || on === b || still()) return;
@@ -2193,15 +2270,15 @@ function stagger(l) {
       const at = b.isConnected ? b : document.elementFromPoint(e.clientX, e.clientY), n = at && at.closest(GL); // drawn again: the button that stands there now
       if (!n || !n.matches('.on,.active')) return;
       const r = n.getBoundingClientRect();
-      if (n.closest('.vtabs')) n.animate({ left: [a.left - r.left + 'px', '0px'], right: [r.right - a.right + 'px', '0px'] }, { ...MV, pseudoElement: '::after' }); // the line under it
+      if (n.closest('.vtabs')) n.animate({ transform: ['translateX(' + (a.left - r.left) + 'px) scaleX(' + a.width / r.width + ')', 'none'] }, { ...MV, pseudoElement: '::after' }); // the line under it
       else n.animate({ inset: [[a.top - r.top, r.right - a.right, r.bottom - a.bottom, a.left - r.left].map(v => v + 'px').join(' '), '0px'] }, { ...MV, pseudoElement: '::before' });
     });
   }, true); }
 /* A card below the edge of the screen rises once, when it is scrolled to */
-const seen = new IntersectionObserver(l => l.forEach(x => {
-  if (!x.isIntersecting) return;
-  seen.unobserve(x.target); if (!still() && scrollY) x.target.animate({ opacity: [0, 1], translate: ['0 14px', '0 0'] }, { ...MV, duration: 520 });
-}));
+const seen = new IntersectionObserver(l => {
+  const on = l.filter(x => x.isIntersecting).map(x => x.target); on.forEach(t => seen.unobserve(t)); if (still() || !scrollY || !on.length) return;
+  stagger(on.flatMap(t => [t, ...$$(ITEMS, t)]));
+}, { rootMargin: '0px 0px -60px' }); // not at the first pixel: the movement would play below the edge
 const grow = el => { if (!still()) { el.animate({ height: ['0px', el.offsetHeight + 'px'], overflow: ['clip', 'clip'] }, MV); const l = $$(ITEMS, el); stagger(l.length ? l : [...el.children]); } };
 /* A page was opened, or a tab, a period or a page number was tapped: rows and cards come in one after another, anything else fades in.
    Each place does so once (done): a second drawing with fresh data, or a redraw that nobody asked for, stays still. */
@@ -2217,11 +2294,11 @@ let arm;
       drawn = true; if (again) { vw.classList.remove('pg'); return; }
     }
     if (performance.now() > till || still()) return;
-    const t = [...new Set(ms.filter(m => m.target.isConnected && !m.target.closest(PICK + ',[class*="tip"]') && [...m.addedNodes].some(n => n.nodeType === 1)).map(m => m.target))];
+    const t = [...new Set(ms.filter(m => m.target.isConnected && !m.target.closest(PICK + ',.kpi,[class*="tip"]') && [...m.addedNodes].some(n => n.nodeType === 1 && !n.matches('.pager.pg'))).map(m => m.target))];
     const n = t.filter(x => !t.some(y => y !== x && y.contains(x)) && !done.some(d => x.contains(d)));
     n.forEach(x => [x, ...$$('.card', x)].forEach(c => { if (c.matches('.card') && !c.parentNode.closest('.card') && c.getBoundingClientRect().top >= innerHeight) seen.observe(c); }));
     n.forEach(x => {
-      const l = $$(ITEMS, x); if (l.length) { done.push(x); stagger($$(ITEMS + ',.card', x).filter(c => l.includes(c) || !c.querySelector(ITEMS) && !c.parentNode.closest('.card'))); return; } // the cards between them come along
+      const l = $$(ITEMS, x); if (l.length) { done.push(x); stagger($$(ITEMS + ',.card', x).filter(c => l.includes(c) || !c.parentNode.closest('.card'))); return; } // the cards between them come along
       (x === vw ? [...x.children].filter(c => !c.querySelector(PICK)) : [x]).forEach(c => { if (!c.querySelector('[aria-busy]') && (!vw.classList.contains('pg') || c.closest('[data-wait]'))) fadeIn(c, .2); }); });
   }).observe(vw, { childList: true, subtree: true }); }
 function toast(msg, bad) { const t = $('#toast'); t.style.bottom = ''; /* morphBad can have moved it */ t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -2360,6 +2437,7 @@ function rpc(method) {
     return p;
   }
   const key = curOutlet() + '|' + method + '|' + JSON.stringify(args), hit = RC.map.get(key);
+  if (method !== 'alerts' && $('#overlay').hidden && $('#pal').hidden) RC.page = { key, method, args }; // what the open page shows: a pull asks for this again
   if (hit && Date.now() - hit.t < RC.ttl) return Promise.resolve(JSON.parse(hit.j));
   const fresh = () => rpcRaw.apply(null, [method].concat(args)).then(function (d) { RC.map.set(key, { t: Date.now(), j: JSON.stringify(d) }); rcStore(); return d; });
   if (!hit) return fresh();
@@ -2386,7 +2464,7 @@ async function payOnce(what, send) {
 }
 function rpcRaw(method) {
   const args = Array.prototype.slice.call(arguments, 1);
-  const load = method === 'approvals' ? () => {} : busy; // asked every 8 s: no progress bar
+  const load = method === 'approvals' || RC.quiet ? () => {} : busy; // asked every 8 s, or a pull that shows its own ring: no progress bar
   load(1);
   return new Promise((res, rej) => {
     if (HOSTED && !API_URL) { load(-1); return rej(new Error('Tidak bisa terhubung. Periksa internet, lalu muat ulang halaman.')); }
@@ -2531,7 +2609,7 @@ async function boot() {
     $('#shop').textContent = A.settings.ShopName || '';
     $('#posLink').href = HOSTED ? './' : A.posUrl;
     syncNavFeatures(); readRoute(location.hash);
-    show(A.tab); checkApv();
+    show(A.tab); checkApv(); if (!drawer.matches) stagger($$('#nav .sbhead,#nav button[data-v],#nav .sbg,#nav .sbfoot>*'));
   } catch (e) { fail(e); }
 }
 function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no page-open animation
@@ -2540,6 +2618,7 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
     return;
   }
   if (v === 'reports') { v = 'overview'; A.goRep = true; } // Laporan merged into Ringkasan
+  RC.page = null; if (!quiet) PULL.leave();
   A.tab = v; $('#opsSync').hidden = true; // shown again by the Operational page once it loads
   $$('#nav button[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); if (on && !quiet && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} } });
   const fn = { overview: vOverview, ops: vOps, services: vServicesLoad, promos: vPromosLoad, tx: vTx, customers: vCustomers, closings: vClosings, debts: vDebts, users: vUsers, settings: vSettings, audit: vAudit, topups: vTopups }[v];
@@ -2549,15 +2628,16 @@ function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no 
   if (!quiet) window.scrollTo({ top: 0, behavior: 'instant' }); arm(quiet); fn(); syncSub(); if (quiet) return; checkAlerts();
   { const vw = $('#view'); [...vw.children].forEach(c => c.toggleAttribute('data-wait', !!c.querySelector('[aria-busy]'))); vw.classList.remove('pg'); void vw.offsetWidth; vw.classList.add('pg'); clearTimeout(show.pg); show.pg = setTimeout(() => vw.classList.remove('pg'), 2500); } // page-open animation, then off so later redraws stay still
 }
-/* Money figures count up from zero when they first appear (skipped with reduced motion; stops if the figure is redrawn). */
-function countUp(root) {
-  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  $$('.kpi b', root).forEach(el => {
-    const fin = el.textContent.trim(), m = /^Rp\s([\d.]+)$/.exec(fin); if (!m) return;
-    const to = +m[1].replace(/\./g, ''); if (!to) return;
-    const t0 = performance.now(); let last = el.textContent;
-    const step = now => { if (el.textContent !== last) return; const p = Math.min(1, (now - t0) / 650); last = p < 1 ? money(Math.round(to * (1 - Math.pow(1 - p, 3)))) : fin; el.textContent = last; if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+/* The main numbers count up from zero when they come in (called by stagger, so not with reduced motion; stops if the number is drawn again). */
+const NUMS = '.kpi b,.sums b', counting = new WeakSet();
+function countUp(l) {
+  new Set(l.flatMap(e => [e, ...$$(NUMS, e)])).forEach(el => {
+    const t = el.firstChild, r = el.getBoundingClientRect(); if (!el.matches(NUMS) || !t || t.nodeType !== 3 || counting.has(t) || !r.height || r.top >= innerHeight) return;
+    const fin = t.data, m = /^(\D*)(\d[\d.]*)(?:,(\d+))?(\D*)$/.exec(fin); if (!m) return;
+    const d = (m[3] || '').length, to = +(m[2].replace(/\./g, '') + '.' + (m[3] || 0)), t0 = performance.now() + wave(r); if (!to) return;
+    const step = now => { const p = Math.max(0, Math.min(1, (now - t0) / 900)); if (p === 1 || !t.isConnected) { t.data = fin; counting.delete(t); return; }
+      t.data = m[1] + (to * (1 - (1 - p) ** 3)).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + m[4]; requestAnimationFrame(step); };
+    counting.add(t); step(0);
   });
 }
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
@@ -2843,15 +2923,22 @@ function labelTables() {
 }
 /* Cards and pagination for every list table. Transactions and Customers (all) have their own pager. */
 const PG = 10, PGMEM = {};
+/* Page numbers. p: the open page (from 0), n: how many, b: what data-pg counts from. More than 7 pages: always 7 places, so nothing moves under the finger. */
+const pgNav = (p, n, b = 0) => {
+  if (n < 2) return '';
+  const l = n < 8 ? [...Array(n).keys()] : p < 4 ? [0, 1, 2, 3, 4, -1, n - 1] : p > n - 5 ? [0, -1, n - 5, n - 4, n - 3, n - 2, n - 1] : [0, -1, p - 1, p, p + 1, -1, n - 1];
+  const ar = (i, t, d) => `<button type="button" data-pg="${i + b}" aria-label="${t}"${i < 0 || i >= n ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  return `<nav class="pgn" aria-label="Halaman">${ar(p - 1, 'Sebelumnya', 'M15 6l-6 6 6 6')}${l.map(i => i < 0 ? '<span aria-hidden="true">…</span>' : `<button type="button" data-pg="${i + b}" aria-label="Halaman ${i + 1}"${i === p ? ' class="on" aria-current="page"' : ''}>${i + 1}</button>`).join('')}${ar(p + 1, 'Berikutnya', 'M9 6l6 6-6 6')}</nav>`;
+};
 // Same pager for lists that are not tables (e.g. duplicate groups).
 function pageBlocks(els, per) {
   if (els.length <= per) return;
   const pages = Math.ceil(els.length / per), bar = document.createElement('div'); let p = 0; bar.className = 'pager pg';
   const paint = () => {
     els.forEach((e, i) => { e.style.display = i < p * per || i >= (p + 1) * per ? 'none' : ''; });
-    bar.innerHTML = '<span>' + (p * per + 1) + '–' + Math.min((p + 1) * per, els.length) + ' dari ' + els.length + '</span><span><button class="btn sm" data-ic="back" type="button" data-pg="-1"' + (p ? '' : ' disabled') + '>Sebelumnya</button> <button class="btn sm" data-ic="next" type="button" data-pg="1"' + (p >= pages - 1 ? ' disabled' : '') + '>Berikutnya</button></span>';
+    bar.innerHTML = '<span>' + (p * per + 1) + '–' + Math.min((p + 1) * per, els.length) + ' dari ' + els.length + '</span>' + pgNav(p, pages);
   };
-  bar.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; p = Math.max(0, Math.min(pages - 1, p + Number(b.dataset.pg))); paint(); els[p * per].scrollIntoView({ block: 'nearest' }); };
+  bar.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; p = +b.dataset.pg; paint(); els[p * per].scrollIntoView({ block: 'nearest' }); };
   paint(); els[els.length - 1].after(bar);
 }
 function pageTables() {
@@ -2870,12 +2957,12 @@ function pageTables() {
     const bar = document.createElement('div'); bar.className = 'pager pg';
     const paint = () => {
       groups.forEach((g, i) => { const off = i < p * PG || i >= (p + 1) * PG; g.forEach(r => r.classList.toggle('pg-off', off)); });
-      bar.innerHTML = '<span>' + (p * PG + 1) + '–' + Math.min((p + 1) * PG, groups.length) + ' dari ' + groups.length + '</span><span><button class="btn sm" data-ic="back" type="button" data-pg="-1"' + (p ? '' : ' disabled') + '>Sebelumnya</button> <button class="btn sm" data-ic="next" type="button" data-pg="1"' + (p >= pages - 1 ? ' disabled' : '') + '>Berikutnya</button></span>';
+      bar.innerHTML = '<span>' + (p * PG + 1) + '–' + Math.min((p + 1) * PG, groups.length) + ' dari ' + groups.length + '</span>' + pgNav(p, pages);
       PGMEM[key] = p;
     };
     bar.onclick = e => {
       const b = e.target.closest('[data-pg]'); if (!b) return;
-      p = Math.max(0, Math.min(pages - 1, p + Number(b.dataset.pg))); paint();
+      p = +b.dataset.pg; paint();
       if (!t.closest('#modal')) { const c = t.closest('.card') || t; window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 56)); }
     };
     paint();
@@ -2999,7 +3086,7 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.tip')) { e.preventDefault(); e.stopImmediatePropagation(); e.target.click(); } else if (e.key === 'Escape' && tipOff()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 ['scroll', 'resize'].forEach(v => addEventListener(v, tipOff, true));
-const mt = (...x) => '<span class="facts">' + x.flat().filter(Boolean).map(t => '<span>' + t + '</span>').join('') + '</span>'; // facts side by side, kept apart by space (text already escaped)
+const mt = (...x) => (x = x.flat().filter(Boolean)).length ? '<span class="facts">' + x.map(t => '<span>' + t + '</span>').join('') + '</span>' : ''; // facts side by side, kept apart by space (text already escaped)
 const head = (t, sub, acts, back) => `<div class="head"><div>${back || ''}<h1 class="ltitle">${t}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div>${acts || ''}</div></div>`;
 const badge = (txt, cls) => `<span class="badge b-${cls || String(txt).replace(' Up', '')}">${esc(STID[txt] || txt)}</span>`;
 const KPI_ICO = {
@@ -3243,7 +3330,6 @@ async function vOverview() {
       <div class="rp-sec"><h2>Rincian</h2>
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
         <div id="rpBody" class="card flush">${SK.rows()}</div></div>`;
-    countUp($('#ovBody'));
     $('#ovBody').onclick = e => { const b = e.target.closest('[data-go]'); if (b) ovGo(b.dataset.go); };
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
@@ -3261,7 +3347,7 @@ async function vOverview() {
     }
     if (all.prev) Promise.resolve(all.prev).then(p => {
       if (my !== ovSeq || A.tab !== 'overview') return;
-      const put = (cls, cur, prev, low) => { const el = $('.kpi.' + cls); if (el) (el.querySelector('.kpi-pill') || el.lastElementChild).insertAdjacentHTML('afterend', kDelta(cur, prev, cmp[2] + (all.cmpAt && R.p === 'today' ? ' s.d. ' + all.cmpAt : ''), low)); };
+      const put = (cls, cur, prev, low) => { const el = $('.kpi.' + cls); const at = el && (el.querySelector('.kpi-pill') || el.lastElementChild), h = at && kDelta(cur, prev, cmp[2] + (all.cmpAt && R.p === 'today' ? ' s.d. ' + all.cmpAt : ''), low); if (h) { at.insertAdjacentHTML('afterend', h); fadeIn(at.nextElementSibling); } };
       put('k-om', omset, p.received - (p.topTotal || 0)); put('k-pj', d.orderValue, p.orderValue);
       put('k-pd', d.promoOff + d.manualOff + (d.bonusUsed || 0), (p.promoOff || 0) + (p.manualOff || 0) + (p.bonusUsed || 0), true); put('k-hu', d.periodUnpaid || 0, p.periodUnpaid || 0, true);
     }).catch(() => {});
@@ -3316,7 +3402,7 @@ function paintPeaks(busyOnly) { // busyOnly: a filter of Jam & hari sibuk change
     const hk = top(hn);
     const hrTxt = hk < 0 ? 'Tidak ada pesanan' : mt(`Jam tersibuk <b>${pad2(hk)}:00–${pad2((hk + 1) % 24)}:00</b>`, hn[hk] + ' pesanan', money(hs[hk]));
     busyBody = `<div class="small muted" style="margin-bottom:8px">${hrTxt}</div>
-      <div class="toolbar" id="pkWd" style="margin-bottom:8px">${[['all', 'Semua hari']].concat(WD_ORDER.map(d => [String(d), DAY3[d]])).map(x => `<button type="button" class="chip${String(P.wd) === x[0] ? ' on' : ''}" data-wd="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div class="seg" id="pkWd" role="group" aria-label="Hari">${[['all', 'Semua']].concat(WD_ORDER.map(d => [String(d), DAY3[d]])).map(x => `<button type="button" class="${String(P.wd) === x[0] ? 'on' : ''}" aria-pressed="${String(P.wd) === x[0]}" data-wd="${x[0]}">${x[1]}</button>`).join('')}</div>
       ${peakBars(hn, hn.map((v, i) => i % 3 === 0 ? pad2(i) : ''), hn.map((v, i) => `${pad2(i)}:00, ${v} pesanan, ${money(hs[i])}`), hk)}`;
   } else {
     const g = WD_ORDER.map(() => Array(24).fill(0)); let max = 0;
@@ -3538,7 +3624,7 @@ function svcRow(s) {
     <td class="num">${money(s.price)}${olPriceTxt(s)}</td>
     <td>${ps.map(p => `<span class="badge b-Live" title="${esc(p.name)}">${esc(offerTxt(p))}</span>`).join(' ') || '<span class="muted">–</span>'}</td>
     <td><label class="sw" title="${s.active ? 'Tampil di POS' : 'Disembunyikan di POS'}"><input type="checkbox" data-tg="${esc(s.id)}"${s.active ? ' checked' : ''}${A.role === 'supervisor' ? ' disabled' : ''}><span></span></label></td>
-    <td class="num">${A.role === 'supervisor' ? '' : `<button class="btn sm danger" data-ic="trash" data-del="${esc(s.id)}">Hapus</button>`}</td></tr>`;
+    <td class="num">${A.role === 'supervisor' ? '' : `<button class="btn sm danger io" data-ic="trash" aria-label="Hapus layanan" data-del="${esc(s.id)}"></button>`}</td></tr>`;
 }
 const olNm = c => (A.outlets.find(o => o.code === c) || {}).name || c;
 /* Outlet prices under the normal price, e.g. "Bintaro Rp 8.000". */
@@ -3721,7 +3807,7 @@ function vPromos() {
       <td>${[p.minQty ? qtyId(p.minQty) + (p.minAll ? ' (digabung)' : '') : '', p.minSpend ? money(p.minSpend) : ''].filter(Boolean).join('<br>') || '–'}</td>
       <td class="small">${p.start || p.end ? esc(p.start ? fmtD(p.start) : 'Kapan saja') + ' – ' + esc(p.end ? fmtD(p.end) : 'Tanpa akhir') : 'Selalu'}${p.days && p.days.length ? '<div class="muted">' + esc(daysTxt(p)) + '</div>' : ''}${p.from ? `<div class="muted">Pukul ${esc(p.from)}–${esc(p.to)}</div>` : ''}</td>
       <td class="pst"><label class="sw sm" title="${p.active ? 'Aktif' : 'Nonaktif'}"><input type="checkbox" data-pt="${esc(p.id)}"${p.active ? ' checked' : ''}${mine ? '' : ' disabled'} aria-label="Aktif"><span></span></label></td>
-      <td class="num">${mine ? `<button class="btn sm danger" data-ic="trash" data-del="${esc(p.id)}">Hapus</button>` : ''}</td></tr>`;
+      <td class="num">${mine ? `<button class="btn sm danger io" data-ic="trash" aria-label="Hapus promo" data-del="${esc(p.id)}"></button>` : ''}</td></tr>`;
   };
   const tbl = list => `<div class="card flush"><div class="tbl"><table class="cx-p"><thead><tr><th>Promo</th><th>Berlaku untuk</th><th>Penawaran</th><th>Siapa</th><th>Minimal</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>${list.map(rowOf).join('')}</tbody></table></div></div>`;
   const isUsed = p => p.singleUse && (A.pUsed || []).indexOf(p.id) >= 0;
@@ -4122,10 +4208,9 @@ function renderTx() {
   }
   $('#txCard').innerHTML = `<div class="sums">${sums}</div>` + (r.rows.length ? `<div class="tbl"><table class="rc ${T.mode === 'orders' ? 'cx-o' : 'cx-pay'}">${table}</table></div>
     <div class="pager pg"><span>${r.truncated ? 'Menampilkan ' + r.rows.length + ' dari ' + r.count + ' terbaru — persempit tanggal untuk melihat yang lebih lama. ' : ''}${T.page * PAGE + 1}–${Math.min((T.page + 1) * PAGE, r.rows.length)} dari ${r.rows.length}</span>
-    <span><button class="btn sm" data-ic="back" id="pgPrev"${T.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" data-ic="next" id="pgNext"${T.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>`
+    ${pgNav(T.page, pages)}</div>`
     : '<div class="empty">Tidak ada transaksi yang cocok dengan filter ini</div>');
-  if ($('#pgPrev')) { $('#pgPrev').onclick = () => { T.page--; renderTx(); }; $('#pgNext').onclick = () => { T.page++; renderTx(); }; }
-  $('#txCard').onclick = e => { const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no !== 'TOPUP') orderDetail(tr.dataset.no); };
+  $('#txCard').onclick = e => { const pb = e.target.closest('.pgn [data-pg]'); if (pb) { T.page = +pb.dataset.pg; renderTx(); return; } const tr = e.target.closest('tr[data-no]'); if (tr && tr.dataset.no !== 'TOPUP') orderDetail(tr.dataset.no); };
 }
 async function orderDetail(no) {
   try {
@@ -4300,7 +4385,7 @@ async function vClosings() {
           </div>
           <div class="cl-hero">
             <div><small>Total diterima${tip('Termasuk top-up.')}</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
-            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}</span>${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</em></div>
+            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan top-up.')}</span></em></div>
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
@@ -4315,13 +4400,12 @@ async function vClosings() {
         </div>`;
       }).join('');
       const pager = pages > 1
-        ? `<div class="pager" style="background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px"><span>${A.clPage * PG + 1}–${Math.min((A.clPage + 1) * PG, rows.length)} dari ${rows.length}</span><span><button class="btn sm" data-ic="back" type="button" id="clPrev"${A.clPage === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" data-ic="next" type="button" id="clNext"${A.clPage >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>`
+        ? `<div class="pager" style="background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px"><span>${A.clPage * PG + 1}–${Math.min((A.clPage + 1) * PG, rows.length)} dari ${rows.length}</span>${pgNav(A.clPage, pages)}</div>`
         : '';
       const host = $('#clMobHost');
       if (!host) return;
       host.innerHTML = cards + pager;
-      if ($('#clPrev')) $('#clPrev').onclick = () => { A.clPage--; paintMob(); window.scrollTo(0, 0); };
-      if ($('#clNext')) $('#clNext').onclick = () => { A.clPage++; paintMob(); window.scrollTo(0, 0); };
+      if ($('.pgn', host)) $('.pgn', host).onclick = e => { const b = e.target.closest('[data-pg]'); if (b) { A.clPage = +b.dataset.pg; paintMob(); window.scrollTo(0, 0); } };
     };
     $('#clCard').innerHTML = deskTable + '<div class="cl-mob" id="clMobHost"></div>' +
       '';
@@ -4443,7 +4527,7 @@ function paintCustomers() {
   $('#cCard').innerHTML = rows.length ? sums + `<div class="tbl"><table class="rc cx-c${S.k === 'joined' ? ' by-jn' : ''}"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('joined', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
     ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(c.phone)}</div>` : ''}</td><td class="c-dp${c.deposit > 0 || ptsVal(c) > 0 ? '' : ' hd'}"><div class="pls">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}${ptsVal(c) > 0 ? '<span class="badge b-Sup" title="Nilai poin">Poin ' + money(ptsVal(c)) + '</span>' : ''}</div></td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
      ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Total belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Kunjungan terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="small c-jn"><span class="lb">Bergabung</span>${c.createdAt ? esc(fmtD(c.createdAt).slice(5)) : '-'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
-    </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span><span><button class="btn sm" data-ic="back" type="button" id="cPrev"${C.page === 0 ? ' disabled' : ''}>Sebelumnya</button> <button class="btn sm" data-ic="next" type="button" id="cNext"${C.page >= pages - 1 ? ' disabled' : ''}>Berikutnya</button></span></div>` : '')
+    </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span>${pgNav(C.page, pages)}</div>` : '')
     : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan otomatis saat kasir membuat pesanan.</div>';
   $('#cCard').onclick = e => {
     if (e.target.closest('.sw')) return;
@@ -4455,7 +4539,7 @@ function paintCustomers() {
       return;
     }
     const tr = e.target.closest('tr[data-id]'); if (tr) { C.sel = tr.dataset.id; vCustomers(); return; }
-    if (e.target.id === 'cPrev') { C.page--; paintCustomers(); } else if (e.target.id === 'cNext') { C.page++; paintCustomers(); }
+    const pb = e.target.closest('.pgn [data-pg]'); if (pb) { C.page = +pb.dataset.pg; paintCustomers(); }
   };
 }
 async function memberSwitch(e) {
@@ -4479,7 +4563,7 @@ async function vCustomer(id) {
   if (A.tab !== 'customers' || C.sel !== id) return;
   const c = r.customer, st = r.stats;
   $('#view').innerHTML = head(esc(c.name), mt(esc(c.phone), 'Pelanggan sejak ' + esc(fmtD(c.createdAt))),
-    '<button class="btn" data-ic="edit" id="cEdit">Ubah</button> <button class="btn" data-ic="merge" id="cMerge">Gabung duplikat</button> ' + (A.role === 'admin' ? '<button class="btn danger" data-ic="trash" id="cDel">Hapus</button> ' : ''),
+    '<button class="btn" data-ic="edit" id="cEdit">Ubah</button> <button class="btn" data-ic="merge" id="cMerge">Gabung duplikat</button> ' + (A.role === 'admin' ? '<button class="btn danger io" data-ic="trash" aria-label="Hapus pelanggan" id="cDel"></button> ' : ''),
     '<button class="btn hback" id="cBack" type="button" aria-label="Kembali ke pelanggan" title="Kembali ke pelanggan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>') + `
     <div class="cus-top"><div class="card"><div class="swrow" style="margin:0"><div><b>Kategori${tip('Promo Member hanya untuk Member. Poin juga hanya untuk Member.')}</b><small id="cCatTxt">${c.category === 'Member' ? 'Member' + (tierOfA(c.tierNow, c.tier) ? ' ' + tierOfA(c.tierNow, c.tier).name + (c.tier && tierOfA(c.tierNow, c.tier).name.toLowerCase() === String(c.tier).toLowerCase() ? ' (diatur admin, diskon ' : ' (diskon ') + tierOfA(c.tierNow, c.tier).pct + '%)' : '') : 'Guest'}</small></div><label class="sw"><input id="cSw" type="checkbox"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></div>
       ${c.category === 'Member' && /^(true|1|on|yes)$/i.test(String(A.settings.TierOn || '')) && tiersOfA().length ? `<div class="field" style="margin:12px 0 0"><span>Tier member</span><select id="cTier"><option value="">Otomatis dari belanja</option>${tiersOfA().map(t => `<option value="${esc(t.name)}"${String(c.tier || '').toLowerCase() === t.name.toLowerCase() ? ' selected' : ''}>${esc(t.name)} (diskon ${t.pct}%)</option>`).join('')}</select></div>` : ''}
@@ -5449,7 +5533,7 @@ async function vUsers() {
     $('#usCard').innerHTML = A.users.length ? `<div class="tbl"><table class="cx-u"><thead><tr><th>Pengguna</th><th>Username</th><th>Peran</th>${A.outlets.length ? '<th>Outlet</th>' : ''}<th></th></tr></thead><tbody>
       ${A.users.map(u => `<tr class="click" data-ed="${esc(u.username)}"><td><div class="urow"><button class="pname" type="button"><b>${esc(u.name)}</b></button></div></td>
         <td>${esc(u.username)}</td><td>${roleBadge(u.role)}</td>${A.outlets.length ? `<td>${esc(userOls(u))}</td>` : ''}
-        <td class="num"><button class="btn sm danger" data-ic="trash" data-del="${esc(u.username)}">Hapus</button></td></tr>`).join('')}
+        <td class="num"><button class="btn sm danger io" data-ic="trash" aria-label="Hapus pengguna" data-del="${esc(u.username)}"></button></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="empty">Belum ada pengguna.<br>Tambahkan admin dulu, lalu kasir.</div>';
   };
   $('#view').onclick = async e => {
@@ -5524,7 +5608,7 @@ function paintOlCard() {
   box.innerHTML = (L.length ? L.map((o, i) => `<div class="ol-row" data-olx="${esc(o.code)}"><div><button class="pname" type="button"><b>${esc(o.name)}</b></button><small>Kode ${esc(o.code)}</small>${o.address ? `<small>${esc(o.address)}</small>` : ''}</div>
       ${o.active ? '' : '<span class="badge b-Off">Nonaktif</span>'}<div class="ol-acts">
       ${i === 0 ? '' : `<label class="sw" title="Outlet aktif"><input type="checkbox" data-olon="${esc(o.code)}"${o.active ? ' checked' : ''} aria-label="Outlet ${esc(o.name)} aktif"><span></span></label>`}
-      ${i === 0 ? '' : `<button class="btn sm danger" data-ic="trash" type="button" data-oldel="${esc(o.code)}">Hapus</button>`}</div></div>`).join('')
+      ${i === 0 ? '' : `<button class="btn sm danger io" data-ic="trash" type="button" aria-label="Hapus outlet" data-oldel="${esc(o.code)}"></button>`}</div></div>`).join('')
     : '<div class="empty">Belum ada outlet, semua data tercatat sebagai satu toko.<br>Tambahkan dulu outlet untuk toko yang sudah berjalan: semua pesanan, kasir, dan tutup kasir lama otomatis masuk ke outlet ini.</div>')
     + `<div class="ol-foot"><button class="btn primary" data-ic="plus" id="olAdd" type="button">${L.length ? 'Tambah outlet' : 'Tambah outlet pertama'}</button></div>`;
   box.onclick = async e => {
@@ -5649,7 +5733,7 @@ function editGreets(done) {
           <button class="btn sm gr-auto" data-ic="cal" data-auto type="button"${canAuto(g) ? '' : ' hidden'}>${esc(autoTxt(g))}</button>
           <label class="field"><span>Teks ucapan</span><textarea data-k="text" rows="2" maxlength="200">${esc(g.text)}</textarea></label>
           <div class="hint">{tahun} diganti tahunnya. Emoji tidak bisa dicetak.</div>
-          ${own(g) ? `<div class="gr-own"><label class="chk"><input data-k="yearly" type="checkbox"${g.yearly ? ' checked' : ''}>Tiap tahun</label><button class="btn sm danger" data-ic="trash" data-rm type="button">Hapus</button></div>` : ''}
+          ${own(g) ? `<div class="gr-own"><label class="chk"><input data-k="yearly" type="checkbox"${g.yearly ? ' checked' : ''}>Tiap tahun</label><button class="btn sm danger io" data-ic="trash" aria-label="Hapus ucapan" data-rm type="button"></button></div>` : ''}
         </div></details>
       <label class="sw"><input data-k="on" type="checkbox"${g.on ? ' checked' : ''} aria-label="Aktifkan ${esc(g.name || 'ucapan baru')}"><span></span></label></div>`;
   const box = $('#grList', m);
@@ -5753,7 +5837,7 @@ ${isMgr() ? '' : `      <div class="card flush ol-box"><h3>Outlet</h3>
           <div style="margin-bottom:var(--s-3)">${s.Logo ? `<img src="${esc(s.Logo)}" alt="Logo" class="logo-plate">` : '<div class="muted small">Belum ada logo</div>'}</div>
           <button class="btn block" data-ic="image" id="lgPick" type="button">${s.Logo ? 'Ganti gambar' : 'Pilih gambar'}</button>
           <input id="lgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-          ${s.Logo ? '<button class="btn danger block" data-ic="trash" id="lgDel" type="button">Hapus logo</button>' : ''}
+          ${s.Logo ? '<button class="btn danger io" data-ic="trash" aria-label="Hapus logo" id="lgDel" type="button"></button>' : ''}
         </div>
       </div>
       <div class="card set-card"><h3>Tag tas${tip('1 item per tag: tas pertama memakai struk, tag terakhir memuat sisa item.')}</h3>
@@ -5882,7 +5966,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
         <button class="btn sm" data-ic="plus" id="sTrAdd" type="button">Tambah tier</button></div>
       </div>
     </div>
-    ${A.role === 'admin' ? `<div class="card"><div class="set-h"><h3>Data uji</h3><button class="btn sm danger" data-ic="trash" id="rsBtn" type="button">Hapus data uji</button></div>
+    ${A.role === 'admin' ? `<div class="card"><div class="set-h"><h3>Data uji</h3><button class="btn sm danger io" data-ic="trash" aria-label="Hapus data uji" id="rsBtn" type="button"></button></div>
     </div>` : ''}
     `;
   paintOlCard();
@@ -5941,7 +6025,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
   const paintBnP = () => {
     $('#sBnP').innerHTML = bnP.map((p, i) => `<div class="bn-row" data-i="${i}"><label class="field"><span>Bayar (Rp)</span><input data-k="pay" value="${p.pay ? esc(num(p.pay)) : ''}" inputmode="numeric"></label>
       <label class="field"><span>Bonus (Rp)</span><input data-k="bonus" value="${p.bonus ? esc(num(p.bonus)) : ''}" inputmode="numeric"></label>
-      <div class="bn-real"><small>Diskon nyata</small><b>${real(p.pay, p.bonus)}</b></div><button class="btn sm" data-ic="trash" type="button" data-rm="${i}" aria-label="Hapus paket ${i + 1}">Hapus</button></div>`).join('') || '<div class="hint">Belum ada paket.</div>';
+      <div class="bn-real"><small>Diskon nyata</small><b>${real(p.pay, p.bonus)}</b></div><button class="btn sm danger io" data-ic="trash" type="button" data-rm="${i}" aria-label="Hapus paket ${i + 1}"></button></div>`).join('') || '<div class="hint">Belum ada paket.</div>';
   };
   $('#sBnP').oninput = e => {
     const row = e.target.closest('[data-i]'), p = bnP[+row.dataset.i];
@@ -5974,7 +6058,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
     const paint = () => {
       const q = $('#oneQ').value.trim().toLowerCase(), all = A.cust.list;
       $('#oneCnt').textContent = oneL.length ? oneL.length + ' pelanggan' : '';
-      $('#oneRows').innerHTML = oneL.length ? oneL.map(c => `<div class="dup-row"><div class="pn"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Tanpa No. HP')}</small></div><button class="btn sm" data-ic="trash" type="button" data-rm="${esc(c.id)}" aria-label="Hapus ${esc(c.name)} dari daftar">Hapus</button></div>`).join('')
+      $('#oneRows').innerHTML = oneL.length ? oneL.map(c => `<div class="dup-row"><div class="pn"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Tanpa No. HP')}</small></div><button class="btn sm danger io" data-ic="trash" type="button" data-rm="${esc(c.id)}" aria-label="Hapus ${esc(c.name)} dari daftar"></button></div>`).join('')
         : '<div class="muted small">Belum ada pelanggan di daftar ini.</div>';
       $('#oneFind').hidden = !q;
       if (!q) return;
@@ -6006,7 +6090,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
       <label class="field" style="grid-column:1/-1"><span>Keuntungan lain (opsional)</span><input data-k="benefit" value="${esc(t.benefit || '')}" maxlength="80" placeholder="mis. Gratis antar-jemput, cuci prioritas"></label>
       <label class="field"><span>Bonus ulang tahun (poin)</span><input data-k="bday" value="${esc(t.bday || 0)}" inputmode="numeric"></label>
       <label class="field"><span>Warna</span><input data-k="color" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#1f8a4c')}"></label>
-      <button class="btn sm danger" data-ic="trash" type="button" data-rmtier="${i}" style="grid-column:1/-1;justify-self:end">Hapus</button></div>`).join('') : '<div class="muted small" style="margin-bottom:8px;grid-column:1/-1">Belum ada tier</div>';
+      <button class="btn sm danger io" data-ic="trash" type="button" aria-label="Hapus tier" data-rmtier="${i}" style="grid-column:1/-1;justify-self:end"></button></div>`).join('') : '<div class="muted small" style="margin-bottom:8px;grid-column:1/-1">Belum ada tier</div>';
     paintTr();
   };
   $('#sTrList').oninput = e => {
@@ -6201,7 +6285,7 @@ async function loadFp(list) {
   if (!list) try { list = await rpcRaw('passkeys'); } catch (e) { const b = $('#fpList'); if (b) b.innerHTML = '<div class="hint">' + esc(e.message) + '</div>'; return; }
   const box = $('#fpList'); if (!box) return; // another page is open by now
   const f = fpGet() || {}, mine = list.some(k => k.own && k.id === f.id), adm = A.role === 'admin';
-  box.innerHTML = list.map(k => `<div class="swrow"><div><b>${mt(adm && esc(k.who), esc(k.name).replace(' \u00b7 ', ', '), k.id === f.id && 'Perangkat ini')}</b><small>${mt('Dibuat ' + esc(fmtD(k.at)), k.last ? 'Terakhir dipakai ' + esc(fmtDT(k.last)) : 'Belum pernah dipakai')}</small></div>${adm ? `<button class="btn" data-ic="trash" type="button" data-fp="${esc(k.id)}">Hapus</button>` : ''}</div>`).join('') +
+  box.innerHTML = list.map(k => `<div class="swrow"><div><b>${mt(adm && esc(k.who), esc(k.name).replace(' \u00b7 ', ', '), k.id === f.id && 'Perangkat ini')}</b><small>${mt('Dibuat ' + esc(fmtD(k.at)), k.last ? 'Terakhir dipakai ' + esc(fmtDT(k.last)) : 'Belum pernah dipakai')}</small></div>${adm ? `<button class="btn danger io" data-ic="trash" type="button" aria-label="Hapus sidik jari" data-fp="${esc(k.id)}"></button>` : ''}</div>`).join('') +
     (mine ? '' : can ? `<button class="btn primary block" id="fpAdd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5A8 8 0 0 1 19 9M4 13a8.2 8.2 0 0 1 .3-2.5M20 12v1.5a16 16 0 0 1-.6 4.2M8 19.5a12 12 0 0 0 1-5.2V12a3 3 0 0 1 6 0v2a18 18 0 0 1-1.4 7M12 12v2.4a14 14 0 0 1-1.6 6.6M5.6 16.5c.3-1 .4-2 .4-3.2V12a6 6 0 0 1 12 0v2"/></svg>Aktifkan di perangkat ini</button>` : '<div class="hint">Sidik jari belum tersedia di sini. Atur kunci layar perangkat dulu.</div>');
   if ($('#fpAdd')) $('#fpAdd').onclick = addFp;
   $$('[data-fp]', box).forEach(b => b.onclick = async () => {
@@ -6236,7 +6320,126 @@ function addFp() {
     } catch (e) { if (e.message !== 'AUTH') toast(fpErr(e), true); await morphBad(b, e); }
   };
 }
-boot();
+/* ---------- pull to refresh ----------
+   The same as in the cashier page (index.html). Hard to start by accident: the page rests at the top, one finger goes straight down, far, and stays there a moment. */
+const PULL = { rest: 350, from: 24, far: 190, hold: 250 }; // ms without scrolling before the touch, px before the page moves, px to go, ms to stay there; land: the bounce is over, new answers are drawn after it
+{
+  const el = document.createElement('div'); el.id = 'ptr'; el.setAttribute('role', 'status');
+  el.innerHTML = '<svg class="ring" viewBox="0 0 28 28" aria-hidden="true"><circle class="tr" cx="14" cy="14" r="11"/><circle class="ar" cx="14" cy="14" r="11" pathLength="100"/><path class="dn" d="M14 9.5v8.5M10.5 14.8L14 18.3l3.5-3.5"/><path class="ck" pathLength="100" d="M9.5 14.4l3.1 3.1 6-6.4"/></svg>';
+  document.body.append(el);
+  let p = null, busy = false, rolled = -1e9;
+  const PAGES = ['overview', 'tx', 'closings', 'debts', 'topups', 'audit']; // the pages that change while the shop is working; the bounce at the bottom is on every page
+  const hand = matchMedia('(pointer:coarse)'); // phone and tablet only: not a computer, also not one with a touch screen
+  const NOT = '#top,#nav,.fab,input,textarea,select,.pay-hdl'; // no pull starts here
+  const typing = d => { const a = d.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  const calm = () => { const f = $('#opsFrame'), c = document.body.classList; return !!A.pin && ['#lock', '#overlay', '#pal'].every(s => $(s).hidden) && !$('#pickOv,#cfOv') && !c.contains('sb-open') && !c.contains('ops-dim') && !typing(document) && !(f && typing(f.contentDocument)); };
+  const free = () => calm() && !setDirty() && !$('.btn.mo');
+  const inner = e => { for (; e && e !== e.ownerDocument.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; }; // a list that scrolls by itself
+  /* The page moves with the finger, harder the further it goes; the button sits in the space above it. All of it follows one number, y. */
+  const page = ['#alertWrap', '#apvWrap', '#view'].map(s => $(s)), SPRING = { land: [260, 18], home: [300, 23], back: [300, 35], end: [240, 19] }, OPEN = 68; // stiffness and damping: one soft bounce each (more damping: less bounce), none for back; px open while it loads
+  let y = 0, v = 0, d = 0, dv = 0, aim = 0, dir = 1, mode = 'back', was = 0, raf = 0; // dir: 1 pulled down at the top, -1 pulled up at the bottom
+  const tick = now => {
+    const dt = Math.min(.05, Math.max(0, now - was) / 1000); was = now; let moving;
+    if (mode === 'drag') { // keeps its speed between two reports of the finger, so the steps are even
+      for (let i = 0; i < 12; i++) { dv += (2500 * (aim - d) - 100 * dv) * dt / 12; d += dv * dt / 12; }
+      if (Math.abs(aim - d) < .3 && Math.abs(dv) < 4) { d = aim; dv = 0; }
+      y = dir * 400 * (1 - 1 / (d * .75 / 400 + 1)); moving = d !== aim; if (dir > 0) el.style.setProperty('--p', Math.min(100, d / (PULL.far - PULL.from) * 100)); }
+    else {
+      const [k, c] = SPRING[still() ? 'back' : mode], h = dt / 12;
+      for (let i = 0; i < 12; i++) { v += (k * (aim - y) - c * v) * h; y += v * h; }
+      moving = Math.abs(v) > 4 || Math.abs(aim - y) > .3; if (!moving) { y = aim; v = 0; }
+    }
+    const s = Math.min(1, Math.max(0, (y - 20) / 36));
+    page.forEach(x => { x.style.translate = y ? '0 ' + y.toFixed(2) + 'px' : ''; x.style.willChange = y ? 'translate' : ''; });
+    el.style.transform = 'translateY(' + ((y - 44) / 2).toFixed(2) + 'px)'; el.style.opacity = s; el.style.scale = .6 + .4 * s;
+    raf = moving ? requestAnimationFrame(tick) : 0;
+    if (!moving && !y && !busy) el.className = '';
+  };
+  const move = (m, to) => { if (m !== mode) v = 0; mode = m; aim = to; if (!raf) { was = performance.now(); raf = requestAnimationFrame(tick); } };
+  const drag = (to, px) => { if (mode !== 'drag' || dir !== to) d = dv = 0; dir = to; move('drag', px); };
+  const stop = () => { if (p) clearTimeout(p.t); p = null; if (!busy && mode === 'drag') { el.classList.remove('ready'); move(dir > 0 ? 'back' : 'end', 0); } };
+  const newer = async () => { // was a newer page put online since this one was loaded?
+    try {
+      const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(3000) });
+      return r.ok && Date.parse(r.headers.get('last-modified')) > Date.parse(document.lastModified);
+    } catch (e) { return false; }
+  };
+  /* Asks again only for what the open page shows, and draws it again only when something changed. Answers true when it worked. */
+  const load = async () => {
+    const tab = A.tab, g = RC.page;
+    if (!g) return true;
+    RC.quiet = true; const ask = rpcRaw(g.method, ...g.args); RC.quiet = false;
+    const j = JSON.stringify(await ask), k = RC.map.get(g.key); await PULL.land;
+    RC.map.set(g.key, { t: Date.now(), j }); rcStore();
+    if ((!k || k.j !== j) && A.tab === tab) rcRedraw();
+    return true;
+  };
+  let run = 0; // goes up when a pull starts, and when another page is opened before it is done
+  const go = async () => {
+    const me = ++run;
+    busy = true; PULL.land = new Promise(r => setTimeout(r, 450)); el.className = 'on load'; move('land', OPEN); el.setAttribute('aria-label', 'Memuat');
+    const [ok, up] = await Promise.all([load().catch(e => { if (me === run) fail(e); }), newer(), new Promise(r => setTimeout(r, 700))]);
+    if (me !== run) return;
+    if (up && free() && !mdTyped) { try { sessionStorage.setItem('upNew', '1'); } catch (e) {} location.reload(); return; }
+    if (ok) { el.className = 'on done'; el.setAttribute('aria-label', 'Sudah terbaru'); await new Promise(r => setTimeout(r, 1000)); }
+    if (me === run) end('home');
+  };
+  const end = m => { busy = false; move(m, 0); el.removeAttribute('aria-label'); };
+  window.pullOn = () => busy || y !== 0; // Operasional: do not measure the frame while it is moved
+  PULL.leave = () => { if (busy) { run++; end('back'); } }; // another page is opened: go back at once, the answer still comes in
+  /* One set of listeners per document: this page, and Operasional in its frame (sc: what scrolls there). The finger is measured on the screen, because the frame moves with it. */
+  PULL.watch = (doc, sc) => {
+    const on = (t, f, passive = true) => doc.addEventListener(t, f, { passive });
+    on('touchstart', e => {
+      stop();
+      const t = e.touches[0];
+      if (!hand.matches || !PAGES.includes(A.tab) || busy || y || e.touches.length > 1 || sc().scrollTop > 0 || performance.now() - rolled < PULL.rest || e.target.closest(NOT) || inner(e.target) || !free()) return;
+      p = { x: t.screenX, y: t.screenY, sure: false, ready: false, t: 0 };
+    });
+    on('touchmove', e => {
+      if (!p) return;
+      const t = e.touches[0], dx = Math.abs(t.screenX - p.x), dy = t.screenY - p.y;
+      if (e.touches.length > 1 || sc().scrollTop > 0) return stop();
+      if (e.cancelable && (p.sure || (dy > 3 && dy >= dx))) e.preventDefault(); // or the page also scrolls by itself when the finger trembles, and the pull breaks off
+      if (!p.sure) { if (Math.max(dx, Math.abs(dy)) < 12) return; if (dy < 2 * dx) return stop(); p.sure = true; const r = $('#view').getBoundingClientRect(); el.style.left = r.left + r.width / 2 + 'px'; el.style.top = $('#top').getBoundingClientRect().bottom + 'px'; }
+      if (dy < PULL.from) { clearTimeout(p.t); p.t = 0; p.ready = false; if (mode === 'drag') { el.className = 'on drag'; drag(1, 0); } return; }
+      const far = Math.min(1, (dy - PULL.from) / (PULL.far - PULL.from));
+      if (far < 1) { clearTimeout(p.t); p.t = 0; p.ready = false; }
+      else if (!p.t) { const me = p; me.t = setTimeout(() => { if (p !== me) return; me.ready = true; el.classList.add('ready'); if (navigator.vibrate) navigator.vibrate(12); }, PULL.hold); }
+      el.className = 'on drag' + (p.ready ? ' ready' : '');
+      drag(1, dy - PULL.from);
+    }, false);
+    on('touchend', () => { if (p && p.ready && free()) { clearTimeout(p.t); p = null; go(); } else stop(); });
+    on('touchcancel', stop);
+
+    /* The bottom of the page: pulled further up, or reached with a fast swipe, it bounces back. Nothing is loaded. */
+    let e2 = null, swipe = false, sp = 0, ly = 0, lt = 0; // e2: the finger that may pull at the bottom; sp: scroll speed, px per ms
+    const atEnd = (px = 2) => { const s = sc(); return s.clientHeight + s.scrollTop >= s.scrollHeight - px; };
+    doc.addEventListener('scroll', e => {
+      if (e.target !== doc && e.target !== sc()) return;
+      const now = performance.now(), top = sc().scrollTop, cur = now - lt < 120 ? (top - ly) / Math.max(1, now - lt) : 0;
+      sp = Math.max(cur, cur > 0 ? sp * .7 : 0); ly = top; lt = rolled = now; // the last step before the end is cut short: the speed before it counts too
+      if (swipe && sp > .3 && !busy && !y && !still() && atEnd()) { swipe = false; dir = -1; move('end', 0); v = -Math.min(600, sp * 350); }
+    }, { passive: true, capture: true });
+    on('touchstart', e => {
+      swipe = false;
+      e2 = hand.matches && e.touches.length === 1 && !busy && !y && !e.target.closest(NOT) && !inner(e.target) && calm() ? { y: atEnd() ? e.touches[0].screenY : null } : null;
+    });
+    on('touchmove', e => {
+      if (!e2 || (p && p.sure)) return;
+      const up = dir < 0 && mode === 'drag';
+      if (e.touches.length > 1 || !atEnd(up ? 40 : 2)) { e2.y = null; if (up) stop(); return; }
+      const t = e.touches[0].screenY; if (e2.y === null) e2.y = t;
+      if (e.cancelable && (up || e2.y - t > 3)) e.preventDefault();
+      if (up || e2.y - t > 6) drag(-1, Math.max(0, e2.y - t - 6));
+    }, false);
+    on('touchend', () => { swipe = !!e2; e2 = null; });
+  };
+  PULL.watch(document, () => document.scrollingElement);
+}
+boot().then(() => { // back after a pull that found a new version
+  try { if (sessionStorage.getItem('upNew') && $('#lock').hidden) { sessionStorage.removeItem('upNew'); toast('Aplikasi sudah diperbarui'); } } catch (e) {}
+});
 })();
 </script>
 
