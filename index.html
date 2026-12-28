@@ -4412,25 +4412,28 @@ function closingRows() {
     kv(m + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
   });
   if (c.refunds) kv('Uang kembali', '-' + num(c.refunds));
-  R.push({ t: 'hr' }); kv('Total pesanan baru', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
+  R.push({ t: 'hr' }); kv('Total Pesanan Baru', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
   if (dk.length) {
     head('Bayar hutang');
     dk.forEach(m => kv(m + (dcn[m] ? ' (' + dcn[m] + 'x)' : ''), num(sp.debt[m])));
-    kv('Total bayar hutang', money(sp.debtTotal), true);
+    kv('Total Bayar Hutang', money(sp.debtTotal), true);
     R.push({ t: 'hr' });
   }
   if (tk.length || (c.topup && c.topup.back)) {
     head('Top-up saldo');
     tk.forEach(m => { const n = tcn[m]; kv(m + (n ? ' (' + n + 'x)' : ''), num(sp.top[m])); });
     if (c.topup.back) kv('Saldo dikembalikan', '-' + num(c.topup.back));
-    kv('Total top-up', num(sp.topTotal));
+    kv('Total Deposit', money(sp.topTotal), true);
     R.push({ t: 'hr' });
   }
-  kv('Total diterima', money(c.received), true);
-  if (c.saldo - sdo) kv('Dibayar saldo (di luar)', num(c.saldo - sdo));
-  if (sdo) kv('Hutang, saldo (di luar)', num(sdo));
-  head('Hutang');
-  kv('Belum bayar', money(c.unpaid), true);
+  if (sdo) { if (c.saldo - sdo) kv('Pesanan baru (Saldo)', num(c.saldo - sdo)); kv('Bayar hutang (Saldo)', num(sdo)); }
+  if (c.saldo || sdo) kv('Total dibayar dengan Saldo*', money(c.saldo), true);
+  kv('Belum Bayar/Hutang', money(c.unpaid));
+  R.push({ t: 'hr' });
+  if (dk.length || tk.length) Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).forEach(m => kv('Total ' + m, money(c.methods[m]), m === 'Cash'));
+  kv('Total Non-Tunai', money(c.received - (c.methods.Cash || 0)), true);
+  kv('Total Keseluruhan', money(c.received), true);
+  if (c.saldo || sdo) R.push({ t: 'p', text: '* Tidak termasuk dalam Total Keseluruhan' });
   head('Kas laci');
   kv('Kas awal', num(open)); kv('Cash', num(c.cash)); kv('Kas seharusnya', num(exp));
   const counted = !uncounted() && (c.closed || !!String($('#clCount').value).trim());
