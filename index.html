@@ -302,7 +302,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 /* "Lunas" or "Belum Bayar" mark in the corner of the scan box and the order details: square like the buttons, but flat, so it does not look like one */
 .paidhd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-3);padding-bottom:var(--s-1)}.paidhd>div{align-self:center;min-width:0;overflow-wrap:anywhere}#cfOv .paidhd h3{margin-bottom:var(--s-1)}
 .paidmark{flex:none;margin:calc(var(--s-1) * -1) 0;width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:var(--r-md);background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:700;line-height:1.1}
-.paidmark.due{background:var(--bad-soft);color:var(--bad);gap:2px;font-size:12px;text-align:center}.paidmark.due svg{width:18px;height:18px}
+.paidmark.due{width:min-content;min-width:60px;padding:0 6px;background:var(--bad-soft);color:var(--bad);gap:2px;font-size:12px;text-align:center}.paidmark.due svg{width:18px;height:18px}
 .paidmark svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.step[disabled]{opacity:1;color:var(--muted)}
 .btn.step.on[disabled]{opacity:1;background:color-mix(in oklch,var(--acc) 18%,var(--card));border-color:color-mix(in oklch,var(--acc) 45%,var(--card));color:var(--acc);cursor:default}
@@ -439,7 +439,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .svc .sq input{appearance:textfield;-moz-appearance:textfield;flex:1 1 0;width:0;min-width:0;height:32px;padding:0;border:0;background:transparent;color:inherit;font-size:15px}
 .svc .sq input::-webkit-inner-spin-button{display:none} /* room for 12,5 */
 .svc .sq :focus-visible{outline-color:currentColor;outline-offset:-3px}
-@media (max-width:767px),(max-height:499px){.svc .tick,.svc.in :is(.pills,.for){display:none}}
+.svc.in :is(.pills,.for),.svc .pills .corner{display:none}
+.grid .svc b{overflow:hidden}
+@container (max-width:130px){
+  .svc.svc .pills{display:flex;left:auto;right:10px;top:-7px;bottom:auto}
+  .svc .pills .tag{display:none}
+  .svc.svc .pills .corner{display:block;padding:2px 7px;border-radius:99px;background:var(--btn);color:var(--acc-ink);font-size:10.5px;line-height:1.2}
+}
+@media (max-width:767px),(max-height:499px){.svc .tick{display:none}}
 
 /* Sticky Checkout Bar */
 #checkout{
@@ -649,6 +656,7 @@ input.cl-money{height:56px;margin:0;padding:0 var(--s-4);font:700 22px/1 var(--f
 input.cl-money::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
 input.cl-money[readonly]{background:var(--fill);color:var(--muted)}
 .cl-diff{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);background:var(--fill);font-size:15px}
+#clLate .cl-diff{margin-bottom:var(--s-3)}
 .cl-diff b{font-size:17px;font-weight:700;text-align:right}
 .cl-diff.ok{background:var(--ok-soft);color:var(--ok)}
 .cl-diff.bad{background:var(--bad-soft);color:var(--bad)}
@@ -781,6 +789,7 @@ a.srow,button.srow{cursor:pointer}
 .co-it .promo-note{grid-area:p;margin:0}.co-it .promo-note:empty{display:none}
 .co-more{margin:var(--s-3) 0 0}.co-more .lbl{display:block;margin-bottom:var(--s-2)}
 .btnrow.co-go{position:sticky;bottom:calc(-1 * var(--s-4));z-index:1;background:var(--card);margin:var(--s-2) 0 calc(-1 * var(--s-4));padding:var(--s-3) 0 var(--s-4)}
+:is(.btnrow.co-go,#overlay.dlg .btnrow){box-shadow:var(--s-3) 0 var(--card),calc(-1 * var(--s-3)) 0 var(--card)}
 .btnrow.co-go .btn{min-height:52px;font-size:16.5px;font-weight:800}
 @media (max-width:640px){.btnrow.co-go{bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));margin-bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));padding-bottom:calc(var(--s-4) + env(safe-area-inset-bottom))}}
 .pcard.disc{display:flex;align-items:center;gap:var(--s-2)}
@@ -789,7 +798,9 @@ a.srow,button.srow{cursor:pointer}
 .pcard.disc .nm{flex:1;min-width:0;margin:0}
 .pcard.disc .nm input{height:36px;padding:0 var(--s-3);margin:0}
 .pcard.disc .seg button{min-height:30px;min-width:38px;padding:0 var(--s-2)}
-:is(#pm,#pmRest,#tuM).chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} /* payment methods: small rounded squares, as many in a row as the screen fits; long names wrap */
+:is(#pm,#pmRest,#tuM).chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} @media (max-width:374px){:is(#pm,#pmRest,#tuM).chips{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}}
+input{text-overflow:ellipsis}
+/* payment methods: small rounded squares, as many in a row as the screen fits; long names wrap */
 :is(#pm,#pmRest,#tuM) .chip.pm{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);
   aspect-ratio:1;padding:var(--s-1) 1px;border-radius:14px;font-size:12px;letter-spacing:-.02em;font-weight:700;text-align:center;min-width:0;white-space:normal;
@@ -1210,7 +1221,8 @@ details[open]::details-content{height:auto;opacity:1}
 /* the coupon camera stands out: burgundy with a white icon */
 :root #pCouponScan.btn.btn{background:var(--btn);color:var(--acc-ink)}
 :root #pCouponScan.btn.btn:hover{background:var(--btn-hover)}
-:root #pCouponScan svg{width:21px;height:21px}
+:root .nm>.btn.icon svg{width:20px;height:20px} /* even, like the button: an odd size cannot sit in the middle */
+:root #pCouponScan svg{width:22px;height:22px;transform:translateY(-.5px)}
 :root #filters .ord-bar .chip{border-radius:99px}
 /* === One button shape in pages and windows. Square tiles (.sqbtn, .pm, .tile) are choices, not buttons, and stay square. --r-sm: the saving animation follows the shape too === */
 :root :is(.btn:not(.sqbtn),.adv,.remind,#btnCharge){--r-sm:99px;border-radius:99px}
@@ -2225,7 +2237,7 @@ function promoPills(svc) { // first promo (only the offer: the cart shows its na
   if (!l.length) return '';
   const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
   const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' || p.type === 'order' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
-  return '<div class="pills"><span class="tag" title="' + esc(p.name) + '">' + mt(esc(t), p.minQty && 'min. ' + qtyId(p.minQty), p.minSpend && 'min. ' + money(p.minSpend), p.from && p.from + '\u2013' + p.to, esc((p.methods || []).join('/'))) + '</span>' +
+  return '<div class="pills"><span class="tag corner">Promo</span><span class="tag" title="' + esc(p.name) + '">' + mt(esc(t), p.minQty && 'min. ' + qtyId(p.minQty), p.minSpend && 'min. ' + money(p.minSpend), p.from && p.from + '\u2013' + p.to, esc((p.methods || []).join('/'))) + '</span>' +
     (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
 }
 
@@ -2544,7 +2556,7 @@ function openPaySheet(o) {
   if (o.getDue) { payT = Date.now(); PCTX.method = method; PCTX.rest = o.split ? method : ''; due = o.getDue(); }
   const body = openSheet(`
     ${o.cart ? `<div class="between"><h3>${esc(o.title)}</h3><button class="x" id="pCancel" type="button" aria-label="Tutup">&times;</button></div>` : `<h3>${esc(o.title)}</h3>`}
-    <div class="big" id="pDue">${money(due)}</div>
+    <div class="big" id="pDue">${money(o.cart ? due : 0)}</div>
     ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
     <div class="co-more"><span class="lbl">Catatan</span>
       <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
@@ -2583,6 +2595,7 @@ function openPaySheet(o) {
     ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" data-ic="pay" type="button">Bayar</button></div>'
       : '<div class="btnrow"><button class="btn" id="pCancel" data-ic="close" type="button">Batal</button><button class="btn primary" id="payOk" data-ic="pay" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
+  countTo($('#pDue', body), due);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
   if (o.cart && $('#ldN', body)) { // loads after the first get a printed tag (load 1 needs none)
     const ln = $('#ldN', body), ldMax = () => maxTagsFor(tagUnits({ items: S.cart }).length);
@@ -2626,8 +2639,11 @@ function openPaySheet(o) {
         (cutNow() > 0 ? '<br>Harga khusus saldo: <b>-' + money(cutNow()) + '</b>' : '');
       return;
     }
-    if (payM() === 'Cash' && v > due) { el.className = 'chg'; el.innerHTML = 'Kembalian: <b>' + money(v - due) + '</b>'; }
-    else { el.className = 'small muted'; el.innerHTML = v < due ? (o.customer ? 'Kurang: ' : 'Sisa: ') + '<b>' + money(due - v) + '</b>' : ''; }
+    const back = payM() === 'Cash' && v > due, lbl = back ? 'Kembalian: ' : v < due ? (o.customer ? 'Kurang: ' : 'Sisa: ') : '';
+    el.className = back ? 'chg' : 'small muted';
+    if (!lbl) { el.innerHTML = ''; return; }
+    if (el.firstChild?.data !== lbl) el.innerHTML = lbl + '<b>' + money(0) + '</b>'; // the same line goes on from the amount it shows
+    countTo($('b', el), Math.abs(v - due));
   }
   /* Member points: how many they will earn, and a button to pay with the points they have. */
   function renderPts() {
@@ -2669,7 +2685,7 @@ function openPaySheet(o) {
     if (d) {
       if (solo && S.disc.value) S.disc.value = d.value = '';
       d.disabled = !!solo; $$('#cDiscT button', body).forEach(b => { b.disabled = !!solo; });
-      $('#cSolo', body).textContent = solo ? 'Promo ' + solo.name + ' tidak bisa digabung dengan diskon atau poin.' : '';
+      $('#cSolo', body).textContent = solo ? promoLbl(solo) + ' tidak bisa digabung dengan diskon atau poin.' : '';
     }
     if (cm && cp) { const on = calc.some(c => c.promo && c.promo.id === cp.id); cm.textContent = on ? 'Kupon dipakai: ' + cp.name : 'Kode ' + cp.code + ' belum berlaku: ' + couponWhy(cp) + '.'; cm.classList.toggle('no', !on); }
   };
@@ -3213,6 +3229,7 @@ function includesOf(i) {
 }
 
 const owes = o => o.paid > 0 ? 'Sisa bayar' : 'Belum bayar'; // the same words as on the ticket
+const promoLbl = p => (/^promo\b/i.test((p || {}).name || '') ? '' : 'Promo ') + ((p || {}).name || '');
 const paperMM = () => S.settings.PaperMM === '80' ? 80 : 58;
 /* The "Bayar" lines of a receipt: [['Bayar (QRIS)', 45000]]; a split payment gets one line per method. A method that was fully refunded is left out.
    An order the server has not answered yet has no payments list, only the chosen method. */
@@ -3240,7 +3257,7 @@ function receiptHtml(o) {
   const itemHtml = i => {
     const inc = includesOf(i);
     return `<div>${esc(i.name)}</div>` + L(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'Gratis' : num(i.base || i.total)) +
-      (i.off || i.free ? L('  Promo ' + esc(i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)) : '') +
+      (i.off || i.free ? L('  ' + esc(promoLbl(i.promo)), i.free ? '' : '-' + num(i.off)) : '') +
       (inc.length ? inc.map(n => `<div class="isi">- ${esc(n)}</div>`).join('') : '');
   };
   return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:29mm">
@@ -3393,7 +3410,7 @@ async function receiptCanvas(o) {
   HR(); L('No', o.orderNo); L('Tanggal', fmtDT(o.createdAt)); L('Pelanggan', o.customer); if (o.tier) L('Member', o.tier.name); if (o.dueDate) L('Est. selesai', fmtD(o.dueDate)); HR();
   o.items.forEach(i => {
     T(i.name); L(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'Gratis' : num(i.base || i.total));
-    if (i.off || i.free) L('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off));
+    if (i.off || i.free) L('  ' + promoLbl(i.promo), i.free ? '' : '-' + num(i.off));
     includesOf(i).forEach(n => T('- ' + n));
   });
   HR(); if (o.discount) { L('Subtotal', money(o.subtotal)); L('Diskon', '-' + num(o.discount)); }
@@ -4531,7 +4548,7 @@ function receiptText(o) {
   L.push(hr);
   o.items.forEach(i => {
     L.push(...prBrk(i.name, w), ln(qtyId(i.qty) + (i.free ? ' x' : ' x ' + num(i.price)), i.free ? 'Gratis' : num(i.base || i.total)));
-    if (i.off || i.free) L.push(ln('  Promo ' + (i.promo ? i.promo.name : ''), i.free ? '' : '-' + num(i.off)));
+    if (i.off || i.free) L.push(ln('  ' + promoLbl(i.promo), i.free ? '' : '-' + num(i.off)));
     const inc = includesOf(i);
     inc.forEach(n => L.push(...prBrk('  - ' + n, w)));
   });
