@@ -230,7 +230,7 @@ header small#todayTxt{color:var(--muted);font-size:11.5px;line-height:1.25;font-
 .netpill[hidden],.offban[hidden]{display:none}
 
 main{padding:var(--s-3) var(--s-3) var(--s-5)}
-.tab{display:none}.tab.active{display:block}
+.tab{display:none}.tab.active{display:flow-root}
 .ltitle{
   font:800 22px/1.15 var(--font-display);letter-spacing:-0.03em;color:var(--ink);
   margin:var(--s-1) var(--s-h) var(--s-3);text-wrap:balance;
@@ -1402,7 +1402,7 @@ const fadeIn = (el, from) => { if (!still() && !under(el)) el.animate({ opacity:
 /* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
    The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
 let mvCss = null;
-function copyOf(el, z) {
+function copyOf(el, z, skip) { // skip: parts the copy can do without
   if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n').replace(/:root (?=[.#:])/g, ':host ') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
   const c = el.cloneNode(true), h = document.createElement('div'), from = $$('*', el), to = $$('*', c);
   from.forEach((x, i) => {
@@ -1410,6 +1410,7 @@ function copyOf(el, z) {
     else if (x.matches('input:not([type=file]),textarea,select')) { to[i].value = x.value; to[i].checked = x.checked; }
     else if (x.matches('canvas') && x.width) to[i].getContext('2d').drawImage(x, 0, 0);
   });
+  if (skip) from.forEach((x, i) => { if (skip.has(x)) to[i].remove(); });
   h.inert = true; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:relative;pointer-events:none;z-index:' + z;
   const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
   const top = from.map(x => x.scrollTop);
@@ -1462,7 +1463,7 @@ const coming = () => clock() - ent.t < ent.len;
 const goOn = () => { const on = coming(); if (on) pageIn(ent.wait, clock() - ent.t); return on; };
 function pageOut(el) { // the old page is gone at once; a copy of it, out of reach, fades away
   const G = MOVE; if (still()) return;
-  const from = $$('*', el), vis = seen($$(PARTS, el)), r = el.getBoundingClientRect(), k = copyOf(el, 0); if (!k) return;
+  const from = $$('*', el), vis = seen($$(PARTS, el)), r = el.getBoundingClientRect(), k = copyOf(el, 0, new Set($$('.order', el).filter(e => e.getBoundingClientRect().top >= innerHeight)));
   k.c.style.cssText += ';position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px';
   const st = Math.min(G.step / 2, 90 / vis.length), o = { duration: G.out, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' };
   vis.forEach((e, i) => k.to[from.indexOf(e)].animate({ opacity: [1, 0], translate: ['0 0', '0 -' + G.y / 2 + 'px'] }, { ...o, delay: i * st }));
@@ -3475,8 +3476,7 @@ function paintOrders(list, d, more) {
   const was = {}, key = ordKey(), same = paintOrders.k === key && !still(); paintOrders.k = key;
   if (same) $$('#orderList .order').forEach(e => { was[e.dataset.no] = e.getBoundingClientRect(); });
   const box = $('#orderList'), board = S.filter === 'active' && !$('#q').value.trim() && list.length > 0;
-  box.className = board ? 'board' : '';
-  box.innerHTML = !list.length ? '<div class="empty">Tidak ada pesanan</div>' : (board
+  const html = !list.length ? '<div class="empty">Tidak ada pesanan</div>' : (board
     ? ['Ready', 'Washing', 'Received'].map(st => {
       const l = list.filter(o => o.status === st), n = $('#fDate').value ? undefined : d[st]; // the server's count: the list below holds only the newest
       return `<section class="grp${l.length ? '' : ' none'}" data-s="${st}"><h2>${slabel(st)}<span class="${badgeClass(st)}">${more && n >= l.length ? n : l.length + (more ? '+' : '')}</span></h2><div class="tks">${l.map(ticket).join('')}</div></section>`;
@@ -3484,6 +3484,9 @@ function paintOrders(list, d, more) {
     : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
     (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore" data-ic="down">Tampilkan lagi</button>'
       : `<div class="ordend">${ORD_MAX} pesanan terbaru. Cari nama atau pilih tanggal untuk yang lebih lama.</div>`);
+  if (html === paintOrders.html && box.innerHTML === paintOrders.drawn) return box.classList.remove('wait'); // the same list, and no button on it changed since
+  box.className = board ? 'board' : '';
+  box.innerHTML = html; paintOrders.html = html; paintOrders.drawn = box.innerHTML;
   if (goOn()) return;
   if (!same || !Object.keys(was).length) return list.length ? settle($$('.order', box)) : fadeIn(box, .3);
   $$('.order', box).forEach(e => { // the same list again: a ticket that moved slides to its new place, a new one fades in
