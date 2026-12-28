@@ -4311,7 +4311,7 @@ function renderClosing() {
         (saleTotal === c.received ? '' : `<div class="kv b"><span>Total Pesanan Baru</span><span>${money(saleTotal)}</span></div>`) +
         (dk.length ? dk.map(m => `<div class="kv ind"><span>Bayar hutang (${esc(m)})</span><span>${money(sp.debt[m])}</span></div>`).join('') +
           `<div class="kv b"><span>Total Bayar Hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
-        (tk.length ? tk.map(m => `<div class="kv ind"><span>Top-up saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
+        (tk.length ? tk.map(m => `<div class="kv ind"><span>Deposit Saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
           `<div class="kv b"><span>Total Deposit</span><span>${money(sp.topTotal)}</span></div>` : '') +
         (c.topup && c.topup.back ? `<div class="kv muted"><span>Saldo dikembalikan (sudah dikurangi)</span><span>-${money(c.topup.back)}</span></div>` : ''); })()}
     ${c.refunds ? `<div class="kv muted"><span>Uang kembali (sudah dikurangi)</span><span>-${money(c.refunds)}</span></div>` : ''}
@@ -4391,7 +4391,8 @@ function closingRows() {
   const diff = cnt - exp, by = c.closedBy || S.staff || '-';
   const R = [];
   const kv = (a, b, bold) => R.push({ t: 'kv', a: a, b: String(b), bold: !!bold });
-  const head = h => R.push({ t: 'h', text: h });
+  const head = h => R.push({ t: 'h', text: h }), blank = () => R.push({ t: 'p', text: '\u00a0' });
+  const line = () => { if (R[R.length - 1].t !== 'hr') R.push({ t: 'hr' }); }, tot = (a, v, bold = true) => { line(); kv(a, money(v), bold); line(); }; // totals below each other share one line
   R.push({ t: 'c', text: s.ShopName || '', bold: true });
   headLines(s).forEach(l => R.push({ t: 'c', text: l }));
   if (s.Phone) R.push({ t: 'c', text: s.Phone });
@@ -4399,10 +4400,7 @@ function closingRows() {
   kv('Kasir', by);
   if (c.startedAt) kv('Buka', fmtDT(c.startedAt));
   kv('Tutup', c.closedAt ? fmtDT(c.closedAt) : 'Belum ditutup');
-  head('Pesanan');
-  kv('Pesanan baru', c.orders); kv('Lunas', c.paidCount); kv('Belum bayar', c.unpaidCount);
-  kv('Diambil', c.picked); if (c.voided) kv('Dibatalkan', c.voided);
-  head('Penjualan');
+  blank();
   if (c.discount) { kv('Subtotal', num(c.gross)); kv('Diskon', '-' + num(c.discount)); }
   kv('Penjualan bersih', money(c.net), true);
   head('Pembayaran pesanan baru');
@@ -4412,27 +4410,24 @@ function closingRows() {
     kv(m + (n > 0 ? ' (' + n + 'x)' : ''), num(sp.sale[m]));
   });
   if (c.refunds) kv('Uang kembali', '-' + num(c.refunds));
-  R.push({ t: 'hr' }); kv('Total Pesanan Baru', money(Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0)), true); R.push({ t: 'hr' });
+  tot('Total Pesanan Baru', Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0));
   if (dk.length) {
     head('Bayar hutang');
     dk.forEach(m => kv(m + (dcn[m] ? ' (' + dcn[m] + 'x)' : ''), num(sp.debt[m])));
-    kv('Total Bayar Hutang', money(sp.debtTotal), true);
-    R.push({ t: 'hr' });
+    tot('Total Bayar Hutang', sp.debtTotal);
   }
   if (tk.length || (c.topup && c.topup.back)) {
-    head('Top-up saldo');
+    head('Deposit Saldo');
     tk.forEach(m => { const n = tcn[m]; kv(m + (n ? ' (' + n + 'x)' : ''), num(sp.top[m])); });
     if (c.topup.back) kv('Saldo dikembalikan', '-' + num(c.topup.back));
-    kv('Total Deposit', money(sp.topTotal), true);
-    R.push({ t: 'hr' });
+    tot('Total Deposit', sp.topTotal);
   }
   if (sdo) { if (c.saldo - sdo) kv('Pesanan baru (Saldo)', num(c.saldo - sdo)); kv('Bayar hutang (Saldo)', num(sdo)); }
-  if (c.saldo || sdo) kv('Total dibayar dengan Saldo*', money(c.saldo), true);
-  kv('Belum Bayar/Hutang', money(c.unpaid));
-  R.push({ t: 'hr' });
-  if (dk.length || tk.length) Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).forEach(m => kv('Total ' + m, money(c.methods[m]), m === 'Cash'));
-  kv('Total Non-Tunai', money(c.received - (c.methods.Cash || 0)), true);
-  kv('Total Keseluruhan', money(c.received), true);
+  if (c.saldo || sdo) tot('Total dibayar dengan Saldo*', c.saldo);
+  tot('Belum Bayar/Hutang', c.unpaid, false);
+  if (dk.length || tk.length) Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).forEach(m => { if (m === 'Cash') { blank(); tot('Total Cash', c.methods.Cash); blank(); } else kv('Total ' + m, money(c.methods[m])); });
+  tot('Total Non-Tunai', c.received - (c.methods.Cash || 0)); blank();
+  tot('Total Keseluruhan', c.received);
   if (c.saldo || sdo) R.push({ t: 'p', text: '* Tidak termasuk dalam Total Keseluruhan' });
   head('Kas laci');
   kv('Kas awal', num(open)); kv('Cash', num(c.cash)); kv('Kas seharusnya', num(exp));
@@ -4470,6 +4465,7 @@ function closingText(rows) {
     else if (r.t === 'h') L.push('', r.text);
     else if (r.t === 'p') L.push(...prBrk(r.text, w));
     else if (r.t === 'sign') L.push('', '', ln('_________', '_________'), ln(r.a, r.b));
+    else if (r.bold && r.a.length + r.b.length >= w) { const p = prBrk(r.a, w - r.b.length - 1); L.push(...p.slice(0, -1), ln(p[p.length - 1], r.b)); } // a long total: the label breaks, the amount stays beside its last words
     else L.push(ln(r.a, r.b));
   });
   return plain(L.join('\n')).replace(/[^\x20-\x7E\n]/g, '?');
