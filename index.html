@@ -4308,17 +4308,21 @@ function renderClosing() {
     ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-more cl-rin"><div class="cl-rh">Rincian${c.closed ? `<span>${clOrders(c)}</span>` : ''}</div>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
       return Object.keys(sp.sale).filter(m => m === 'Cash' || sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
-        (saleTotal === c.received ? '' : `<div class="kv b"><span>Total pesanan baru</span><span>${money(saleTotal)}</span></div>`) +
+        (saleTotal === c.received ? '' : `<div class="kv b"><span>Total Pesanan Baru</span><span>${money(saleTotal)}</span></div>`) +
         (dk.length ? dk.map(m => `<div class="kv ind"><span>Bayar hutang (${esc(m)})</span><span>${money(sp.debt[m])}</span></div>`).join('') +
-          `<div class="kv b"><span>Total bayar hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
+          `<div class="kv b"><span>Total Bayar Hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
         (tk.length ? tk.map(m => `<div class="kv ind"><span>Top-up saldo (${esc(m)})</span><span>${money(sp.top[m])}</span></div>`).join('') +
-          `<div class="kv b"><span>Total top-up</span><span>${money(sp.topTotal)}</span></div>` : '') +
+          `<div class="kv b"><span>Total Deposit</span><span>${money(sp.topTotal)}</span></div>` : '') +
         (c.topup && c.topup.back ? `<div class="kv muted"><span>Saldo dikembalikan (sudah dikurangi)</span><span>-${money(c.topup.back)}</span></div>` : ''); })()}
     ${c.refunds ? `<div class="kv muted"><span>Uang kembali (sudah dikurangi)</span><span>-${money(c.refunds)}</span></div>` : ''}
-    <div class="kv b"><span>Total diterima</span><span>${money(c.received)}</span></div>
-    ${c.saldo - sdo ? `<div class="kv muted"><span>Dibayar dengan saldo (tidak termasuk)</span><span>${money(c.saldo - sdo)}</span></div>` : ''}
-    ${sdo ? `<div class="kv muted"><span>Hutang dibayar dengan saldo (tidak termasuk)</span><span>${money(sdo)}</span></div>` : ''}
-    ${c.unpaid ? `<div class="kv muted"><span>Belum bayar</span><span>${money(c.unpaid)}</span></div>` : ''}
+    ${sdo ? `${c.saldo - sdo ? `<div class="kv ind"><span>Pesanan baru (Saldo)</span><span>${money(c.saldo - sdo)}</span></div>` : ''}<div class="kv ind"><span>Bayar hutang (Saldo)</span><span>${money(sdo)}</span></div>` : ''}
+    ${c.saldo || sdo ? `<div class="kv b"><span>Total dibayar dengan Saldo*</span><span>${money(c.saldo)}</span></div>` : ''}
+    ${c.unpaid ? `<div class="kv muted"><span>Belum Bayar/Hutang</span><span>${money(c.unpaid)}</span></div>` : ''}
+    ${c.debt && Object.keys(c.debt.methods).length || c.topup && Object.keys(c.topup.methods).length // without hutang or top-up the rows at the top are these totals already
+      ? Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).map(m => `<div class="kv ${m === 'Cash' ? 'b' : 'ind'}"><span>Total ${esc(m)}</span><span>${money(c.methods[m])}</span></div>`).join('') : ''}
+    <div class="kv b"><span>Total Non-Tunai</span><span>${money(c.received - (c.methods.Cash || 0))}</span></div>
+    <div class="kv b"><span>Total Keseluruhan</span><span>${money(c.received)}</span></div>
+    ${c.saldo || sdo ? '<div class="small muted" style="padding-bottom:var(--s-3)">* Tidak termasuk dalam Total Keseluruhan</div>' : ''}
     </div>
     <div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
     ${editOpen ? `<div class="cl-sec">Kas awal</div>
