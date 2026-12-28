@@ -1126,8 +1126,6 @@ body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset
 .svc.just .tick{animation:tickIn .34s cubic-bezier(.34,1.56,.64,1)} /* its tick pops in */
 @keyframes tickIn{from{transform:scale(0)}}
 #totalTxt{display:inline-block;font-variant-numeric:tabular-nums}
-#totalTxt.bump{animation:bump .32s var(--ease)} /* total nudges when it changes */
-@keyframes bump{40%{transform:scale(1.07)}}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 /* Choices: the colour fades over, both ways. A gradient cannot fade by itself, so it stands on a layer of its own. */
 :is(.btn,.chip,.svc,.x):active{transition-duration:90ms!important} /* down fast, back slowly */
@@ -1164,6 +1162,76 @@ details[open]::details-content{height:auto;opacity:1}
 .sk-row>.sk{flex:0 0 18%}
 .sk-card{display:grid;gap:var(--s-5)}
 .skel{background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite} /* service tiles: same shimmer as the bars */
+/* the qty changer in the card: white pill, a round grey minus and plus */
+.svc .sq{padding:2px;border-color:var(--line);box-shadow:0 1px 3px rgb(60 20 30/.08)}
+.svc .sq button{width:28px;height:28px;flex-basis:28px;background:var(--fill)}
+.svc .sq input{height:28px}
+.svc .sq button::after{inset:-7px -5px}
+:is(.svc .sq,:root :is(.co-it,.co-ld) .stepper) button:hover{background:var(--fill-2)}
+:is(.svc .sq,:root :is(.co-it,.co-ld) .stepper) button:active{background:var(--line)}
+/* the same look in the cart */
+:root :is(.co-it,.co-ld) .stepper{justify-self:start;gap:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--card);box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(.co-it,.co-ld) .stepper button{border:0;border-radius:50%;background:var(--fill)}
+:root :is(.co-it,.co-ld) .stepper input{border:0;background:none;appearance:textfield;-moz-appearance:textfield}
+:root :is(.co-it,.co-ld) .stepper input::-webkit-inner-spin-button{display:none}
+/* Tag tas: as small as the changer in a card, still easy to tap */
+:root .co-ld .stepper{padding:2px}
+:root .co-ld .lbl{margin:0}
+:root #ldCard>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-2)}
+:root .co-ld small{margin:0}
+:root .co-ld .stepper button{width:28px;height:28px}
+:root .co-ld .stepper button::after{content:"";position:absolute;inset:-8px -6px}
+:root .co-ld .stepper input{width:40px;height:28px;font-size:15px}
+/* movement */
+:root .tab.active{animation:none} /* its parts come in one after another: pageIn() */
+:root .svc.just .sq{animation:fadeIn .24s var(--in)} /* the whole changer at once */
+:root{--in:cubic-bezier(.22,1,.36,1)}
+/* every text box in the same style: white, fully round, soft shadow; its icon on a round grey spot */
+:root :is(input:not([type=checkbox],[type=file],#scanIn,.stepper input,.sbox input),select){border-radius:99px;padding-inline:18px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(input:not([type=checkbox],[type=file],#scanIn,.stepper input,.sbox input,:disabled,[readonly]),select){background:var(--card);border-color:var(--line-strong)}
+:root #lock .fld.pw input#loginPass{padding-right:54px}
+:root #pwToggle{right:6px;bottom:6px;width:36px;height:36px;border-radius:50%;background:var(--fill)}
+:root :is(.sbox,.dbox,.cl-date){border-radius:99px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root .sbox.open .sbox-btn,:root #filters .ord-bar .sbox.open .sbox-btn{width:32px;height:32px;flex:0 0 32px;margin:0 10px 0 4px;border-radius:50%;background:var(--fill)}
+:root .sbox-clr{width:32px;height:32px;flex-basis:32px;border-radius:50%;background:var(--fill)}
+:root .sbox-clr:hover{background:var(--fill-2)}
+/* round grey buttons like the minus and plus; a box with its buttons is one pill */
+:root .x{width:36px;height:36px;min-width:36px;min-height:36px;flex:none;border:0;border-radius:50%;background:var(--fill);color:var(--acc);font-size:0;position:relative}
+:root .x::before{content:"";position:absolute;inset:0;margin:auto;width:14px;height:14px;transform:rotate(45deg);background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}
+:root .x::after{content:"";position:absolute;inset:-4px}
+:root .nm:has(>.btn){gap:var(--s-1);padding:4px;border:1px solid var(--line-strong);border-radius:99px;background:var(--card);box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root .nm:has(>.btn):focus-within{outline:2px solid var(--focus);outline-offset:1px}
+:root .nm:has(>.btn):has([aria-invalid=true]){border-color:var(--bad)}
+:root .nm:has(>.btn)>input:not(#scanIn,.stepper input,.sbox input,:disabled,[readonly]){min-height:36px;height:36px;padding:0 0 0 14px;border:0;box-shadow:none;background:none;outline:0}
+:root .nm:has(>.btn)>.btn{min-height:36px;height:36px;border-radius:99px}
+:root .nm>.btn:not(.primary){border:0;background:var(--fill);color:var(--acc);box-shadow:none}
+:root .nm>.btn:not(.primary):hover{background:var(--fill-2)}
+:root .nm>.btn.icon{width:36px;flex:0 0 36px!important}
+/* the coupon camera stands out: burgundy with a white icon */
+:root #pCouponScan.btn.btn{background:var(--btn);color:var(--acc-ink)}
+:root #pCouponScan.btn.btn:hover{background:var(--btn-hover)}
+:root #pCouponScan svg{width:21px;height:21px}
+:root #filters .ord-bar .chip{border-radius:99px}
+/* === One button shape in pages and windows. Square tiles (.sqbtn, .pm, .tile) are choices, not buttons, and stay square. --r-sm: the saving animation follows the shape too === */
+:root :is(.btn:not(.sqbtn),.adv,.remind,#btnCharge){--r-sm:99px;border-radius:99px}
+:root .btn:not(.primary):not(.danger):not(.sqbtn):not(.take):not([disabled]){border-color:transparent;background:var(--fill);box-shadow:none}
+:root .btn:not(.primary):not(.danger):not(.sqbtn):not(.take):not(.wa):not([disabled]){color:var(--acc)}
+:root .btn:not(.primary):not(.danger):not(.sqbtn):not(.take):not([disabled]):hover{background:var(--fill-2)}
+:root .btn.sqbtn:not(.primary):not(.danger):not(.step):not([disabled]){background:var(--card);border-color:var(--line-strong)} /* outlet tiles: flat, like the payment methods */
+:root .oltop{align-items:center}
+:root .x[data-ic]::before{width:18px;height:18px;transform:none;background:currentColor}
+:root .hbtns .btn.sm:not(.primary):not(.danger):not([disabled]){background:var(--acc-soft);border-color:var(--acc-rule)}
+:root :is(.set-out,.set-seg,.set-seg button){border-radius:99px}
+/* the orders in Pesanan as one list with thin lines, no ticket cards */
+:root #orderList>:is(.empty,.sk){border:0;background:none}
+:root .tks,:root .board .tks{gap:0 var(--s-5)}
+:root .grp h2{margin-bottom:0;padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
+:root .order,:root .order.owe{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:var(--s-3) 0;min-height:0}
+:root .order::before,:root .order::after{display:none}
+:root .order .stub{align-self:stretch;border:0;border-radius:14px}
+:root .order .om{padding:0 0 0 var(--s-3)}
+:root .order.tapped{background:var(--acc-soft);box-shadow:none}
+:root .board .grp,:root .board .grp.none{padding:0;border-radius:0;background:none}
 </style>
 </head>
 <body data-tab="new">
@@ -1334,21 +1402,25 @@ const fadeIn = (el, from) => { if (!still() && !under(el)) el.animate({ opacity:
 /* A window that closes fades away as a copy, on top and out of reach. The real one is gone at once, so nothing in the app waits for it.
    The copy stands in a shadow root: its ids are not found by the app. over: another window takes its place, so the dark behind it stays. */
 let mvCss = null;
+function copyOf(el, z) {
+  if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n').replace(/:root (?=[.#:])/g, ':host ') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
+  const c = el.cloneNode(true), h = document.createElement('div'), from = $$('*', el), to = $$('*', c);
+  from.forEach((x, i) => {
+    if (x.type === 'password') to[i].value = '0'.repeat(x.value.length); // only the dots, never the PIN
+    else if (x.matches('input:not([type=file]),textarea,select')) { to[i].value = x.value; to[i].checked = x.checked; }
+    else if (x.matches('canvas') && x.width) to[i].getContext('2d').drawImage(x, 0, 0);
+  });
+  h.inert = true; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:relative;pointer-events:none;z-index:' + z;
+  const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
+  const top = from.map(x => x.scrollTop);
+  document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
+  return { h, c, to };
+}
 function leave(el, over) {
   if (!el || el.hidden || !el.isConnected || still()) return;
   try {
-    if (!mvCss) { mvCss = new CSSStyleSheet(); mvCss.replaceSync($$('style').map(s => s.textContent).join('\n') + '*,*::before,*::after{animation:none!important;transition:none!important}'); }
-    const c = el.cloneNode(true), h = document.createElement('div'), z = getComputedStyle(el).zIndex, from = $$('*', el), to = $$('*', c);
-    from.forEach((x, i) => {
-      if (x.type === 'password') to[i].value = '0'.repeat(x.value.length); // only the dots, never the PIN
-      else if (x.matches('input:not([type=file]),textarea,select')) { to[i].value = x.value; to[i].checked = x.checked; }
-      else if (x.matches('canvas') && x.width) to[i].getContext('2d').drawImage(x, 0, 0);
-    });
-    h.inert = true; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:relative;pointer-events:none;z-index:' + z;
-    const r = h.attachShadow({ mode: 'open' }); r.adoptedStyleSheets = [mvCss]; r.append(c);
+    const { h, c } = copyOf(el, getComputedStyle(el).zIndex);
     if (over) c.style.background = 'none';
-    const top = from.map(x => x.scrollTop);
-    document.body.append(h); top.forEach((y, i) => { if (y) to[i].scrollTo({ top: y, behavior: 'instant' }); });
     const o = { duration: over ? 130 : 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
     const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
     if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
@@ -1368,6 +1440,38 @@ function resize(el, was) {
   if (!was || still()) return;
   const r = boxOf(el); if (Math.abs(r.width - was.width) > 2) return; // another width would wrap the text again on every frame
   el.animate({ height: [was.height + 'px', r.height + 'px'], overflow: ['hidden', 'hidden'] }, MV);
+}
+/* a page comes in and goes out one part after another */
+const PARTS = '.svc-q,#svcGroups .lbl,#svcGroups .svc,.ord-h,#stats,.tiles>*,.ord-bar,.grp>h2,.order,#orderList>.sk-list,.cl-ph,#clBadge,#clLate,#clBody>*,#clHist,#tab-more>*';
+const seen = l => l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
+const clock = () => document.timeline.currentTime || 0;
+const MOVE = { d: 360, step: 28, most: 280, y: 8, out: 150 }; // ms per part, ms between parts, at most, px it rises, ms to leave
+let ent = { t: -1e9, len: 0, wait: 0 };
+function pageIn(wait = 0, at = 0) { // at: go on from there, when the page is drawn again while it still comes in
+  const G = MOVE; if (still()) return;
+  const l = seen($$(PARTS, $('.tab.active'))), st = Math.min(G.step, G.most / l.length);
+  if (!at) { const n = ent = { t: clock(), len: wait + l.length * st + G.d, wait }; requestAnimationFrame(() => { n.t = clock(); }); } // counted from the first frame: on a slow phone both pages start together
+  l.forEach((e, i) => {
+    const was = e.getAnimations().filter(a => a.id === 'in'); if (was.length && at) return; // still on its way
+    was.forEach(a => a.cancel());
+    const a = e.animate({ opacity: [0, 1], translate: ['0 ' + G.y + 'px', '0 0'] }, { id: 'in', duration: G.d, easing: 'cubic-bezier(.22,1,.36,1)', delay: wait + i * st, fill: 'backwards' });
+    a.currentTime = at;
+  });
+}
+const coming = () => clock() - ent.t < ent.len;
+const goOn = () => { const on = coming(); if (on) pageIn(ent.wait, clock() - ent.t); return on; };
+function pageOut(el) { // the old page is gone at once; a copy of it, out of reach, fades away
+  const G = MOVE; if (still()) return;
+  const from = $$('*', el), vis = seen($$(PARTS, el)), r = el.getBoundingClientRect(), k = copyOf(el, 0); if (!k) return;
+  k.c.style.cssText += ';position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px';
+  const st = Math.min(G.step / 2, 90 / vis.length), o = { duration: G.out, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' };
+  vis.forEach((e, i) => k.to[from.indexOf(e)].animate({ opacity: [1, 0], translate: ['0 0', '0 -' + G.y / 2 + 'px'] }, { ...o, delay: i * st }));
+  k.h.animate({ opacity: [1, 0] }, { ...o, duration: G.out + 90 }).onfinish = () => k.h.remove();
+}
+function qtyOut(id, old) { // the changer leaves the card
+  const c = old && $$('.svc').find(x => x.dataset.id === id); if (!c || still() || c.classList.contains('in')) return;
+  old.inert = true; old.setAttribute('aria-hidden', 'true'); c.append(old);
+  old.animate({ opacity: [1, 0] }, { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' }).onfinish = () => old.remove();
 }
 /* The highlight of a switch or the menu glides to the tapped choice */
 { const GL = '.seg button,#tabbar button[data-tab]';
@@ -1946,6 +2050,7 @@ const TABS = ['new', 'orders', 'close', 'more'];
 function showTab(name) {
   const again = document.body.dataset.tab === name; // the open tab tapped again: glide to the top
   $('#tab-' + name).style.setProperty('--dx', Math.sign(TABS.indexOf(name) - TABS.indexOf(document.body.dataset.tab)) * 8 + 'px');
+  if (!again) try { pageOut($('.tab.active')); } catch (e) {}
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('#tabbar button[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.dataset.tab = name;
@@ -1953,6 +2058,7 @@ function showTab(name) {
   if (name === 'close') loadClosing();
   if (name === 'more') renderMore();
   window.scrollTo({ top: 0, behavior: again ? 'auto' : 'instant' });
+  if (!again) pageIn(130);
   setTimeout(focusScan, 50);
 }
 $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); }); // Scan QR has its own handler
@@ -2131,9 +2237,11 @@ function renderServices() {
     return (list.length || extra) ? `<span class="lbl">${k}</span><div class="grid">${list.map(card).join('')}${extra}</div>` : '';
   }).join('');
   const none = q && act.length && !act.some(hit) ? `<div class="card"><div class="empty">Tidak ada layanan untuk '${esc($('#svcQ').value.trim())}'</div></div>` : '';
+  const first = $('#svcGroups').hasAttribute('aria-busy');
   $('#svcGroups').removeAttribute('aria-busy');
   $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back Office.</div></div>';
   fitNames();
+  if (first) pageIn(); else goOn();
 }
 function fitNames() { // a name too long for its card gets smaller; the card keeps its size
   $$('#svcGroups .svc b').forEach(b => {
@@ -2153,7 +2261,8 @@ $('#svcGroups').addEventListener('click', e => {
     const it = S.cart.find(c => c.serviceId === id); if (!it) return;
     it.qty = Math.max(0, Math.round((it.qty + (st.dataset.tinc !== undefined ? 1 : -1)) * 100) / 100);
     if (it.qty === 0) S.cart.splice(S.cart.indexOf(it), 1);
-    renderServices(); renderCart(); return;
+    const old = it.qty === 0 && st.closest('.sq');
+    renderServices(); renderCart(); if (old) qtyOut(id, old); return;
   }
   if (e.target.closest('.sq button, .sq input')) return;
   if (e.target.closest('#svcAdd')) return openCustom();
@@ -2161,7 +2270,8 @@ $('#svcGroups').addEventListener('click', e => {
   const ix = S.cart.findIndex(c => c.serviceId === b.dataset.id);
   if (ix >= 0) { // tap again: removes it at qty 1 or with an empty box, else does nothing (so a typed weight is never lost)
     if (S.cart[ix].qty > 0 && S.cart[ix].qty !== 1) return;
-    S.cart.splice(ix, 1); renderServices(); renderCart(); return;
+    const old = $('.sq', b);
+    S.cart.splice(ix, 1); renderServices(); renderCart(); qtyOut(b.dataset.id, old); return;
   }
   const s = S.services.find(x => x.id === b.dataset.id); if (!s) return;
   const add = () => {
@@ -2202,6 +2312,34 @@ document.addEventListener('change', e => { // the box shows the weight that is c
   const t = e.target, d = t.dataset || {};
   if ((d.tq !== undefined || d.qty !== undefined) && t.value) t.value = qtyTxt(t.value);
 });
+
+/* an amount is always more than 0 */
+const isQty = t => !!t && !!t.dataset && (t.dataset.tq !== undefined || t.dataset.qty !== undefined);
+const qtyBack = t => { if (isQty(t) && !(qtyIn(t.value) > 0)) t.value = t.dataset.was || t.defaultValue; };
+document.addEventListener('beforeinput', e => { if (isQty(e.target) && /^[-+e]$/i.test(e.data || '')) e.preventDefault(); });
+document.addEventListener('input', e => { // empty or 0 (the start of 0,5) never reaches the cart: it keeps the last good amount
+  const t = e.target; if (!isQty(t)) return;
+  if (+t.value < 0) t.value = qtyTxt(-t.value); // pasted
+  if (qtyIn(t.value) > 0) t.dataset.was = qtyTxt(t.value); else e.stopImmediatePropagation();
+}, true);
+document.addEventListener('focusout', e => qtyBack(e.target)); // and the box shows it again
+document.addEventListener('click', e => { if (e.target !== document.activeElement) qtyBack(document.activeElement); }, true); // iPhone: a tap elsewhere does not leave the box
+
+/* the amounts of the cart count up (or down) from what is on the screen */
+function countTo(el, to) {
+  if (el.goal === to) return; // already there, or on its way
+  cancelAnimationFrame(el.raf); el.goal = to;
+  const from = +el.textContent.replace(/\D/g, ''), t0 = performance.now(), show = n => { el.textContent = money(n); };
+  if (from === to || still()) return show(to);
+  const step = now => { const p = Math.min(1, Math.max(0, (now - t0) / 450)); show(p < 1 ? Math.round(from + (to - from) * (1 - (1 - p) ** 3)) : to); if (p < 1) el.raf = requestAnimationFrame(step); };
+  el.raf = requestAnimationFrame(step);
+}
+const coMark = box => $$('[data-sub]', box).forEach((e, k) => { e.line = S.cart[k]; });
+function coPaint(box) { // lines drawn again go on from the amount they showed
+  const was = new Map($$('[data-sub]', box).map(e => [e.line, e.textContent]));
+  box.innerHTML = coItemsHtml(); coMark(box);
+  $$('[data-sub]', box).forEach(e => { const old = was.get(e.line), to = +e.textContent.replace(/\D/g, ''); if (old) { e.textContent = old; countTo(e, to); } });
+}
 
 function renderCart() { updateTotal(); }
 /* Additional feature switches (configured in Back office > Settings). */
@@ -2300,12 +2438,12 @@ function totals1() {
 function updateTotal() {
   if (!S.cart.length) S.back = null;
   const t = totals();
-  { const el = $('#totalTxt'), v = money(t.total); if (el.textContent !== v) { const had = el.textContent; el.textContent = v; if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } } // nudge on change
+  countTo($('#totalTxt'), t.total);
   $('#itemCount').textContent = S.cart.length + ' item'; 
   $('#checkout').classList.toggle('empty', !S.cart.length);
   const box = $('#cartItems'); // the tablet's cart; while an amount is typed only the sums change
-  if (!box.contains(document.activeElement) || box.children.length !== S.cart.length) box.innerHTML = coItemsHtml();
-  else cartCalc().forEach((c, k) => { $('[data-sub="' + k + '"]', box).textContent = money(c.total); $('[data-pn="' + k + '"]', box).innerHTML = promoNoteTxt(S.cart[k]); });
+  if (!box.contains(document.activeElement) || box.children.length !== S.cart.length) coPaint(box);
+  else cartCalc().forEach((c, k) => { countTo($('[data-sub="' + k + '"]', box), c.total); $('[data-pn="' + k + '"]', box).innerHTML = promoNoteTxt(S.cart[k]); });
 }
 $('#cartItems').addEventListener('click', e => {
   const b = e.target.closest('[data-inc],[data-dec]'); if (!b) return;
@@ -2495,7 +2633,7 @@ function openPaySheet(o) {
         method = ms.filter(m => m !== 'Hutang')[0] || 'Cash';
         $$('#pm .chip', body).forEach(c => c.classList.toggle('on', c.dataset.m === method));
         paintRest();
-        if (o.getDue) { PCTX.method = method; due = o.getDue(); $('#pDue', body).textContent = money(due); paintPromo(); payLbl(); }
+        if (o.getDue) { PCTX.method = method; due = o.getDue(); countTo($('#pDue', body), due); paintPromo(); payLbl(); }
       }
     }
   }
@@ -2505,7 +2643,7 @@ function openPaySheet(o) {
     const calc = cartCalc(), solo = soloPromo(calc), d = $('#cDisc', body), cp = S.couponPromo, cm = $('#pCouponMsg', body);
     calc.forEach((c, k) => {
       const t = $('#coItems [data-sub="' + k + '"]', body), pn = $('#coItems [data-pn="' + k + '"]', body);
-      if (t) t.textContent = money(c.total); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
+      if (t) countTo(t, c.total); if (pn) pn.innerHTML = promoNoteTxt(S.cart[k]);
     });
     if (d) {
       if (solo && S.disc.value) S.disc.value = d.value = '';
@@ -2515,7 +2653,7 @@ function openPaySheet(o) {
     if (cm && cp) { const on = calc.some(c => c.promo && c.promo.id === cp.id); cm.textContent = on ? 'Kupon dipakai: ' + cp.name : 'Kode ' + cp.code + ' belum berlaku: ' + couponWhy(cp) + '.'; cm.classList.toggle('no', !on); }
   };
   const setDue = v => {
-    due = v; $('#pDue', body).textContent = money(due);
+    due = v; countTo($('#pDue', body), due);
     paintPromo();
     renderPts();
     $('#pPromo', body).textContent = o.getDue ? pctxNote(o.due, due) : '';
@@ -2529,10 +2667,11 @@ function openPaySheet(o) {
   S.payRe = null;
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
+    coMark(items);
     S.payRe = gone => { // prices came in from Back Office: show them before the money is taken. gone: a deleted service left the cart
       if (!items.isConnected || (!gone && o.getDue() === due)) return;
       if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
-      if (gone || !items.contains(document.activeElement)) items.innerHTML = coItemsHtml();
+      if (gone || !items.contains(document.activeElement)) coPaint(items);
       reprice(); toast('Harga berubah, total sekarang ' + money(due) + '. Periksa lalu bayar.', true);
     };
     const reprice = () => { renderServices(); updateTotal(); o.due = o.getDue(); setDue(o.due); ldSet(ldMan && $('#ldN', body) ? $('#ldN', body).value : autoLoads() - 1); }; // an item removed lowers the limit
@@ -2542,7 +2681,7 @@ function openPaySheet(o) {
       it.qty = Math.max(0, Math.round((it.qty + (el.dataset.inc !== undefined ? 1 : -1)) * 100) / 100);
       if (it.qty === 0) S.cart.splice(S.cart.indexOf(it), 1);
       if (!S.cart.length) { resetDisc(); renderServices(); updateTotal(); closeSheet(); return; }
-      items.innerHTML = coItemsHtml(); reprice();
+      coPaint(items); reprice();
     });
     items.addEventListener('input', e => { const i = e.target.dataset.qty; if (i === undefined || !S.cart[+i]) return; S.cart[+i].qty = qtyIn(e.target.value); reprice(); });
     body.oninput = e => { // not addEventListener: sheetBody stays, so handlers would pile up
@@ -3345,6 +3484,7 @@ function paintOrders(list, d, more) {
     : `<div class="grp"><div class="tks">${list.map(ticket).join('')}</div></div>`) +
     (!more ? '' : list.length < ORD_MAX ? '<button class="btn block" type="button" id="ordMore" data-ic="down">Tampilkan lagi</button>'
       : `<div class="ordend">${ORD_MAX} pesanan terbaru. Cari nama atau pilih tanggal untuk yang lebih lama.</div>`);
+  if (goOn()) return;
   if (!same || !Object.keys(was).length) return list.length ? settle($$('.order', box)) : fadeIn(box, .3);
   $$('.order', box).forEach(e => { // the same list again: a ticket that moved slides to its new place, a new one fades in
     const a = was[e.dataset.no], b = e.getBoundingClientRect();
@@ -3924,7 +4064,7 @@ async function loadClosing() {
   const t = ymd(new Date()), v = $('#clDate').value, d = !v || v > t ? t : v; // never a day that has not come yet
   $('#clDate').max = t; $('#clDate').value = d;
   if (!$('#clBody').children.length) $('#clBody').innerHTML = SK.card();
-  try { S.cl = await rpc('getClosing', d); renderClosing(); } catch (e) { fail(e); }
+  try { S.cl = await rpc('getClosing', d); const sk = $('#clBody .sk-card'); renderClosing(); if (!goOn() && sk) settle([...$('#clBody').children]); } catch (e) { fail(e); }
 }
 const clBusy = () => ['#clCount', '#clNotes'].some(s => { const e = $(s); return e && !e.readOnly && e.value; }); // a count or note is being typed: do not draw over it
 const clShut = c => c.closed && c.date === ymd(new Date()) && !isMgrUp(); // closed today: only an admin or manager may open it again
