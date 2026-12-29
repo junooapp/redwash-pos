@@ -1178,27 +1178,25 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .dn-d,.dn-d b,.dn-d u,.dn-w{will-change:transform}
 .dn-d{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
 .dn-d b{display:block;width:100%;height:100%}
-.dn-d i{position:absolute;inset:0;border-radius:50%;background:var(--acc)}
-.dn-d .dw{background:var(--ok);rotate:180deg;opacity:0}
+.dn-d i{position:absolute;inset:0;border-radius:50%;background:var(--ok-soft);rotate:180deg} /* pale green: dark green hardly shows on burgundy */
 .dn-d u{position:absolute;left:0;top:50%;width:100%;height:64%;background:inherit;transform-origin:top;clip-path:polygon(86.9% 52.7%,65.5% 89.3%,62.9% 93.0%,60.0% 96.0%,56.8% 98.2%,53.5% 99.5%,50.0% 100.0%,46.5% 99.5%,43.2% 98.2%,40.0% 96.0%,37.1% 93.0%,34.5% 89.3%,13.1% 52.7%)} /* the round tip, along the edge of the circle */
-.dn-k{position:fixed;inset:0;z-index:3;background:var(--acc);transform-origin:0 0;pointer-events:none}
-#doneOv.dry{background:var(--bg)}
-.dn-w{position:fixed;border-radius:50%;background:var(--acc-soft);pointer-events:none}
-html.dnv::view-transition-group(root),html.dnv::view-transition-old(root),html.dnv::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html.dnv::view-transition-old(root){z-index:1;transform-origin:0 0}
+.dn-w{position:fixed;border-radius:50%;pointer-events:none}
 .btnrow.sv{position:relative}
 .btnrow.co-go.sv{position:sticky}
 .btnrow.sv::after{content:"Menyimpan pesanan\2026";position:absolute;left:calc(50% + 34px);top:var(--s-2);height:52px;display:flex;align-items:center;font-size:12px;color:var(--muted)}
-.dn-in{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;overflow:hidden auto}
+.dn-in{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;overflow:hidden auto}
 .dn-in>*{flex:none}
 .dn-h{margin-top:auto;padding-top:var(--s-4);transform:translateY(var(--dy,0));transition:transform var(--spt,.32s) var(--spring,var(--ease))}
 #doneOv.feed .dn-h{transform:none}
 .dn-c{position:relative;width:96px;height:96px;margin:0 auto var(--s-4)}
 .dn-c svg{position:absolute;inset:0;width:96px;height:96px;fill:none;stroke-width:5;stroke-linecap:round}
-.dn-c i{position:absolute;inset:0;border-radius:50%;background:var(--ok);transform:scale(.54);opacity:0;transition:transform var(--spt,.32s) var(--spring,var(--ease))}
+.dn-c i{position:absolute;inset:0;border-radius:50%;background:var(--ok);transform:scale(0);opacity:0;transition:transform var(--spt,.32s) var(--spring,var(--ease))}
 #doneOv.ok .dn-c i{transform:none;opacity:1}
 .dn-c::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ok);opacity:0}
-#doneOv.ok .dn-c::after{animation:dnRing .8s ease-out .1s}
+#doneOv.ok .dn-c{animation:dnPulse 1.8s ease-in-out .9s infinite} /* a soft pulse with a ring, after the check is drawn */
+#doneOv.ok .dn-c::after{animation:dnRing .8s ease-out .1s,dnHalo 1.8s ease-out 1.5s infinite}
+@keyframes dnPulse{50%{scale:1.05}}
+@keyframes dnHalo{from{opacity:.4;transform:none}60%,to{opacity:0;transform:scale(1.35)}}
 .dn-c .ck{stroke:var(--ok-soft);stroke-width:2;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18;opacity:0;scale:.72;transition:stroke-dashoffset .3s ease-out .2s,opacity 0s .2s}
 #doneOv.ok .ck{stroke-dashoffset:0;opacity:1}
 #doneOv h2{margin:0;min-height:1.2em;font:700 24px/1.2 var(--font-display)}
@@ -5037,47 +5035,30 @@ function successPage(o, change) {
   const key = e => { if ($('#cfOv')) return; if (e.key === 'Escape' && el.classList.contains('feed')) close(true); if (e.key === 'Escape' || !el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
   addEventListener('keydown', key, true); see.onclick = () => close(); ok.onclick = () => close(true);
   el.tabIndex = -1; el.focus({ preventScroll: true });
-  /* The whole page becomes a drop at Bayar -> out of the top of the screen -> the middle of the page. The point of the drop is always behind it.
+  /* Burgundy grows from Bayar over the whole page -> a drop falls to the middle -> the page turns green from there, a ripple ahead, and the check grows out of the same point.
      Only transform and opacity move, so it stays smooth while the receipt is drawn underneath. */
   const fly = async (btn, under) => {
     const f = btn.getBoundingClientRect(), t = $('.dn-c', el).getBoundingClientRect(), h = f.height, x = f.left + f.width / 2, y = f.top + h / 2, x2 = t.left + t.width / 2, y2 = t.top + t.height / 2;
     const cover = () => { under(); el.classList.add('full'); el.focus({ preventScroll: true }); };
     if (still() || !el.animate) return cover();
     btn.parentElement.classList.remove('sv');
-    $('.ring', btn).animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' }); await moWait(120);
-    const d = document.createElement('div'); d.className = 'dn-d'; d.style.cssText = `width:${h}px;height:${h}px;margin:${-h / 2}px`; d.innerHTML = '<b><i class="up"><u></u></i><i class="dw"><u></u></i></b>';
-    const vt = !!document.startViewTransition, g = document.createElement('i'), R = Math.max(y + 1.5 * h, Math.hypot(Math.max(x, innerWidth - x), y)); g.className = 'dn-w'; g.style.cssText = `left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px`;
-    d.style.transform = `translate(${x}px,${y}px)`;
-    const show = () => { btn.style.visibility = 'hidden'; el.append(d); el.prepend(g); if (vt) { cover(); el.classList.add('dry'); } };
-    if (vt) { // a picture of the whole page shrinks into the drop that waits under it
-      const H = document.documentElement, skin = document.createElement('div'); skin.className = 'dn-k'; H.classList.add('dnv');
-      const v = document.startViewTransition(() => { show(); el.append(skin); });
-      try {
-        await v.ready;
-        const N = 48, phi = Math.acos(.58 / .86), a0 = Math.atan2(.42 * Math.sin(phi), .86 + .42 * Math.cos(phi)), box = [], drop = []; // the same 48 corners, first around the screen, then around the drop
-        for (let i = 0; i < N; i++) {
-          const q = 2 * Math.PI * i / N, sx = Math.sin(q), cy = Math.cos(q), m = Math.max(Math.abs(sx), Math.abs(cy)), a = Math.min(q, 2 * Math.PI - q), k = a < a0 ? .86 * Math.cos(a) + Math.sqrt(.1764 - (.86 * Math.sin(a)) ** 2) : a < phi ? 1 / Math.cos(phi - a) : 1; // round tip, straight side, circle
-          box.push(`${50 + 50 * sx / m}% ${50 + 50 * cy / m}%`); drop.push(`${50 + 50 * k * sx}% ${(1 + k * cy) / 2.28 * 100}%`);
-        }
-        const p = { duration: 560, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' }, pic = { pseudoElement: '::view-transition-old(root)' };
-        const to = { transform: ['none', `translate(${x - h / 2}px,${y - h / 2}px) scale(${h / innerWidth},${1.14 * h / innerHeight})`], clipPath: [`polygon(${box})`, `polygon(${drop})`] };
-        skin.animate(to, p); H.animate(to, Object.assign({}, p, pic)); // the picture fades over the same shape in burgundy
-        H.animate({ opacity: [1, 1, 0, 0], offset: [0, .3, .75, 1] }, Object.assign({}, p, pic, { easing: 'linear' }));
-      } catch (e) {} // the browser skipped it: the drop is there already
-      await v.finished; skin.remove(); H.classList.remove('dnv');
-    } else show();
-    const ms = 1200, o = { duration: ms, fill: 'both' }, P = (a, b) => `translate(${a}px,${b}px)`, out = -1.5 * h, E = 'ease-in-out';
-    d.animate([{ transform: P(x, y), easing: E }, { transform: P(x, y + 8), offset: .15, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: P(x2, out), offset: .46 }, { transform: P(x2, out), offset: .52, easing: 'cubic-bezier(.4,.1,.8,.7)' }, { transform: P(x2, y2) }], o);
-    d.firstChild.animate([{ transform: 'none', easing: E }, { transform: 'scale(1.12,.86)', offset: .15, easing: E }, { transform: 'scale(.9,1.12)', offset: .32 }, { transform: 'scale(.9,1.12)', offset: .88, easing: E }, { transform: 'none' }], o);
-    $('.up', d).animate([{ opacity: 1 }, { opacity: 1, offset: .49 }, { opacity: 0, offset: .49 }, { opacity: 0 }], o); // burgundy up, green down: it changes out of sight
-    $('.dw', d).animate([{ opacity: 0 }, { opacity: 0, offset: .49 }, { opacity: 1, offset: .49 }, { opacity: 1 }], o);
-    if (!vt) $('.up u', d).animate([{ transform: 'scaleY(.3)' }, { transform: 'scaleY(.3)', offset: .1, easing: E }, { transform: 'none', offset: .3 }, { transform: 'none' }], o);
-    const last = $('.dw u', d).animate([{ transform: 'none' }, { transform: 'none', offset: .8, easing: E }, { transform: 'scaleY(.3)' }], o);
-    // one big pale red circle rises from Bayar with the drop: same start, same speed, same end. It fades to the green page while the drop falls.
-    g.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { duration: ms * .31, delay: ms * .15, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'both' }).finished
-      .then(() => { if (vt) el.classList.remove('dry'); else cover(); return g.animate({ opacity: [1, 0] }, { duration: ms * .45, easing: 'ease-in-out', fill: 'both' }).finished; }).then(() => g.remove(), () => {});
-    await last.finished;
-    requestAnimationFrame(() => requestAnimationFrame(() => d.remove())); // the big circle is there first
+    const A = (e, k, duration, o) => e.animate(k, Object.assign({ duration, fill: 'both' }, o)).finished.catch(() => {});
+    const far = (a, b) => Math.hypot(Math.max(a, innerWidth - a), Math.max(b, innerHeight - b)) + 4, P = (a, b) => `translate(${a}px,${b}px)`, wide = { transform: 'scale(2)' };
+    const disc = (a, b, R, c) => { const i = document.createElement('i'); i.className = 'dn-w'; i.style.cssText = `left:${a - R / 2}px;top:${b - R / 2}px;width:${R}px;height:${R}px;background:${c};transform:scale(0)`; return i; }; // half the size, shown twice as big: a quarter of the memory
+    A($('.ring', btn), { opacity: [1, 0] }, 120); await moWait(120);
+    const R = far(x, y), R2 = far(x2, y2), k = disc(x, y, R, 'var(--acc)'), r = disc(x2, y2, R2, 'var(--ok-soft)'), g = disc(x2, y2, R2, 'var(--ok-soft)'), d = document.createElement('div'), top = P(x2, -1.5 * h);
+    r.style.opacity = .22; el.prepend(k, r, g);
+    d.className = 'dn-d'; d.style.cssText = `width:${h}px;height:${h}px;margin:${-h / 2}px;transform:${top}`; d.innerHTML = '<b><i><u></u></i></b>'; el.append(d);
+    const fall = { duration: 440, delay: 260 }; // starts before the page is full: no empty moment
+    A(d.firstChild, [{ transform: 'none', easing: 'ease-in' }, { transform: 'scale(.88,1.16)' }], 0, fall);
+    await Promise.all([A(k, [{ transform: `scale(${h / R})` }, wide], 460, { easing: 'cubic-bezier(.45,.05,.3,1)' }).then(cover),
+      A(d, [{ transform: top }, { transform: P(x2, y2) }], 0, Object.assign({ easing: 'cubic-bezier(.45,.05,.85,.75)' }, fall))]);
+    const from = { transform: `scale(${h / R2})` }, easing = 'cubic-bezier(.25,.3,.3,1)';
+    A(r, [from, wide], 420, { easing });
+    A(g, [from, wide], 520, { easing, delay: 50 }).then(() => { k.remove(); r.remove(); g.remove(); });
+    A($('u', d), { transform: ['none', 'scaleY(.3)'] }, 90, { easing: 'ease-out' });
+    await A(d.firstChild, { transform: ['scale(.88,1.16)', 'scale(1.2,.8)'] }, 90, { easing: 'ease-out' });
+    d.remove(); // the green is wider than the drop by now; the check starts while it still spreads
   };
   /* A stamp lands in the middle of the receipt: paid in green, not paid in red. Only on this page, not on paper. */
   const stamp = async () => {
