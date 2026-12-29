@@ -1228,18 +1228,20 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .tk-w{position:absolute;inset:0;z-index:3;overflow:hidden;border-radius:inherit;display:grid;place-items:center;color:var(--ok)}
 .tk-w>*{grid-area:1/1;will-change:transform}
 .tk-w i{position:absolute;border-radius:50%;background:var(--ok-soft)}
-.tk-w svg{display:block;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tk-w u{position:relative;text-decoration:none}
-.tk-w u svg{width:52px;height:52px;stroke-width:1.7;fill:var(--ok-soft);transform-origin:50% 90%}
+.tk-w u{position:relative;width:1px;height:1px;text-decoration:none}
+.tk-w svg{display:block;width:1px;height:1px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;transform-origin:0 0}
+.tk-w .s1{fill:#f5b78e}.tk-w .s2{fill:#dc976d}.tk-w .f2{stroke:#dc976d;stroke-width:6.5}.tk-w .acc{fill:var(--acc)}.tk-w .ok{fill:var(--ok)}.tk-w .cu{stroke:#ffffff80;stroke-width:2}
+.tk-w .b1{fill:#3f8f5b}.tk-w .b2{fill:#2f7347}.tk-w .b3{stroke:#24593a;stroke-width:3.2}.tk-w .b4{stroke:#2f7347;stroke-width:3.2}.tk-w .b5{fill:#fff;stroke:#fff;stroke-width:1.4}
 #cfOv .cbox{position:relative}
 .tkn{display:flex;flex-direction:column;align-items:center;padding-bottom:var(--s-4);text-align:center;font-size:14px;color:var(--muted)}
-.tkn i{display:grid;place-items:center;width:64px;height:64px;margin-bottom:var(--s-2);border-radius:50%;background:var(--ok);color:var(--ok-soft);animation:tkPop var(--spt,.32s) var(--spring,var(--ease)) both}
+.tkn i{position:relative;display:grid;place-items:center;width:64px;height:64px;margin-bottom:var(--s-2);border-radius:50%;background:var(--ok);color:var(--ok-soft);animation:tkPop var(--spt,.32s) var(--spring,var(--ease)) both,dnPulse 1.8s ease-in-out .7s infinite} /* the same soft pulse as on the success page */
+.tkn i::after{content:"";position:absolute;inset:0;border:2px solid var(--ok);border-radius:50%;opacity:0;animation:dnHalo 1.8s ease-out 1.3s infinite}
 .tkn svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tkn path{stroke-dasharray:1;animation:tkDraw .3s .24s ease-out both}
 .tkn b{font:700 22px/1.3 var(--font-display);color:var(--ok)}
 @keyframes tkPop{from{transform:scale(.4);opacity:0}}
 @keyframes tkDraw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.tkn i,.tkn path{animation:none}}
+@media (prefers-reduced-motion:reduce){.tkn i,.tkn i::after,.tkn path{animation:none}}
 @media (max-width:1024px){header,#tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}} /* blurring what scrolls below is heavy on a phone */
 </style>
 <style id="pageStyle"></style>
@@ -3846,25 +3848,56 @@ function advBtn(o) {
   const pay = n[0] === 'Picked Up' && o.payStatus !== 'Paid';
   return `<button class="adv${pay ? ' topay' : n[0] === 'Picked Up' ? ' take' : ''}" type="button" data-ic="${pay ? 'pay' : n[0]}" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
 }
-/* Ambil worked: green fills the whole order, the bag hops, then the order slides away with the bag on it. The message below says "Diambil". */
+// Two flat hands that pass a bag. (0,0) is the middle of the bottom of the bag; the other hand is the same drawing turned around on the handles.
+const ARM = {
+  back: '<path class="s2" d="M-14 9C-6 12 8 12 17 3L13-3L-8-4Z"/><path class="f2" d="M-3 0L8-13M5 2L19-12M12 3L27-10"/>',
+  front: '<path class="s1" d="M-130 104C-92 62-66 30-46 14C-36 6-26-1-15-3.500C-8-5-2-6.500 4-7C9.500-7.300 12-3.500 9-1C6 1.300 1 2.200-4 3.800C-8 5-10.500 6-11.500 7.500C-4 9.500 4 8.500 10 5C15 2 19-1.500 23.500-3.800C27.500-5.500 30.500-2.500 28 .5C23 6.500 16 12 9 15.500C3 18.500-4 20.500-11 20.800C-20 21.200-26 22-33 27C-48 38-76 74-108 122Z"/>',
+};
+const HANDS = {
+  giveB: `<g transform="scale(.74)">${ARM.back}</g>`, giveF: `<g transform="scale(.74)">${ARM.front}<path class="acc" d="M-57 13L-34 34L-120 134L-150 112Z"/><path class="cu" d="M-60.500 17L-37.500 38"/></g>`,
+  takeB: `<g transform="translate(0 -45) rotate(180) scale(.74)">${ARM.back}</g>`, takeF: `<g transform="translate(0 -45) rotate(180) scale(.74)">${ARM.front}<path class="ok" d="M-57 13L-34 34L-120 134L-150 112Z"/><path class="cu" d="M-60.500 17L-37.500 38"/></g>`,
+  bag: '<path class="b3" d="M-6.500-33V-38.500A6.500 6.500 0 0 1 6.500-38.500V-33"/><path class="b1" d="M-15.500-35.500H15.500A2.500 2.500 0 0 1 18-33.200L20.700-3A2.800 2.800 0 0 1 17.900 0H-17.900A2.800 2.800 0 0 1-20.700-3L-18-33.200A2.500 2.500 0 0 1-15.500-35.500Z"/><path class="b2" d="M11.500-35.500H15.500A2.500 2.500 0 0 1 18-33.200L20.700-3A2.800 2.800 0 0 1 17.900 0H14.500Z"/><path class="b4" d="M-9.500-29V-37.500A9.500 9.500 0 0 1 9.500-37.500V-29"/><path class="b5" d="M-6.200-26.500C-5.200-23.200 .2-23.200 1.200-26.500L4-25.500L8.300-20.800L5-17.300L3-19V-9.500H-8V-19L-10-17.300L-13.300-20.800L-9-25.500Z"/>',
+};
+/* Ambil worked: green fills the whole order, one hand gives the bag to the other, then the order slides away with it. The message below says "Diambil". */
 async function takeFx(b) {
   await moWait(420 - (Date.now() - b.moT));
   const s = $('.say', b), box = b.closest('.order,.cbox'); if (!s || !b.isConnected) return false;
   if (still() || !box) return morphOk(b, 'Diambil');
   buzz(true);
-  const r = box.getBoundingClientRect(), q = b.getBoundingClientRect(), v = document.createElement('div'), E = 'ease-in-out';
-  const x = q.left + q.width / 2 - r.left, y = q.top + q.height / 2 - r.top, R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+  const r = box.getBoundingClientRect(), q = b.getBoundingClientRect(), v = document.createElement('div'), E = 'ease-in-out', row = box.matches('.order');
+  const x = q.left + q.width / 2 - r.left, y = q.top + q.height / 2 - r.top, R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 2;
   const A = (el, k, duration, o) => el.animate(k, Object.assign({ duration, fill: 'both' }, o)).finished.catch(() => {});
-  v.className = 'tk-w';
-  v.innerHTML = `<i style="left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px"></i><u><svg viewBox="0 0 24 24" aria-hidden="true">${TILE['Picked Up']}</svg></u>`;
+  const disc = `<i style="left:${x - R / 2}px;top:${y - R / 2}px;width:${R}px;height:${R}px"></i>`; // half the size, shown twice as big
+  const k = Math.min(r.height / 82, 1.8), out = Math.max(r.height / k * .5 + 34, 75), part = n => `<u><svg viewBox="0 0 1 1" style="transform:translateY(${22.5 * k}px) scale(${k})">${HANDS[n]}</svg></u>`;
+  v.className = 'tk-w'; v.innerHTML = disc + disc + ['giveB', 'takeB', 'bag', 'giveF', 'takeF'].map(part).join('');
   box.append(v);
-  const [green, bag] = v.children, pop = [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }];
-  A(green, [{ transform: `scale(${q.height / 2 / R})` }, { transform: 'none' }], 460, { easing: 'cubic-bezier(.3,.1,.2,1)' });
-  await A(bag, pop, 320, Object.assign({}, SPR, { delay: 200 }));
-  await A(bag.firstChild, [{ transform: 'none', easing: E }, { transform: 'translateY(4px) scale(1.18,.82)', offset: .25, easing: 'ease-out' }, { transform: 'translateY(-16px) scale(.94,1.08)', offset: .58, easing: 'ease-in' }, { transform: 'translateY(3px) scale(1.12,.88)', offset: .85, easing: E }, { transform: 'none' }], 460);
-  A(bag, [{ transform: 'none', easing: E }, { transform: 'rotate(-7deg)', offset: .3, easing: E }, { transform: 'rotate(6deg)' }], 480);
-  await A(box, [{ transform: 'none', opacity: 1, easing: E }, { transform: 'translateX(-10px)', opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: .8 }, { transform: `translateX(${box.matches('.order') ? r.width : innerWidth}px)`, opacity: 0 }], 480);
+  const [ripple, green, giveB, takeB, bag, giveF, takeF] = v.children, spread = [{ transform: `scale(${q.height / R})` }, { transform: 'scale(2)' }], easing = 'cubic-bezier(.3,.2,.3,1)', X = (x, y = 0, a = 0) => `translate(${x * k}px,${y * k}px) rotate(${a}deg)`;
+  const soft = 'cubic-bezier(.2,.75,.3,1)', all = (es, f, d, o) => Promise.all(es.map(e => A(e, f, d, o))), give = [giveB, giveF], take = [takeB, takeF];
+  ripple.style.opacity = .45; bag.style.transformOrigin = `0 ${-22.5 * k}px`; // it swings from the handles
+  A(ripple, spread, 400, { easing }); A(green, spread, 480, { easing, delay: 60 });
+  // one hand brings the bag from the lower left, the other reaches down from the upper right ...
+  all([...give, bag], { transform: [X(-out * 1.15, out), X(0, 0)] }, 420, { delay: 100, easing: soft });
+  await all(take, [{ transform: X(out * 1.15, -out, 6) }, { transform: X(7, -6, 3) }], 400, { delay: 300, easing: soft });
+  // ... holds them, both give a little ...
+  await all(take, { transform: [X(7, -6, 3), X(0)] }, 120, { easing: 'ease-out' });
+  await all([...give, ...take, bag], { transform: [X(0), X(0, 1.5)] }, 90, { easing: E });
+  // ... and takes them along with the row, while the empty hand goes back
+  all(take, { transform: [X(0, 1.5), X(6, -2)] }, 260, { easing: E }); A(bag, [{ transform: X(0, 1.5) }, { transform: X(6, -2, 3), offset: .45 }, { transform: X(6, -2, 11) }], 480, { easing: E });
+  all(give, { transform: [X(0, 1.5), X(-out * 1.15 - r.width / k * .55, out * .75)] }, 500, { easing: 'cubic-bezier(.45,.05,.7,.6)' });
+  await moWait(80);
+  // the card leans back a little and is pulled off the screen; next to another column it fades instead of crossing it
+  const edge = innerWidth - r.right < 40, D = !row ? innerWidth : edge ? innerWidth - r.left + 8 : r.width, moves = [];
+  if (row) { v.style.borderRadius = '16px'; box.style.borderColor = 'transparent'; box.style.zIndex = 1; }
+  const gone = A(box, [{ transform: 'none', easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: 'translateX(-8px)', offset: .24, easing: 'cubic-bezier(.5,0,.8,.55)' }, { transform: `translate(${D}px,-4px) rotate(1.2deg)` }], 460);
+  if (row && !edge) A(box, { opacity: [1, 0] }, 180, { delay: 280 });
+  if (row) { // the rows below follow one after another once the card is out of their way; the list that is read again finds everything in place
+    const one = l => new Set(l.map(e => e.getBoundingClientRect()).filter(e => e.height).map(e => Math.round(e.left))).size < 2, tks = [...box.parentNode.children], grp = box.closest('.grp'), all = [...grp.parentNode.children];
+    const down = one(tks) ? tks.slice(tks.indexOf(box) + 1).concat(one(all) ? all.slice(all.indexOf(grp) + 1) : []) : [], next = box.nextElementSibling, up = next ? next.getBoundingClientRect().top - r.top : r.height;
+    down.filter(e => e.getBoundingClientRect().top < innerHeight + up).forEach((e, i) => moves.push(A(e, { translate: ['0 0', `0 ${-up}px`] }, MV.duration, { easing: MV.easing, delay: 370 + 20 * Math.min(i, 6), composite: 'add' })));
+  }
+  await gone;
   box.style.visibility = 'hidden'; // the scan box closes with a copy of itself, which must not come back into view
+  await Promise.all(moves); // the gap is closed
   return b.isConnected;
 }
 /* An order that was handed over before: the sign on the scan box, and on a button that came too late. */
