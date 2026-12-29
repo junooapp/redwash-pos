@@ -78,7 +78,7 @@
   --ease:cubic-bezier(.25,.1,.3,1);
 }
 /* Movement: a spring, visual duration .25 s, bounce .2 (as in Motion). A browser without linear() keeps the curves written beside var(--spring, ...). */
-@supports (transition-timing-function:linear(0,1)){:root{--spt:380ms;--spring:linear(0,0.0427,0.1438,0.2719,0.4062,0.5337,0.647,0.7429,0.8208,0.8817,0.9276,0.9609,0.984,0.9991,1.0083,1.0131,1.015,1.015,1.0137,1.0119,1.0099,1.0079,1.0061,1.0045,1.0032,1);--ease:var(--spring);--ease-s:var(--spring);--dur-micro:var(--spt);--dur-short:var(--spt);--dur-zoom:var(--spt);--dur-in:var(--spt)}}
+@supports (transition-timing-function:linear(0,1)){:root{--spt:380ms;--spring:linear(0,0.0136,0.0497,0.1018,0.1648,0.2343,0.307,0.3802,0.4518,0.5205,0.585,0.6447,0.6993,0.7485,0.7924,0.8311,0.8648,0.8939,0.9188,0.9397,0.9572,0.9715,0.9831,0.9924,0.9996,1.0051,1.0091,1.0119,1.0137,1.0148,1.0151,1.015,1.0146,1.0138,1.0129,1.0119,1.0108,1.0097,1.0086,1.0075,1.0065,1.0056,1.0048,1.004,1.0033,1.0027,1);--ease:var(--spring);--ease-s:var(--spring);--dur-micro:var(--spt);--dur-short:var(--spt);--dur-zoom:var(--spt);--dur-in:var(--spt)}}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
     --bg:oklch(0.185 0.003 20);
@@ -1051,7 +1051,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .btn.primary.mo.ok[disabled]{border-color:var(--ok);box-shadow:inset 0 0 0 400px var(--ok)}
 .mo .ring{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;fill:none;stroke:var(--acc-ink);stroke-width:2.6;stroke-linecap:round;opacity:0;transition:opacity var(--spt,.16s) var(--spring,var(--e))}
 .mo.go .ring{opacity:1;transition:opacity var(--spt,.2s) .2s var(--spring,var(--e))}
-.ring .tr{opacity:.28}.ring .ar{stroke-dasharray:26 100;transform-origin:50% 50%;animation:moTurn 1.1s var(--e) infinite}
+.ring .tr{opacity:.28}.ring .ar{stroke-dasharray:26 100}.mo .ring{animation:moTurn 1.1s var(--e) infinite}
 .mo .say{position:absolute;inset:0 6px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc-ink);line-height:1.2;white-space:normal;text-align:center;opacity:0;transition:opacity var(--spt,.16s) var(--spring,var(--e))}
 .btn.primary.mo.ok[disabled]{border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px var(--ok-soft)}.mo.ok .say{color:var(--ok)}
 .mo:is(.ok,.bad) .say{opacity:1;transition:opacity var(--spt,.26s) .16s var(--spring,var(--e))}
@@ -1083,7 +1083,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .sqbtn .say{flex-direction:column}
 .adv .say{inset:0 2px;gap:4px}.adv .say svg{width:18px;height:18px}
 @keyframes moTurn{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.ring .ar{animation-duration:2s!important;animation-iteration-count:infinite!important}}
+@media (prefers-reduced-motion:reduce){.mo .ring{animation-duration:2s!important;animation-iteration-count:infinite!important}}
 .btn:not(.primary):not(.danger):not([disabled]){background:linear-gradient(180deg,var(--card),color-mix(in oklch,var(--card),var(--ink) 6%))}
 .btn:not(.primary):not(.danger):not([disabled]):hover{background:var(--fill)}
 .btn.danger:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--bad-soft),white 10%),var(--bad-soft))}
@@ -1242,6 +1242,7 @@ html.dnv::view-transition-old(root){z-index:1;transform-origin:0 0}
 @keyframes tkPop{from{transform:scale(.4);opacity:0}}
 @keyframes tkDraw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.tkn i,.tkn path{animation:none}}
+@media (max-width:1024px){header,#tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}} /* blurring what scrolls below is heavy on a phone */
 </style>
 <style id="pageStyle"></style>
 <script>
@@ -1298,9 +1299,9 @@ details[open]::details-content{height:auto;opacity:1}
 </style>
 <style>
 /* Skeleton loading, same look as the back office. The shimmer stops with reduced motion (global rule). */
-.sk{display:block;height:12px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite}
+.sk{display:block;height:12px;border-radius:var(--r-sm)}
 .sk.sm{height:9px}.sk.lg{height:24px}
-@keyframes skw{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes skw{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .sk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sk-list{padding:0 var(--s-4)}
 .sk-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:72px;border-top:1px solid var(--line)}
@@ -1308,7 +1309,8 @@ details[open]::details-content{height:auto;opacity:1}
 .sk-col{display:grid;gap:var(--s-2);flex:1;min-width:0}
 .sk-row>.sk{flex:0 0 18%}
 .sk-card{display:grid;gap:var(--s-4)}
-.skel{background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite} /* service tiles: same shimmer as the bars */
+:is(.sk,.skel){position:relative;overflow:hidden;background:var(--fill);animation:none} /* service tiles: same shimmer as the bars */
+:is(.sk,.skel)::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in oklch,var(--fill),var(--card) 70%),transparent);animation:skw 1.4s linear infinite}
 /* the qty changer in the card: white pill, a round grey minus and plus */
 .svc .sq{padding:2px;border-color:var(--line);box-shadow:0 1px 3px rgb(60 20 30/.08)}
 .svc .sq button{width:28px;height:28px;flex-basis:28px;background:var(--fill)}
