@@ -77,6 +77,8 @@
   --dur-micro:240ms;--dur-short:320ms;--zoom:.96;--dur-zoom:200ms; /* a dialog: how small it starts and ends, how long it opens and closes */
   --ease:cubic-bezier(.25,.1,.3,1);
 }
+/* Movement: a spring, visual duration .25 s, bounce .2 (as in Motion). A browser without linear() keeps the curves written beside var(--spring, ...). */
+@supports (transition-timing-function:linear(0,1)){:root{--spt:380ms;--spring:linear(0,0.0427,0.1438,0.2719,0.4062,0.5337,0.647,0.7429,0.8208,0.8817,0.9276,0.9609,0.984,0.9991,1.0083,1.0131,1.015,1.015,1.0137,1.0119,1.0099,1.0079,1.0061,1.0045,1.0032,1);--ease:var(--spring);--ease-s:var(--spring);--dur-micro:var(--spt);--dur-short:var(--spt);--dur-zoom:var(--spt);--dur-in:var(--spt)}}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
     --bg:oklch(0.185 0.003 20);
@@ -172,11 +174,11 @@ input,select,textarea,button{font-family:inherit;color:inherit}
 html,body{touch-action:pan-x pan-y} /* no pinch or double-tap zoom */
 button,.svc,.chip,.order,.step,.btn,#tabbar button{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select,textarea,#overlay #sheet,.rc-wrap{-webkit-user-select:text;user-select:text}
-hr{border:0;border-top:1px solid var(--line);margin:var(--s-3) 0}
+hr{border:0;border-top:1px solid var(--line);margin:var(--s-4) 0}
 .muted{color:var(--muted)}.small{font-size:12.5px}.right{text-align:right}
 .row{display:flex;gap:var(--s-2);align-items:center}.row>*{flex:1}
 .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
-.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-1) 0}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-2);padding:var(--s-1) 0}
 .kv[hidden]{display:none}
 .kv>span+span{flex:0 0 auto;max-width:65%;text-align:right}
 .kv.b{font-weight:700;font-size:16px;letter-spacing:-0.02em}
@@ -216,7 +218,7 @@ header small#outletName[hidden]{display:none}
 header .hsub{display:flex;gap:var(--s-2);min-width:0}
 .hright{display:flex;align-items:center;gap:var(--s-2);flex:0 0 auto}
 header small#todayTxt{color:var(--muted);font-size:11.5px;line-height:1.25;font-weight:500;white-space:nowrap}
-.kbtn{margin:-9px 0;padding:9px 0 9px var(--s-3);border:0;background:none;cursor:pointer} /* easier to tap than it looks */
+.kbtn{margin:-8px 0;padding:8px 0 8px var(--s-4);border:0;background:none;cursor:pointer} /* easier to tap than it looks */
 .kpill{
   display:block;padding:var(--s-1) var(--s-2);border-radius:var(--r-pill);
   background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc-rule);font-size:12px;font-weight:700;
@@ -229,14 +231,14 @@ header small#todayTxt{color:var(--muted);font-size:11.5px;line-height:1.25;font-
 .netpill.off{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-rule)}
 .netpill[hidden],.offban[hidden]{display:none}
 
-main{padding:var(--s-3) var(--s-3) var(--s-5)}
+main{padding:var(--s-4) var(--s-4) var(--s-4)}
 .tab{display:none}.tab.active{display:flow-root}
 .ltitle{
   font:800 22px/1.15 var(--font-display);letter-spacing:-0.03em;color:var(--ink);
-  margin:var(--s-1) var(--s-h) var(--s-3);text-wrap:balance;
+  margin:var(--s-1) var(--s-h) var(--s-2);text-wrap:balance;
 }
 .card{
-  background:var(--card);color:var(--ink);border-radius:var(--r-md);padding:var(--s-4);margin-bottom:var(--s-3);
+  background:var(--card);color:var(--ink);border-radius:var(--r-md);padding:var(--s-4);margin-bottom:var(--s-4);
   border:1px solid var(--line);
 }
 .lbl{
@@ -245,7 +247,7 @@ main{padding:var(--s-3) var(--s-3) var(--s-5)}
 
 /* Inputs & Controls — instant outline focus, 3-channel disabled */
 input,select,textarea{
-  width:100%;padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-sm);
+  width:100%;padding:var(--s-2) var(--s-4);border:1px solid var(--line);border-radius:var(--r-sm);
   font-size:15.5px;line-height:1.4;background:var(--fill);color:var(--ink);
   margin-bottom:var(--s-2);-webkit-appearance:none;appearance:none;
 }
@@ -275,34 +277,34 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .tu-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:var(--s-2)}
 .tu-packs .chip{flex-direction:column;gap:2px;min-height:56px;justify-content:center;padding:var(--s-1);border-radius:var(--r-md)}
 .tu-packs .chip span{font-size:12px;font-weight:500;white-space:nowrap}
-.btn.sm{min-height:36px;padding:var(--s-1) var(--s-3);font-size:13px;border-radius:var(--r-sm)}
-.btn.pill{min-height:32px;padding:var(--s-1) var(--s-3);font-size:12.5px;border-radius:var(--r-pill)}
+.btn.sm{min-height:36px;padding:var(--s-1) var(--s-4);font-size:13px;border-radius:var(--r-sm)}
+.btn.pill{min-height:32px;padding:var(--s-1) var(--s-4);font-size:12.5px;border-radius:var(--r-pill)}
 .btn.icon{flex:0 0 42px;width:42px;padding:0}
 .btn.icon svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .btn[disabled]{opacity:0.55;background:var(--fill);color:var(--subtle);border-color:var(--line);cursor:not-allowed}
 .btn[hidden]{display:none}
-.btnrow{display:flex;gap:var(--s-2);margin-top:var(--s-3)}.btnrow>.btn{flex:1;padding-left:var(--s-2);padding-right:var(--s-2)}
+.btnrow{display:flex;gap:var(--s-2);margin-top:var(--s-4)}.btnrow>.btn{flex:1;padding-left:var(--s-2);padding-right:var(--s-2)}
 .btnrow>#tuOk{white-space:normal;line-height:1.25;min-height:52px;padding-top:4px;padding-bottom:4px} /* room for two rows; the same height with one */
 .btnrow.compact .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,92px));justify-content:center;gap:var(--s-2);margin-top:var(--s-1)}
 /* Square button: icon above its label */
-.btn.sqbtn{position:relative;flex-direction:column;gap:6px;aspect-ratio:1/1;min-height:0;padding:var(--s-1);border-radius:var(--r-md);font-size:12.5px;line-height:1.15}
+.btn.sqbtn{position:relative;flex-direction:column;gap:8px;aspect-ratio:1/1;min-height:0;padding:var(--s-1);border-radius:var(--r-md);font-size:12.5px;line-height:1.15}
 .btn.sqbtn svg,.btnrow.compact svg,.btn.wa svg,.btn.ic svg{flex:none;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn.sqbtn small{margin-top:-4px;font-size:11.5px}
 @media(max-width:359px){.btn.sqbtn.step{gap:2px}.btn.sqbtn.step svg{width:18px;height:18px}.btn.sqbtn.step small{margin-top:0}}
 .btnrow.compact svg,.btn.wa svg,.btn.ic svg{width:18px;height:18px}
 [data-ic]::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic,linear-gradient(#0000,#0000)) center/contain no-repeat;mask:var(--ic,linear-gradient(#0000,#0000)) center/contain no-repeat}
-.btn.sm[data-ic],.chip[data-ic]{gap:6px}.btn.sm[data-ic]::before,.chip[data-ic]::before,.tact[data-ic]::before,.adv[data-ic]::before{width:16px;height:16px}
-.tact[data-ic],.adv[data-ic],.go[data-ic]{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn.sm[data-ic],.chip[data-ic]{gap:8px}.btn.sm[data-ic]::before,.chip[data-ic]::before,.tact[data-ic]::before,.adv[data-ic]::before{width:16px;height:16px}
+.tact[data-ic],.adv[data-ic],.go[data-ic]{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 @media(max-width:600px){.hrow .btn.sm[data-ic]::before,#pCouponGo::before{display:none}} /* no room: list rows would get taller, the coupon hint would be cut */
 @media(max-width:359px){.oq [data-oq]:not(.block)::before,#tuList::before,#tuOk::before{display:none}} /* no room for icons on the smallest phones */
 #rcPrint span{white-space:normal;width:min-content} /* "Cetak 2× + 3 label" takes two lines */
-.btnrow.sqrow{gap:var(--s-3)}
+.btnrow.sqrow{gap:var(--s-2)}
 .btnrow.sqrow>.btn{aspect-ratio:auto;min-height:84px;font-size:14px}.btnrow.sqrow svg{width:28px;height:28px}
 /* "Lunas" or "Belum Bayar" mark in the corner of the scan box and the order details: square like the buttons, but flat, so it does not look like one */
-.paidhd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-3);padding-bottom:var(--s-1)}.paidhd>div{align-self:center;min-width:0;overflow-wrap:anywhere}#cfOv .paidhd h3{margin-bottom:var(--s-1)}
+.paidhd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-2);padding-bottom:var(--s-1)}.paidhd>div{align-self:center;min-width:0;overflow-wrap:anywhere}#cfOv .paidhd h3{margin-bottom:var(--s-1)}
 .paidmark{flex:none;margin:calc(var(--s-1) * -1) 0;width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:var(--r-md);background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:700;line-height:1.1}
-.paidmark.due{width:min-content;min-width:60px;padding:0 6px;background:var(--bad-soft);color:var(--bad);gap:2px;font-size:12px;text-align:center}.paidmark.due svg{width:18px;height:18px}
+.paidmark.due{width:min-content;min-width:60px;padding:0 8px;background:var(--bad-soft);color:var(--bad);gap:2px;font-size:12px;text-align:center}.paidmark.due svg{width:18px;height:18px}
 .paidmark svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.step[disabled]{opacity:1;color:var(--muted)}
 .btn.step.on[disabled]{opacity:1;background:color-mix(in oklch,var(--acc) 18%,var(--card));border-color:color-mix(in oklch,var(--acc) 45%,var(--card));color:var(--acc);cursor:default}
@@ -322,7 +324,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .chips{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-2)}
 .chip{
   border:1px solid var(--line);background:var(--card);color:var(--muted);
-  border-radius:var(--r-pill);padding:var(--s-1) var(--s-3);min-height:34px;font:600 13px/1.2 var(--font-sans);
+  border-radius:var(--r-pill);padding:var(--s-1) var(--s-4);min-height:34px;font:600 13px/1.2 var(--font-sans);
   cursor:pointer;display:inline-flex;align-items:center;gap:var(--s-1);
   transition:transform var(--dur-micro) var(--ease);
 }
@@ -331,7 +333,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .chip.pm svg{width:22px;height:22px;flex:0 0 22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg{display:inline-flex;flex:0 0 auto;gap:var(--s-h);background:var(--fill);color:var(--ink);border-radius:var(--r-pill);padding:var(--s-h);border:1px solid var(--line)}
-.seg button{border:0;background:none;color:var(--muted);border-radius:var(--r-pill);padding:0 var(--s-3);min-width:40px;min-height:32px;font:600 13px/1 var(--font-sans);cursor:pointer}
+.seg button{border:0;background:none;color:var(--muted);border-radius:var(--r-pill);padding:0 var(--s-4);min-width:40px;min-height:32px;font:600 13px/1 var(--font-sans);cursor:pointer}
 .seg button.on{background:var(--btn);color:var(--acc-ink)}
 .badge{
   display:inline-flex;align-items:center;padding:var(--s-h) var(--s-2);border-radius:var(--r-pill);
@@ -353,7 +355,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
   padding:var(--s-1) var(--s-2);border-radius:var(--r-pill);background:var(--fill);color:var(--muted);
 }
 .mtag.on{background:var(--acc-soft);color:var(--acc)}
-.facts{display:inline-flex;flex-wrap:wrap;gap:0 var(--s-3)}
+.facts{display:inline-flex;flex-wrap:wrap;gap:0 var(--s-4)}
 .promo-note{
   display:flex;align-items:center;gap:var(--s-1);color:var(--ok);font-size:12.5px;font-weight:600;margin-top:var(--s-1);
 }
@@ -371,7 +373,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .grid .skel{height:auto}
 .svc{
   position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:var(--s-1);
-  min-width:0;padding:10px;border-radius:var(--r-md);border:1px solid var(--line);
+  min-width:0;padding:8px;border-radius:var(--r-md);border:1px solid var(--line);
   background:var(--card);color:var(--ink);text-align:left;cursor:pointer;
   contain:layout style;transition:transform var(--dur-micro) var(--ease);
 }
@@ -397,13 +399,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 .svc.add:hover{border-color:var(--acc);background:var(--acc-soft)}
 .svc.add b{color:var(--acc)}
-.svc .pills{display:flex;gap:var(--s-1);width:100%;min-width:0;margin-top:var(--s-1)}
-.svc .pills .tag{
-  display:block;overflow:hidden;text-overflow:ellipsis;
-  flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;
-}
-.svc.in .tag{background:var(--card);color:var(--acc)}
-.svc .pills .tag.more{flex:0 0 auto;-webkit-line-clamp:1;white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:var(--s-1)}
 .stepper button{
   width:32px;height:32px;border-radius:var(--r-sm);border:1px solid var(--line);
@@ -417,19 +412,16 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 }
 /* Square cards without outlines: name, price under it, and a strip at the bottom kept free for the amount.
    Choosing a card changes only its colour. A name too long for its card gets smaller (fitNames). */
-.grid .svc{container-type:inline-size;min-height:0;gap:2px;background:var(--svc-bg);border:0;border-radius:22px;padding:11px 12px 41px;box-shadow:0 1px 2px rgb(60 20 30/.06),0 6px 16px -8px rgb(60 20 30/.16)}
-.grid .svc.add{background:none;border:1px solid var(--line-strong);box-shadow:none;padding:10px 11px 11px}
+.grid .svc{container-type:inline-size;min-height:0;gap:2px;background:var(--svc-bg);border:0;border-radius:22px;padding:8px 16px 41px;box-shadow:0 1px 2px rgb(60 20 30/.06),0 6px 16px -8px rgb(60 20 30/.16)}
+.grid .svc.add{background:none;border:1px solid var(--line-strong);box-shadow:none;padding:7px 15px}
 .grid .svc.in{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)} /* a shadow, not a border: it takes no room */
 .grid .svc b{transition:none;display:block;max-width:100%;min-height:0;margin:0;padding:0;overflow-wrap:normal;font-size:clamp(16px,18cqi,20px);line-height:1.2}
 .grid .svc>:not(b){flex:none}
 .svc.in :is(.pr,small,.for){color:var(--acc)}
 .svc .pr{margin:0}
 .rcit .kv>span{white-space:nowrap}
-.svc .tick{top:auto;bottom:var(--s-3)}
-.svc :is(.pills,.for){position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px)}
-.svc .pills{width:auto;margin:0}
-.svc .for:has(+.pills){bottom:33px}
-.grid .svc:has(.for+.pills){padding-bottom:50px}
+.svc .tick{top:auto;right:var(--s-4);bottom:var(--s-4)}
+.svc .for{position:absolute;left:16px;bottom:16px;max-width:calc(100% - 32px)}
 .svc .sq{position:absolute;left:6px;right:6px;bottom:6px;align-items:center;gap:0;border:1px solid var(--acc-rule);border-radius:99px;background:var(--card)}
 .svc .sq button{position:relative;width:30px;height:32px;flex:0 0 30px;border:0;border-radius:50%;background:transparent}
 .svc .sq button::after{content:"";position:absolute;inset:-5px} /* easier to tap than it looks */
@@ -439,28 +431,25 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .svc .sq input{appearance:textfield;-moz-appearance:textfield;flex:1 1 0;width:0;min-width:0;height:32px;padding:0;border:0;background:transparent;color:inherit;font-size:15px}
 .svc .sq input::-webkit-inner-spin-button{display:none} /* room for 12,5 */
 .svc .sq :focus-visible{outline-color:currentColor;outline-offset:-3px}
-.svc.in :is(.pills,.for),.svc .pills .corner{display:none}
+.svc.in .for{display:none}
 .grid .svc b{overflow:hidden}
 @container (max-width:130px){
-  .svc.svc .pills{display:flex;left:auto;right:10px;top:-7px;bottom:auto}
-  .svc .pills .tag{display:none}
-  .svc.svc .pills .corner{display:block;padding:2px 7px;border-radius:99px;background:var(--btn);color:var(--acc-ink);font-size:10.5px;line-height:1.2}
 }
 @media (max-width:767px),(max-height:499px){.svc .tick{display:none}}
 
 /* Sticky Checkout Bar */
 #checkout{
   position:fixed;left:0;right:0;bottom:calc(var(--tab) + 40px + env(safe-area-inset-bottom)); /* clears the raised Scan QR button */
-  z-index:30;display:none;padding:0 var(--s-3);pointer-events:none;
+  z-index:30;display:none;padding:0 var(--s-4);pointer-events:none;
 }
 body[data-tab=new] #checkout:not(.empty){display:block}
 #checkout::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-16px;bottom:-140px;background:linear-gradient(transparent,var(--bg) 16px)}
 #checkout .in{max-width:640px;margin:0 auto}
 #btnCharge{
-  pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);
+  pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);
   border:1px solid var(--acc);cursor:pointer;text-align:left;
   background:var(--btn);color:var(--acc-ink);
-  border-radius:var(--r-md);padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-radius:var(--r-md);padding:var(--s-2) var(--s-4) var(--s-2) var(--s-4);
   transition:transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease);
 }
 #btnCharge:hover{background:var(--btn-hover)}
@@ -478,12 +467,12 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 #btnDebtList:hover,#btnTopup:hover{border-color:var(--acc)}
 .offban{
   display:block;width:100%;border:1px solid var(--warn-rule);border-radius:var(--r-sm);
-  padding:var(--s-2) var(--s-3);margin:0 0 var(--s-2);font:600 13px/1.3 var(--font-sans);text-align:left;
+  padding:var(--s-2) var(--s-4);margin:0 0 var(--s-2);font:600 13px/1.3 var(--font-sans);text-align:left;
   background:var(--warn-soft);color:var(--warn);cursor:pointer;
 }
-.ord-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) 0 var(--s-3)}
+.ord-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) 0 var(--s-2)}
 /* today's sales: a card of its own above the counts, beside them on a wide tablet */
-#stats{margin-bottom:var(--s-2);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--muted);font-size:14px;font-weight:600}
+#stats{margin-bottom:var(--s-2);padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--muted);font-size:14px;font-weight:600}
 #stats:empty{display:none}
 #stats div{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
 #stats b{color:var(--ink);font:800 clamp(22px,20px + .6vw,28px)/32px var(--font-display);letter-spacing:-.02em;white-space:nowrap}
@@ -511,11 +500,11 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .sbox.open .sbox-btn{color:var(--acc)}
 .sbox input{
   border:0!important;outline:none!important;background:transparent!important;
-  min-width:0!important;width:0;flex:0 0 0;padding:0!important;margin:0!important;
+  min-width:0!important;width:0;flex:0 0 0;padding:0 !important;margin:0 !important;
   opacity:0;pointer-events:none;height:100%;font-size:14px;color:var(--ink);
   transition:opacity var(--dur-micro) var(--ease);
 }
-.sbox.open input{width:auto;flex:1 1 auto;padding:0 var(--s-1) 0 0!important;opacity:1;pointer-events:auto}
+.sbox.open input{width:auto;flex:1 1 auto;padding:0 var(--s-1) 0 0 !important;opacity:1;pointer-events:auto}
 .sbox-clr{
   display:none;appearance:none;border:0;background:none;color:var(--muted);
   width:28px;height:28px;flex:0 0 28px;margin-right:var(--s-1);border-radius:var(--r-sm);
@@ -525,7 +514,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .sbox-clr:hover{background:var(--fill);color:var(--ink)}
 .pbox .sbox,#sheet .sbox{margin-top:var(--s-2);margin-bottom:var(--s-2)}
 /* Baru: the service search is always open, full width */
-.sbox.svc-q{display:flex;width:100%;height:42px;flex:none;margin-bottom:var(--s-3);border-color:var(--line)}
+.sbox.svc-q{display:flex;width:100%;height:42px;flex:none;margin-bottom:var(--s-4);border-color:var(--line)}
 .sbox.svc-q:focus-within{border-color:var(--acc)}
 .sbox.svc-q .sbox-btn{color:var(--muted);cursor:default}
 .sbox.svc-q .sbox-clr[hidden]{display:none}
@@ -537,10 +526,10 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .ord-bar .sbox.open{flex:1 1 100%;width:auto}
 .ord-bar .datef{display:inline-flex;align-items:center;gap:var(--s-1);min-width:0;flex:0 1 auto;max-width:156px}
 .ord-h .hbtns{display:inline-flex;align-items:center;gap:var(--s-1);margin-left:auto;flex:0 0 auto}
-.ord-h .hbtns .btn.sm{min-height:38px;padding:0 var(--s-3);font-size:12.5px;border-radius:var(--r-sm)}
+.ord-h .hbtns .btn.sm{min-height:38px;padding:0 var(--s-4);font-size:12.5px;border-radius:var(--r-sm)}
 .dbox{
   position:relative;flex:1;min-width:0;display:inline-flex;align-items:center;gap:var(--s-2);
-  height:38px;padding:0 var(--s-3);border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line);
+  height:38px;padding:0 var(--s-4);border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line);
   color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;overflow:hidden;
 }
 .dbox svg{width:15px;height:15px;flex:0 0 15px;stroke:var(--muted);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -552,7 +541,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 
 /* What needs doing: three big counts, each opens its orders */
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);margin-bottom:var(--s-2)}
-#filters .tile{display:block;min-height:76px;padding:var(--s-3);border-radius:var(--r-md);text-align:left;white-space:nowrap;font-size:13px;font-weight:600}
+#filters .tile{display:block;min-height:76px;padding:var(--s-4);border-radius:var(--r-md);text-align:left;white-space:nowrap;font-size:13px;font-weight:600}
 #filters .tile b{display:block;min-height:32px;font:800 28px/32px var(--font-display);letter-spacing:-.03em}
 #filters .tile:not(.on){background:var(--card);color:var(--muted);border-color:var(--line)}
 #filters .tile:not(.on) b{color:var(--ink)}
@@ -580,7 +569,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 #ordMore{width:100%;min-height:52px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--acc)}
 #ordMore:hover{background:var(--acc-soft)}
 #ordMore:focus-visible{outline-offset:-3px}
-.ordend{padding:var(--s-3) var(--s-4);border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;text-align:center}
+.ordend{padding:var(--s-4) var(--s-4);border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;text-align:center}
 /* One order = one laundry ticket: the bag number on the stub, tinted by its stage, a tear line with two notches, then the order */
 .order{
   position:relative;display:flex;min-width:0;min-height:112px;background:var(--card);color:var(--ink);
@@ -597,7 +586,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 }
 .order .stub b{font:800 19px/1.25 var(--font-display);letter-spacing:-.02em;margin-bottom:2px}
 .order .stub.long b{font-size:16px}
-.order .om{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--s-3)}
+.order .om{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--s-4)}
 .order .nmrow{display:flex;align-items:baseline;gap:var(--s-1);min-width:0}
 .order .nmrow>*{flex:0 0 auto}
 .order .cn{flex:0 1 auto;min-width:0;font:700 16px/1.3 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -609,7 +598,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .mid{display:flex;gap:var(--s-1);align-items:center;container-type:inline-size}.order .mid>div{flex:1;min-width:0}
 .order .late{margin-top:2px;font-size:13px;font-weight:700;line-height:1.4;color:var(--bad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @container (max-width:230px){.order .late span{display:none}.order .late::before{content:"Siap "}} /* narrow ticket: "Siap 12 hari" */
-.remind{flex:none;width:88px;height:44px;margin:-2px 0;padding:0;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid;border-radius:var(--r-sm);background:var(--card);font:700 13px/1.2 var(--font-sans);cursor:pointer} /* same size as .adv */
+.remind{flex:none;width:88px;height:44px;margin:-2px 0;padding:0;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid;border-radius:var(--r-sm);background:var(--card);font:700 13px/1.2 var(--font-sans);cursor:pointer} /* same size as .adv */
 .remind svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .order.owe{background:var(--bad-soft);border-color:var(--bad)}
 .order.owe .om{container-type:inline-size}
@@ -632,13 +621,13 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .adv:active{transform:scale(0.95)}
 
 /* ===== TAB 3: CLOSING (TUTUP KASIR) ===== */
-.cl-ph{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) var(--s-h) var(--s-3)}
+.cl-ph{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin:var(--s-1) var(--s-h) var(--s-2)}
 .cl-ph .ltitle{margin:0}
-.cl-date{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--s-3);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
+.cl-date{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 var(--s-4);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
 .cl-date svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
 .cl-date input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 .cl-date:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-.cl-st{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);margin-bottom:var(--s-3);font-size:14px;background:var(--fill);color:var(--ink)}
+.cl-st{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-4) var(--s-4);border-radius:var(--r-sm);margin-bottom:var(--s-4);font-size:14px;background:var(--fill);color:var(--ink)}
 .cl-st svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cl-st b{display:block;font-weight:650}
 .cl-st small{display:block;font-size:13px;opacity:.85}
@@ -650,13 +639,13 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .cl-hero .cl-big{font:800 32px/1.15 var(--font-display);letter-spacing:-.03em;color:var(--acc);margin:2px 0 4px}
 .cl-hero .cl-eq{font-size:13.5px;color:var(--muted)}
 .cl-hero .cl-eq span{display:inline-block}
-.cl-sec{font-size:13px;font-weight:600;color:var(--muted);margin:var(--s-5) var(--s-h) var(--s-2)}
+.cl-sec{font-size:13px;font-weight:600;color:var(--muted);margin:var(--s-4) var(--s-h) var(--s-2)}
 .cl-sec:first-child{margin-top:var(--s-1)}
 input.cl-money{height:56px;margin:0;padding:0 var(--s-4);font:700 22px/1 var(--font-sans);letter-spacing:-.01em;background:var(--card);border-color:var(--line-strong)}
 input.cl-money::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
 input.cl-money[readonly]{background:var(--fill);color:var(--muted)}
-.cl-diff{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);background:var(--fill);font-size:15px}
-#clLate .cl-diff{margin-bottom:var(--s-3)}
+.cl-diff{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);background:var(--fill);font-size:15px}
+#clLate .cl-diff{margin-bottom:var(--s-4)}
 .cl-diff b{font-size:17px;font-weight:700;text-align:right}
 .cl-diff.ok{background:var(--ok-soft);color:var(--ok)}
 .cl-diff.bad{background:var(--bad-soft);color:var(--bad)}
@@ -665,16 +654,16 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-q::-webkit-scrollbar{display:none}
 .cl-q button{flex:none;min-height:44px;padding:0 var(--s-4);border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
 .cl-q button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
-.cl-more{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4);margin-top:var(--s-3)}
+.cl-more{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4);margin-top:var(--s-4)}
 .cl-more summary,.cl-rh{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px;font-size:15px;font-weight:600}
 .cl-more summary{list-style:none;cursor:pointer}
-.cl-rin{margin:0 0 var(--s-3)}
+.cl-rin{margin:0 0 var(--s-4)}
 .cl-more summary::-webkit-details-marker{display:none}
 .cl-more summary span,.cl-rh span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
 .cl-more summary svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;transition:transform var(--dur-micro) var(--ease)}
 .cl-more[open] summary svg{transform:rotate(180deg)}
-.cl-more .kv{padding:var(--s-3) 0;border-top:1px solid var(--line);font-size:14.5px}
-.cl-more .kv.ind span:first-child{padding-left:var(--s-3)}
+.cl-more .kv{padding:var(--s-2) 0;border-top:1px solid var(--line);font-size:14.5px}
+.cl-more .kv.ind span:first-child{padding-left:var(--s-4)}
 .cl-more .kv.b{font-size:15px}
 .cl-more .kv.muted{font-size:13.5px}
 .cl-btns{display:grid;gap:var(--s-2);margin-top:var(--s-4)}
@@ -682,7 +671,7 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-mon{position:relative}
 .cl-mon select{min-height:48px;margin:0 0 var(--s-1);padding-right:40px;font-weight:600;cursor:pointer}
 .cl-mon svg{position:absolute;right:14px;top:16px;width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
-.cl-h{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.cl-h{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) 0;border-top:1px solid var(--line)}
 .cl-h:first-child{border-top:0}
 .cl-h .m{flex:1;min-width:0}
 .cl-h b{display:block;font-weight:600;white-space:nowrap}
@@ -693,13 +682,13 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-tag.ok{background:var(--ok-soft);color:var(--ok)}.cl-tag.bad{background:var(--bad-soft);color:var(--bad)}.cl-tag.warn{background:var(--warn-soft);color:var(--warn)}
 /* settings */
 .set-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4)}
-.set-acct{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4) 0}
+.set-acct{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-4) 0}
 .set-acct .m{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4)}
 .set-acct .m>div{min-width:0}
 .set-acct small{display:block;font-size:12px;line-height:1.3;color:var(--muted);margin-bottom:var(--s-1)}
 .set-acct b{display:block;font-size:16px;font-weight:650;line-height:20px;overflow-wrap:anywhere}
 .set-acct .mtag{display:flex;width:fit-content;font-size:12px;min-height:20px;padding-block:0;max-width:100%;overflow-wrap:anywhere}
-.srow{display:flex;align-items:center;gap:var(--s-3);min-height:64px;padding:var(--s-2) 0;border-top:1px solid var(--line);width:100%;text-align:left;color:var(--ink);text-decoration:none;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;cursor:default}
+.srow{display:flex;align-items:center;gap:var(--s-2);min-height:64px;padding:var(--s-2) 0;border-top:1px solid var(--line);width:100%;text-align:left;color:var(--ink);text-decoration:none;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;cursor:default}
 .set-card>.srow:first-child{border-top:0}
 a.srow,button.srow{cursor:pointer}
 .srow .m{flex:1;min-width:0}
@@ -714,6 +703,7 @@ a.srow,button.srow{cursor:pointer}
 .set-sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--thumb);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .25);transition:transform var(--dur-micro) var(--ease)}
 .set-sw[aria-checked=true]{background:var(--btn)}
 .set-sw[aria-checked=true]::after{transform:translateX(20px)}
+.set-sw::after{border-radius:99px;transition:transform var(--dur-micro) var(--ease),width var(--dur-micro) var(--ease)}.set-sw:active::after{width:32px}.set-sw[aria-checked=true]:active::after{transform:translateX(14px)} /* the knob stretches while it is pressed */
 .set-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--fill);flex:none}
 .set-seg button{min-height:38px;min-width:60px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .set-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / .12)}
@@ -721,13 +711,13 @@ a.srow,button.srow{cursor:pointer}
 .set-logo{width:64px;height:40px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--plate-bg);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
 .set-logo img{max-width:100%;max-height:100%;display:block}
 .set-logo svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.set-out{display:flex;align-items:center;justify-content:center;gap:var(--s-2);width:100%;min-height:50px;margin-top:var(--s-5);border-radius:var(--r-md);border:1px solid var(--bad-rule);background:var(--card);color:var(--bad);font-size:16px;font-weight:650;cursor:pointer}
+.set-out{display:flex;align-items:center;justify-content:center;gap:var(--s-2);width:100%;min-height:50px;margin-top:var(--s-4);border-radius:var(--r-md);border:1px solid var(--bad-rule);background:var(--card);color:var(--bad);font-size:16px;font-weight:650;cursor:pointer}
 .set-out svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .srow .btn:focus-visible,.set-sw:focus-visible,.set-seg button:focus-visible,.set-out:focus-visible,a.srow:focus-visible,.cl-q button:focus-visible,.cl-more summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* ===== FLOATING BOTTOM NAVBAR (Scan QR in the centre) ===== */
 #tabbar{
-  position:fixed;left:var(--s-3);right:var(--s-3);bottom:calc(var(--s-3) + env(safe-area-inset-bottom));
+  position:fixed;left:var(--s-4);right:var(--s-4);bottom:calc(var(--s-2) + env(safe-area-inset-bottom));
   max-width:440px;margin:0 auto;z-index:40;height:var(--tab);
   background:color-mix(in oklch,var(--card) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);
   border:1px solid var(--line-strong);border-radius:var(--r-pill);
@@ -757,19 +747,19 @@ a.srow,button.srow{cursor:pointer}
 #overlay{
   position:fixed;inset:0;z-index:50;height:100vh;height:100dvh;
   background:var(--scrim);
-  display:flex;align-items:center;justify-content:center;padding:var(--s-3);overscroll-behavior:contain;
+  display:flex;align-items:center;justify-content:center;padding:var(--s-4);overscroll-behavior:contain;
 }
 #overlay[hidden]{display:none}
 #sheet:focus{outline:none} /* the window itself takes the focus, no line around it */
 #sheet{
   background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90dvh;overflow:auto;
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
-  padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease); /* the dark first, then the window */
+  padding:var(--s-4) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease); /* the dark first, then the window */
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
 #sheet h3{margin:0 0 var(--s-1);font:800 19px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
-.big{font:800 32px/1.1 var(--font-display);letter-spacing:-0.03em;margin:var(--s-1) 0 var(--s-3);color:var(--acc)}
-.pcard{background:none;color:var(--ink);border:0;border-radius:0;padding:0;margin:var(--s-3) 0}
+.big{font:800 32px/1.1 var(--font-display);letter-spacing:-0.03em;margin:var(--s-1) 0 var(--s-2);color:var(--acc)}
+.pcard{background:none;color:var(--ink);border:0;border-radius:0;padding:0;margin:var(--s-4) 0}
 .pcard input,.co-more input{background:var(--card);color:var(--ink);border-color:var(--line-strong);min-height:46px;margin-bottom:var(--s-2)}
 .nm{display:flex;gap:var(--s-2);margin-bottom:var(--s-2);align-items:center}
 .nm input{margin:0;flex:1;min-width:0}
@@ -779,7 +769,7 @@ a.srow,button.srow{cursor:pointer}
 .pcard .chip.debt{background:var(--bad-soft);border-color:var(--bad-rule);color:var(--bad)}
 .pcard .chip.debt.on{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
 /* one-screen checkout: cart lines, folded note & discount, sticky pay button */
-.co-items{border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-3);margin-bottom:var(--s-1)}
+.co-items{border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s-4);margin-bottom:var(--s-1)}
 .co-it{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n n' 's t' 'p p';column-gap:var(--s-2);row-gap:var(--s-2);align-items:center;padding:var(--s-2) 0;border-bottom:1px solid var(--line)}
 .co-it:last-child{border:0}
 .co-it .n{grid-area:n;min-width:0;display:flex;justify-content:space-between;gap:var(--s-2);align-items:baseline}
@@ -787,8 +777,8 @@ a.srow,button.srow{cursor:pointer}
 .co-it .stepper{grid-area:s}.co-it .stepper button{width:36px;height:36px}.co-it .stepper input{width:52px;height:36px}
 .co-it .t{grid-area:t;font:700 15px/1 var(--font-sans);text-align:right}
 .co-it .promo-note{grid-area:p;margin:0}.co-it .promo-note:empty{display:none}
-.co-more{margin:var(--s-3) 0 0}.co-more .lbl{display:block;margin-bottom:var(--s-2)}
-.btnrow.co-go{position:sticky;bottom:calc(-1 * var(--s-4));z-index:1;background:var(--card);margin:var(--s-2) 0 calc(-1 * var(--s-4));padding:var(--s-3) 0 var(--s-4)}
+.co-more{margin:var(--s-4) 0 0}.co-more .lbl{display:block;margin-bottom:var(--s-2)}
+.btnrow.co-go{position:sticky;bottom:calc(-1 * var(--s-4));z-index:1;background:var(--card);margin:var(--s-2) 0 calc(-1 * var(--s-4));padding:var(--s-2) 0 var(--s-4)}
 :is(.btnrow.co-go,#overlay.dlg .btnrow){box-shadow:var(--s-3) 0 var(--card),calc(-1 * var(--s-3)) 0 var(--card)}
 .btnrow.co-go .btn{min-height:52px;font-size:16.5px;font-weight:800}
 @media (max-width:640px){.btnrow.co-go{bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));margin-bottom:calc(-1 * (var(--s-4) + env(safe-area-inset-bottom)));padding-bottom:calc(var(--s-4) + env(safe-area-inset-bottom))}}
@@ -796,45 +786,45 @@ a.srow,button.srow{cursor:pointer}
 .pcard.disc[hidden]{display:none}
 .pcard.disc .lbl{margin:0;flex:0 0 auto}
 .pcard.disc .nm{flex:1;min-width:0;margin:0}
-.pcard.disc .nm input{height:36px;padding:0 var(--s-3);margin:0}
+.pcard.disc .nm input{height:36px;padding:0 var(--s-4);margin:0}
 .pcard.disc .seg button{min-height:30px;min-width:38px;padding:0 var(--s-2)}
 :is(#pm,#pmRest,#tuM).chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:1fr;gap:var(--s-2);margin:0} @media (max-width:374px){:is(#pm,#pmRest,#tuM).chips{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}}
 input{text-overflow:ellipsis}
-/* payment methods: small rounded squares, as many in a row as the screen fits; long names wrap */
+/* payment methods: small squircles, see the end of this style sheet (plain round corners where the browser has none), as many in a row as the screen fits; long names wrap */
 :is(#pm,#pmRest,#tuM) .chip.pm{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-1);
   aspect-ratio:1;padding:var(--s-1) 1px;border-radius:14px;font-size:12px;letter-spacing:-.02em;font-weight:700;text-align:center;min-width:0;white-space:normal;
 }
 :is(#pm,#pmRest,#tuM) .chip.pm svg{width:20px;height:20px;flex-basis:20px}
 :is(#pm,#pmRest,#tuM) .chip.pm span{max-width:100%;overflow:hidden;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.scroll{display:flex;gap:var(--s-2);overflow-x:auto;white-space:nowrap;margin:0 calc(var(--s-3) * -1) var(--s-2);padding:var(--s-h) var(--s-3);scrollbar-width:none}
+.scroll{display:flex;gap:var(--s-2);overflow-x:auto;white-space:nowrap;margin:0 calc(var(--s-4) * -1) var(--s-2);padding:var(--s-h) var(--s-4);scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}.scroll .chip{flex:0 0 auto}
 .chg{font:700 18px/1.3 var(--font-display);color:var(--ok);margin-top:var(--s-1)}
-.note{background:var(--ok-soft);color:var(--ok);padding:var(--s-3) var(--s-4);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:700}
+.note{background:var(--ok-soft);color:var(--ok);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:700}
 .offnote.bad{background:var(--bad-soft);color:var(--bad)}
-.offnote{background:var(--warn-soft);color:var(--warn);padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:600;font-size:13px}
-.ptsrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--ink)}
+.offnote{background:var(--warn-soft);color:var(--warn);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:600;font-size:13px}
+.ptsrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--ink)}
 .ptsrow .chip{flex:0 1 auto;min-width:0;white-space:normal}
 #pm .chip[hidden]{display:none}
 .hstats{display:grid;grid-template-columns:1.3fr 0.8fr 1.1fr;gap:var(--s-2);margin:var(--s-2) 0}
-.hstats div{background:var(--fill);color:var(--ink);border-radius:var(--r-sm);padding:var(--s-2) var(--s-3);min-width:0}
+.hstats div{background:var(--fill);color:var(--ink);border-radius:var(--r-sm);padding:var(--s-2) var(--s-4);min-width:0}
 .hstats small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .hstats b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdebt{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-sm);padding:var(--s-2) var(--s-3);margin:var(--s-2) 0;font-weight:700;font-size:13px}
-.samehint{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-3);margin:0 0 var(--s-2);font-weight:600;font-size:13px}
+.hdebt{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-sm);padding:var(--s-2) var(--s-4);margin:var(--s-2) 0;font-weight:700;font-size:13px}
+.samehint{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);margin:0 0 var(--s-2);font-weight:600;font-size:13px}
 .samehint span{min-width:0;overflow-wrap:anywhere}.samehint .btn{flex:none;min-height:44px}
 .hdebt .hr{display:flex;justify-content:space-between;gap:var(--s-2);font-weight:600;font-size:12.5px;margin-top:var(--s-1);cursor:pointer}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-1);border-bottom:1px solid var(--line);cursor:pointer;border-radius:var(--r-sm)}
 .hrow:hover{background:var(--fill)}
 .hrow:last-child{border:0}.hrow .r{text-align:right;white-space:nowrap}
 .lnk{cursor:pointer}.lnk .chev{color:var(--muted);font-weight:600;margin-left:var(--s-1)}
-.oq{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3);margin-bottom:var(--s-2)}
+.oq{background:var(--fill);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-4);margin-bottom:var(--s-2)}
 .oq .row{margin-top:var(--s-2)}.oq .btn{min-height:36px;padding:var(--s-1) var(--s-2);font-size:13px}
 .item{padding:var(--s-2) 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
 /* A service in the order details, placed like on the receipt: name, then amount and price with the money at the right */
 .rcit{overflow-wrap:anywhere}.rcit+.rcit{margin-top:var(--s-2)}.rcit .kv{padding:0}
 .sub{margin-left:auto;font-weight:700;font-size:14.5px}
-#overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-3) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
+#overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-2) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
 /* Secondary overlays: Customer Picker & Confirm */
 html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a picker or confirm box stays still */
@@ -848,7 +838,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
   border-radius:var(--r-lg);border:1px solid var(--line-strong);padding:var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
-#pickOv .sbox{flex:none;width:100%;height:42px;margin:var(--s-3) 0 var(--s-2)} /* flex:none: a long list must not squash it */
+#pickOv .sbox{flex:none;width:100%;height:42px;margin:var(--s-2) 0 var(--s-2)} /* flex:none: a long list must not squash it */
 :is(#pickOv,#sheet) .sbox input:placeholder-shown~.sbox-clr{display:none}
 #pickOv .pklist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .pkrow{
@@ -862,7 +852,7 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 .pkr{flex:0 0 auto;text-align:right}.pkr small{display:block;color:var(--muted);font-size:12px;margin-top:var(--s-h)}
 #cfOv .cbox{
   background:var(--card);color:var(--ink);width:100%;max-width:360px;border-radius:var(--r-lg);
-  border:1px solid var(--line-strong);padding:var(--s-5) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
+  border:1px solid var(--line-strong);padding:var(--s-4) var(--s-4) var(--s-4);animation:zoomIn var(--dur-zoom) var(--ease);
 }
 #cfOv h3{margin:0 0 var(--s-2);font:800 17px/1.25 var(--font-display);letter-spacing:-0.02em;text-wrap:balance}
 #cfOv p{white-space:pre-line;margin:0 0 var(--s-1);font-size:13.5px;line-height:1.45;color:var(--muted)}
@@ -885,31 +875,31 @@ html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflo
 body[data-tab=orders] #toast{bottom:calc(var(--tab) + 40px + env(safe-area-inset-bottom))} /* no pay bar here: just above the raised Scan QR button */
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto}
 #toast.bad{background:var(--toast-bad-bg);color:var(--toast-bad-ink)}
-#toast.act{display:flex;align-items:center;gap:var(--s-3);padding-right:var(--s-1)}
-#toast .tact{appearance:none;border:0;background:color-mix(in oklch,currentColor 20%,transparent);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-3);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
+#toast.act{display:flex;align-items:center;gap:var(--s-2);padding-right:var(--s-1)}
+#toast .tact{appearance:none;border:0;background:color-mix(in oklch,currentColor 20%,transparent);color:inherit;font:700 13.5px/1 var(--font-sans);min-height:36px;padding:0 var(--s-4);border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
 #toast .tact.wa{background:var(--ok-soft);color:var(--ok);min-height:40px}
 
 /* Lock Screen */
 #lock{
   position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
-  padding:var(--s-6);padding-bottom:calc(var(--s-6) + env(safe-area-inset-bottom));overflow:auto;
+  padding:var(--s-4);padding-bottom:calc(var(--s-4) + env(safe-area-inset-bottom));overflow:auto;
   background:var(--bg);color:var(--ink);
 }
 #lock[hidden]{display:none}
 html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN opens over the login page */
 #lock .box{
   width:100%;max-width:380px;text-align:left;background:var(--card);color:var(--ink);
-  border-radius:var(--r-lg);padding:var(--s-6);border:1px solid var(--line-strong);
+  border-radius:var(--r-lg);padding:var(--s-8);border:1px solid var(--line-strong);
 }
-#lock .brand{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-4)}
+#lock .brand{display:flex;align-items:center;gap:var(--s-2);margin-bottom:var(--s-4)}
 #lock .mark{flex:0 0 36px;width:36px;height:36px;color:var(--acc);display:grid;place-items:center}
 #lock .mark svg{width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #pwToggle svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #lock h2{margin:0;min-width:0;font:800 20px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
-#lock .sub{margin:0 0 var(--s-5);color:var(--muted);font-size:14px}
-#lock .fld{display:block;position:relative;margin-bottom:var(--s-3)}
+#lock .sub{margin:0 0 var(--s-4);color:var(--muted);font-size:14px}
+#lock .fld{display:block;position:relative;margin-bottom:var(--s-4)}
 #lock .fld>span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 var(--s-1)}
-#lock .fld input{margin:0;padding:var(--s-3) var(--s-4);font-size:16px}
+#lock .fld input{margin:0;padding:var(--s-2) var(--s-4);font-size:16px}
 #lock #loginPass{letter-spacing:0.24em;font-weight:700;font-family:var(--font-mono)}
 #lock .fld.pw input{padding-right:48px}
 #pwToggle{
@@ -921,13 +911,13 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 #lock .btn.block{margin-top:var(--s-2);min-height:46px;font-size:15px;font-weight:700}
 #lock .box.shake,.samehint.shake{animation:shake 0.35s}
 .samehint.use{background:color-mix(in oklab,var(--bad-soft) 55%,var(--bad-rule));color:color-mix(in oklab,var(--brand) 65%,var(--ink));outline:none}
-.samehint.long{flex-wrap:wrap;padding:var(--s-3)}.samehint.long span{flex:1 1 100%}.samehint.long .btn{flex:1 1 0}
+.samehint.long{flex-wrap:wrap;padding:var(--s-4)}.samehint.long span{flex:1 1 100%}.samehint.long .btn{flex:1 1 0}
 
 /* Receipt Preview & Thermal Print (crisp monochrome via tokens) */
 #printArea{display:none}
 .rc-wrap{
   background:var(--rc-paper);color:var(--rc-ink);border:1px solid var(--line-strong);border-radius:var(--r-sm);
-  padding:2.5mm;margin:var(--s-3) auto;max-width:100%;overflow:hidden;
+  padding:2.5mm;margin:var(--s-4) auto;max-width:100%;overflow:hidden;
 }
 .rc{
   font:500 var(--fs,3.2mm)/1.4 var(--font-sans);font-variant-numeric:tabular-nums; /* app font, numbers line up */
@@ -944,7 +934,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .rc .isi{padding-left:3mm}
 .rc.ltag .load{font-size:2.6em;font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere}
 #printArea .rc + .rc{break-before:page} /* the second receipt and each load tag are their own slips */
-.co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3)}
+.co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 .co-ld[hidden]{display:none}
 .co-ld small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .co-ld .stepper button{width:44px;height:44px}.co-ld .stepper input{width:52px;height:44px;min-height:0;margin:0;box-sizing:border-box;border:1px solid var(--line);font-size:16px;text-align:center}
@@ -973,9 +963,9 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 /* Tablet & Desktop Counter Enhancement */
 @media (min-width:768px){
   #app,#checkout .in{max-width:980px}
-  header{padding:var(--s-3) var(--s-6)}
-  main{padding:var(--s-4) var(--s-6) var(--s-8)}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:var(--s-3)}
+  header{padding:var(--s-4) var(--s-8)}
+  main{padding:var(--s-4) var(--s-8) var(--s-8)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:var(--s-4)}
   #tabbar{max-width:480px}
 }
 @media (min-width:1060px){
@@ -989,11 +979,11 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
   body{padding-bottom:0!important}
   #app{max-width:none;margin:0 0 0 var(--rail)}
   body[data-tab=new] #app{margin-right:var(--cart)}
-  header{padding:var(--s-3) var(--s-4);min-height:64px}
+  header{padding:var(--s-4) var(--s-4);min-height:64px}
   main{padding:var(--s-4) var(--s-4) var(--s-8)}
   .svc .sq{display:none} /* the amount is changed in the cart */
   #tabbar{left:0;right:auto;top:0;bottom:0;width:var(--rail);height:auto;max-width:none;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;
-    display:flex;flex-direction:column;align-items:stretch;gap:var(--s-2);padding:calc(var(--s-3) + env(safe-area-inset-top)) var(--s-2) var(--s-3)}
+    display:flex;flex-direction:column;align-items:stretch;gap:var(--s-2);padding:calc(var(--s-2) + env(safe-area-inset-top)) var(--s-2) var(--s-2)}
   #tabbar button{height:64px;border-radius:var(--r-md);font-size:12px}
   #tabbar button.active::after{inset:0;width:auto;height:auto;border-radius:inherit;background:var(--acc-soft)}
   #tabbar svg{width:22px;height:22px}
@@ -1003,11 +993,11 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
   #checkout::before{display:none}
   #checkout .in{height:100%;max-width:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom))}
   #cartTtl{display:flex;align-items:center;flex:none;height:64px;margin:0;font:700 17px/1.2 var(--font-display)}
-  #cartItems{display:block;flex:1;min-height:0;overflow-y:auto;margin:0 -12px var(--s-3) 0;padding-right:12px}
+  #cartItems{display:block;flex:1;min-height:0;overflow-y:auto;margin:0 -16px var(--s-4) 0;padding-right:16px}
   #checkout.empty #cartItems,#checkout.empty #btnCharge{display:none}
   #checkout.empty #cartNone{display:block;margin:auto;padding-bottom:64px;color:var(--muted);font-size:14.5px;text-align:center}
   #btnCharge{flex:none}
-  .tks{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s-3)}
+  .tks{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s-4)}
   #clBody:has(.cl-rin){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto) 1fr;column-gap:var(--s-4);align-items:start}
   #clBody:has(.cl-rin)>*{grid-column:2}
   #clBody:has(.cl-rin)>.cl-rin{grid-column:1;grid-row:1/-1}
@@ -1032,11 +1022,11 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 /* board: one column for each stage, in the order the work moves; needs the width */
 @media screen and (min-width:1100px) and (min-height:500px){
   .board .trk i u{width:12px}
-  #orderList.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3);align-items:start}
-  .board .grp,.board .grp.none{display:block;margin:0;padding:var(--s-3) var(--s-2) var(--s-2);background:var(--fill);border-radius:var(--r-lg);--hole:var(--fill)}
+  #orderList.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4);align-items:start}
+  .board .grp,.board .grp.none{display:block;margin:0;padding:var(--s-2) var(--s-2) var(--s-2);background:var(--fill);border-radius:var(--r-lg);--hole:var(--fill)}
   .board .grp[data-s=Received]{order:1}.board .grp[data-s=Washing]{order:2}.board .grp[data-s=Ready]{order:3}
   .board .tks{grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
-  .board .grp.none::after{content:"Kosong";display:block;padding:var(--s-6) 0;color:var(--muted);font-size:14px;text-align:center}
+  .board .grp.none::after{content:"Kosong";display:block;padding:var(--s-4) 0;color:var(--muted);font-size:14px;text-align:center}
   .board>:not(.grp){grid-column:1/-1;order:4}
 }
 
@@ -1054,24 +1044,24 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .btn.primary:not([disabled]){background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);border-color:transparent}
 .btn.primary:not([disabled]):hover{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);filter:brightness(1.06)}
 /* Save buttons that wait for the server (morph): a circle with a turning ring, then full size again in green with what was done, or burgundy with Gagal. */
-:is(.btn,.adv).mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path .42s var(--e),color .22s .1s var(--e),box-shadow .32s var(--e),border-color .32s var(--e)}
+:is(.btn,.adv).mo{--e:cubic-bezier(.65,0,.35,1);position:relative;will-change:clip-path;clip-path:inset(0 0 round var(--r-sm));transition:clip-path var(--spt,.42s) var(--spring,var(--e)),color var(--spt,.22s) .1s var(--spring,var(--e)),box-shadow var(--spt,.32s) var(--spring,var(--e)),border-color var(--spt,.32s) var(--spring,var(--e))}
 .btn.primary.mo[disabled]{opacity:1;cursor:progress;color:var(--acc-ink);border-color:transparent;background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);box-shadow:inset 0 0 0 400px transparent}
 .btn.primary.mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
-.btn.primary.mo.go[disabled]{--s:cubic-bezier(.3,.2,.2,1);clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s var(--s),color .24s var(--s)} /* --s: moves at once; with --e the words were gone before the button shrank */
+.btn.primary.mo.go[disabled]{--s:cubic-bezier(.3,.2,.2,1);clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path var(--spt,.42s) var(--spring,var(--s)),color var(--spt,.24s) var(--spring,var(--s))} /* --s: moves at once; with --e the words were gone before the button shrank */
 .btn.primary.mo.ok[disabled]{border-color:var(--ok);box-shadow:inset 0 0 0 400px var(--ok)}
-.mo .ring{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;fill:none;stroke:var(--acc-ink);stroke-width:2.6;stroke-linecap:round;opacity:0;transition:opacity .16s var(--e)}
-.mo.go .ring{opacity:1;transition:opacity .2s .2s var(--e)}
+.mo .ring{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;fill:none;stroke:var(--acc-ink);stroke-width:2.6;stroke-linecap:round;opacity:0;transition:opacity var(--spt,.16s) var(--spring,var(--e))}
+.mo.go .ring{opacity:1;transition:opacity var(--spt,.2s) .2s var(--spring,var(--e))}
 .ring .tr{opacity:.28}.ring .ar{stroke-dasharray:26 100;transform-origin:50% 50%;animation:moTurn 1.1s var(--e) infinite}
-.mo .say{position:absolute;inset:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--acc-ink);line-height:1.2;white-space:normal;text-align:center;opacity:0;transition:opacity .16s var(--e)}
+.mo .say{position:absolute;inset:0 6px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc-ink);line-height:1.2;white-space:normal;text-align:center;opacity:0;transition:opacity var(--spt,.16s) var(--spring,var(--e))}
 .btn.primary.mo.ok[disabled]{border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px var(--ok-soft)}.mo.ok .say{color:var(--ok)}
-.mo:is(.ok,.bad) .say{opacity:1;transition:opacity .26s .16s var(--e)}
+.mo:is(.ok,.bad) .say{opacity:1;transition:opacity var(--spt,.26s) .16s var(--spring,var(--e))}
 .say svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .say span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* "Ambil" is green already: green ring, "Diambil" on the same green. Square tiles shrink to a 56 px circle. "Bayar & Ambil" shows only the ring: green comes after the payment. */
 /* The border is drawn here, not by the button: it shrinks and grows with the shape, so the circle has a whole one */
-.mo.mo::after{content:"";position:absolute;inset:-1px;border:1px solid var(--bd,transparent);border-radius:var(--r-sm);box-shadow:none;opacity:1;animation:none!important;pointer-events:none;transition:inset .42s var(--e),border-radius .42s var(--e),border-color .32s var(--e)}
+.mo.mo::after{content:"";position:absolute;inset:-1px;border:1px solid var(--bd,transparent);border-radius:var(--r-sm);box-shadow:none;opacity:1;animation:none!important;pointer-events:none;transition:inset var(--spt,.42s) var(--spring,var(--e)),border-radius var(--spt,.42s) var(--spring,var(--e)),border-color var(--spt,.32s) var(--spring,var(--e))}
 .sqbtn.mo.mo::after{border-radius:var(--r-md)}
-.mo.go.go::after{inset:-1px calc(50% - var(--h) / 2);border-radius:calc(var(--h) / 2);transition-timing-function:cubic-bezier(.3,.2,.2,1)}
+.mo.go.go::after{inset:-1px calc(50% - var(--h) / 2);border-radius:calc(var(--h) / 2);transition-timing-function:var(--spring,cubic-bezier(.3,.2,.2,1))}
 .sqbtn.mo.go.go::after{inset:calc(50% - 28px);border-radius:28px}
 :is(.btn.take,.btn.step,.order .adv).mo.mo[disabled]{--bd:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));border-color:transparent}
 :is(.btn.take,.btn.step,.order .adv).mo.mo.bad[disabled]{--bd:var(--btn)}
@@ -1084,9 +1074,9 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 :is(.btn.step,.order .adv):not(.take,.topay).mo.mo.bad[disabled]{--bd:var(--btn);box-shadow:inset 0 0 0 400px var(--btn)}
 .btn.take.mo[disabled],.order .adv.take.mo{opacity:1;cursor:progress;background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 45%,var(--ok-soft));box-shadow:inset 0 0 0 400px transparent}
 :is(.btn.take,.order .adv).mo:is(.go,.ok,.bad)[disabled]{color:transparent;transition-delay:0s}
-.order .adv.mo.go{clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
+.order .adv.mo.go{clip-path:inset(0 calc(50% - var(--h) / 2) round calc(var(--h) / 2));transition:clip-path var(--spt,.42s) var(--spring,cubic-bezier(.3,.2,.2,1)),color var(--spt,.24s) var(--spring,ease)}
 .btn.sqbtn.mo{clip-path:inset(0 0 round var(--r-md))}
-.btn.sqbtn.mo.go[disabled]{clip-path:inset(calc(50% - 28px) calc(50% - 28px) round 28px);transition:clip-path .42s cubic-bezier(.3,.2,.2,1),color .24s}
+.btn.sqbtn.mo.go[disabled]{clip-path:inset(calc(50% - 28px) calc(50% - 28px) round 28px);transition:clip-path var(--spt,.42s) var(--spring,cubic-bezier(.3,.2,.2,1)),color var(--spt,.24s) var(--spring,ease)}
 .btn.sqbtn.mo .ring{width:32px;height:32px;margin:-16px 0 0 -16px;stroke-width:2.6;stroke:var(--acc-ink)}
 .take.mo .ring,.btn.sqbtn.take.mo .ring{stroke:var(--ok)}
 :is(.btn,.order .adv).take.mo.bad[disabled]{border-color:var(--btn);box-shadow:inset 0 0 0 400px var(--btn)}
@@ -1107,6 +1097,151 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 #btnCharge,#tabbar #btnScan{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);border-color:transparent;color:var(--acc-ink)}
 #btnCharge:hover,#tabbar #btnScan:hover{background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);filter:brightness(1.06)}
 #tabbar #btnScan,#tabbar #btnScan:hover{border-color:var(--bg);background-clip:padding-box} /* keep the page-colour ring; gradient only inside it */
+@supports (corner-shape:squircle){:is(#pm,#pmRest,#tuM) .chip.pm{corner-shape:squircle;border-radius:28px}:is(#pm,#pmRest,#tuM) .chip.pm::after{corner-shape:inherit}.grid .svc{corner-shape:squircle;border-radius:40px}} /* payment methods and service cards; a squircle needs a bigger radius to look as round */
+/* Three levels of text: 1 the answer (big, bold, once a card), 2 needed to act (medium), 3 extra (small, grey) */
+:root .ltitle{font-size:24px;font-weight:800}
+
+/* Baru: the promo label steps back, Bayar stays the strongest */
+:root #svcGroups .lbl{font-size:16px;font-weight:700;color:var(--ink)}
+:root .grid .svc .pr{font-size:15px;font-weight:700}
+
+/* Pesanan: only the name and one amount are bold */
+:root #stats span{font-size:14px;font-weight:500}
+:root #stats .dep span,:root #stats .dep b{font-size:12px;font-weight:500;color:var(--muted)}
+:root #filters .tile b{font-size:22px;font-weight:700}
+:root #filters .tile{font-weight:500}
+:root #filters .tile.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc);box-shadow:none}
+:root #filters .tile.on::before,:root #filters .tile.on::after{display:none}
+:root #filters .tile.on b{color:var(--acc)}
+:root .order .stub span{font-weight:400}
+:root .order .cn{font-size:16px;font-weight:700}
+:root .order .tot{font-size:16px;font-weight:700}
+:root .order.owe .tot{font-size:14px;font-weight:500;color:var(--muted)}
+:root .order .what{font-size:14px;color:var(--ink)}
+:root .order .debt{font-size:12px;font-weight:500}
+:root .order .debt b{font-size:16px;font-weight:700}
+:root .order .trk{font-weight:500}
+
+/* Tutup kasir: one large total, the others medium */
+.cl-rin{margin:var(--s-4) 0 0}
+:root .cl-rin summary b{font-size:16px;font-weight:700}
+:root .cl-rin summary b small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+:root .cl-rin summary>span{font-size:16px;font-weight:700;color:var(--ink)}
+@media (min-width:768px) and (min-height:500px){.cl-rin{margin-top:0}}
+:root .cl-rin .kv{font-size:14px}
+:root .cl-rin .kv.ind{color:var(--muted)}
+:root .cl-rin .kv.muted{font-size:12px}
+:root .cl-rin .kv.b,:root .cl-rin .kv.b span{font-size:14px;font-weight:600}
+:root .cl-rin .kv.b.main{align-items:center;padding-block:16px}
+:root .cl-rin .kv.b.main span{font-size:16px;font-weight:700}
+:root .cl-rin .kv.b.main span:last-child{font-size:20px;font-weight:800;letter-spacing:-.02em} /* smaller than Kas seharusnya, the number the cashier counts against */
+.svc .plabel{position:absolute;left:var(--s-2);bottom:var(--s-2);max-width:calc(100% - 16px);padding:2px 8px;border-radius:99px;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc.in .plabel{display:none} /* the minus and plus are there; the bar at the top shows the promo */
+.grid .svc:not(.in):has(.plabel){padding-bottom:32px}
+.svc .for:has(+.plabel){bottom:32px}
+.grid .svc:not(.in):has(.for+.plabel){padding-bottom:50px}
+@media (min-width:601px){.svc .plabel{left:var(--s-4);bottom:var(--s-4)}.grid .svc:not(.in):has(.plabel){padding-bottom:calc(32px + 8px)}.svc .for:has(+.plabel){bottom:40px}.grid .svc:not(.in):has(.for+.plabel){padding-bottom:58px}}
+.svc .pr s{display:block;font-size:11px;line-height:1;font-weight:500;color:var(--muted)}
+.grid .svc:has(.pr s){gap:0} /* room for both prices under a long name */
+#promoBars{display:grid}
+#promoBars .pbar{margin-bottom:var(--s-4)}
+.pbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-2);padding:var(--s-2) var(--s-4);border-radius:16px;background:var(--acc-soft);color:var(--acc);font-size:14px}
+.pbar .po{font-weight:700}
+.pbar .ps{margin-left:auto;font-size:13px;font-weight:600}
+.pbar{position:relative}
+.pbar.part{padding-bottom:var(--s-4)}
+.pbar.full{padding-block:calc(var(--s-2) + 4px)} /* the same height as before it was full */
+.pbar i{position:absolute;left:var(--s-4);right:var(--s-4);bottom:var(--s-2);height:4px;border-radius:99px;background:var(--card);overflow:hidden}
+.pbar svg{position:absolute;inset:0;margin:auto;width:20px;height:20px;fill:none;stroke:var(--card);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20}
+.pbar.run i{animation:pbCircle var(--spt,.25s) var(--spring,ease) calc(.4s + var(--d)) both,pbGo .22s ease-in calc(1.5s + var(--d)) both}
+.pbar.run svg{animation:pbCheck .24s ease-out calc(.7s + var(--d)) both}
+.pbar.run>:not(i){animation:pbGone .18s linear calc(.22s + var(--d)) both}
+@keyframes pbCircle{to{left:calc(50% - 14px);right:calc(50% - 14px);bottom:calc(50% - 14px);height:28px}}
+@keyframes pbCheck{to{stroke-dashoffset:0}}
+@keyframes pbGo{to{opacity:0;transform:scale(.4)}}
+@keyframes pbGone{from{transform:translateY(-4px)}to{opacity:0;transform:translateY(-4px)}}
+#promoBars .pbar.run{pointer-events:none;animation:pbGone0 .2s linear calc(1.6s + var(--d)) both,pbShut var(--spt,.25s) var(--spring,ease) calc(1.6s + var(--d)) both} /* the cards below glide up into its place */
+#promoBars .pbar.in{animation:pbOpen var(--spt,.25s) var(--spring,ease) backwards}
+@keyframes pbOpen{from{margin-bottom:calc(-1*var(--h));opacity:0}}
+@keyframes pbGone0{to{opacity:0}}
+@keyframes pbShut{to{margin-bottom:calc(-1*var(--h))}}
+.pbar u{display:block;height:100%;border-radius:99px;background:currentColor;transition:width var(--spt,.25s) var(--spring,ease)}
+.pbar.ok{background:var(--ok-soft);color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.pbar u{transition:none}#promoBars .pbar.in{animation:none}}
+/* a button that waits takes the whole row: the one beside it (Batal) goes, and comes back when it failed */
+.btnrow:not(.sqrow,.compact)>.btn:not(.primary){transition:transform var(--dur-micro) var(--ease),opacity .16s,visibility .16s,flex-grow var(--spt,.32s) var(--spring,var(--ease)),padding var(--spt,.32s) var(--spring,var(--ease)),margin var(--spt,.32s) var(--spring,var(--ease))}
+.btnrow:not(.sqrow,.compact):has(>.btn.mo)>.btn:not(.mo){flex-grow:0;min-width:0;padding-inline:0;border-inline-width:0;margin-right:calc(-1 * var(--s-2));overflow:hidden;opacity:0;visibility:hidden}
+/* the success page, before the automatic print */
+#doneOv{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;padding:var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));color:var(--ink);text-align:center;overflow:hidden auto;outline:0}
+#doneOv:not(.full){overflow:hidden}
+#doneOv.full{background:var(--ok-soft)}
+.dn-d,.dn-d b,.dn-d u,.dn-w{will-change:transform}
+.dn-d{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
+.dn-d b{display:block;width:100%;height:100%}
+.dn-d i{position:absolute;inset:0;border-radius:50%;background:var(--acc)}
+.dn-d .dw{background:var(--ok);rotate:180deg;opacity:0}
+.dn-d u{position:absolute;left:0;top:50%;width:100%;height:64%;background:inherit;transform-origin:top;clip-path:polygon(86.9% 52.7%,65.5% 89.3%,62.9% 93.0%,60.0% 96.0%,56.8% 98.2%,53.5% 99.5%,50.0% 100.0%,46.5% 99.5%,43.2% 98.2%,40.0% 96.0%,37.1% 93.0%,34.5% 89.3%,13.1% 52.7%)} /* the round tip, along the edge of the circle */
+.dn-k{position:fixed;inset:0;z-index:3;background:var(--acc);transform-origin:0 0;pointer-events:none}
+#doneOv.dry{background:var(--bg)}
+.dn-w{position:fixed;border-radius:50%;background:var(--acc-soft);pointer-events:none}
+html.dnv::view-transition-group(root),html.dnv::view-transition-old(root),html.dnv::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.dnv::view-transition-old(root){z-index:1;transform-origin:0 0}
+.btnrow.sv{position:relative}
+.btnrow.co-go.sv{position:sticky}
+.btnrow.sv::after{content:"Menyimpan pesanan\2026";position:absolute;left:calc(50% + 34px);top:var(--s-2);height:52px;display:flex;align-items:center;font-size:12px;color:var(--muted)}
+.dn-in{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;overflow:hidden auto}
+.dn-in>*{flex:none}
+.dn-h{margin-top:auto;padding-top:var(--s-4);transform:translateY(var(--dy,0));transition:transform var(--spt,.32s) var(--spring,var(--ease))}
+#doneOv.feed .dn-h{transform:none}
+.dn-c{position:relative;width:96px;height:96px;margin:0 auto var(--s-4)}
+.dn-c svg{position:absolute;inset:0;width:96px;height:96px;fill:none;stroke-width:5;stroke-linecap:round}
+.dn-c i{position:absolute;inset:0;border-radius:50%;background:var(--ok);transform:scale(.54);opacity:0;transition:transform var(--spt,.32s) var(--spring,var(--ease))}
+#doneOv.ok .dn-c i{transform:none;opacity:1}
+.dn-c::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ok);opacity:0}
+#doneOv.ok .dn-c::after{animation:dnRing .8s ease-out .1s}
+.dn-c .ck{stroke:var(--ok-soft);stroke-width:2;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18;opacity:0;scale:.72;transition:stroke-dashoffset .3s ease-out .2s,opacity 0s .2s}
+#doneOv.ok .ck{stroke-dashoffset:0;opacity:1}
+#doneOv h2{margin:0;min-height:1.2em;font:700 24px/1.2 var(--font-display)}
+#doneOv.ok h2{animation:dnRise var(--spt,.32s) var(--spring,var(--ease))}
+.dn-kb{margin-top:var(--s-2);color:var(--acc);animation:dnRise var(--spt,.32s) var(--spring,var(--ease)) both paused}
+#doneOv.ok .dn-kb{animation-play-state:running}
+.dn-kb span,.dn-kb b{display:block;font:700 28px/1.2 var(--font-display)}
+.dn-kb b{font-size:44px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.dn-pr{margin:var(--s-4) auto auto;opacity:0;transition:opacity .16s}
+#doneOv.feed .dn-pr{opacity:1}
+.dn-pr{position:relative}
+.dn-s{--k:oklch(0.455 0.175 24);position:absolute;z-index:2;padding:var(--s-2) 16px;border:4px solid var(--k);border-radius:8px;outline:1.5px solid var(--k);outline-offset:-9px;background:rgb(255 255 255/.8);color:var(--k);font:800 27px/1.2 var(--font-display);white-space:nowrap;transform:translate(-50%,-50%) rotate(-12deg);pointer-events:none}
+.dn-s.ok{font-size:44px;padding-inline:var(--s-4);--k:oklch(0.430 0.118 152)}
+.dn-slot{position:relative;z-index:1;height:8px;border-radius:99px;background:var(--ink)}
+.dn-feed{overflow:hidden;margin:-4px var(--s-2) 0}
+.dn-paper{padding-bottom:var(--s-2);background:#fff;text-align:left;transform:translateY(-100%);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+#doneOv.feed .dn-paper{transform:none;transition:transform 1.1s cubic-bezier(.35,.1,.25,1)}
+.dn-paper .rc-wrap{margin:0;border:0;border-radius:0;box-shadow:none}
+.dn-st{min-height:20px;margin:var(--s-2) 0;font-size:14px;color:var(--muted)}
+.dn-b{position:relative;width:100%;max-width:400px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .16s,transform var(--spt,.32s) var(--spring,var(--ease))}
+#doneOv.feed .dn-b{opacity:1;visibility:visible;transform:none}
+.dn-b .btn{min-height:52px;font-size:16px}
+@keyframes dnRing{from{opacity:.5;transform:none}to{opacity:0;transform:scale(1.9)}}
+@keyframes dnRise{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#doneOv,#doneOv *,#doneOv *::after{animation:none!important;transition:none!important}}
+@media print{#doneOv{display:none!important}}
+@media (max-width:600px){.grid .svc,.grid .svc.add{padding-inline:8px}.grid .svc.add{padding-left:7px}.svc .for{left:8px;max-width:calc(100% - 16px)}}
+/* Ambil and Sudah diambil */
+.tk-w{position:absolute;inset:0;z-index:3;overflow:hidden;border-radius:inherit;display:grid;place-items:center;color:var(--ok)}
+.tk-w>*{grid-area:1/1;will-change:transform}
+.tk-w i{position:absolute;border-radius:50%;background:var(--ok-soft)}
+.tk-w svg{display:block;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tk-w u{position:relative;text-decoration:none}
+.tk-w u svg{width:52px;height:52px;stroke-width:1.7;fill:var(--ok-soft);transform-origin:50% 90%}
+#cfOv .cbox{position:relative}
+.tkn{display:flex;flex-direction:column;align-items:center;padding-bottom:var(--s-4);text-align:center;font-size:14px;color:var(--muted)}
+.tkn i{display:grid;place-items:center;width:64px;height:64px;margin-bottom:var(--s-2);border-radius:50%;background:var(--ok);color:var(--ok-soft);animation:tkPop var(--spt,.32s) var(--spring,var(--ease)) both}
+.tkn svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tkn path{stroke-dasharray:1;animation:tkDraw .3s .24s ease-out both}
+.tkn b{font:700 22px/1.3 var(--font-display);color:var(--ok)}
+@keyframes tkPop{from{transform:scale(.4);opacity:0}}
+@keyframes tkDraw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tkn i,.tkn path{animation:none}}
 </style>
 <style id="pageStyle"></style>
 <script>
@@ -1133,16 +1268,16 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 #tabbar button[data-tab]:active{transform:none}#tabbar button[data-tab] svg{transition:transform var(--dur-micro) var(--ease)}#tabbar button[data-tab]:active svg{transform:scale(.88);transition-duration:90ms} /* the icon gives way, not the button: its highlight may glide */
 .seg{isolation:isolate}.seg button{position:relative}.seg button.on{background:none}
 .seg button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--btn)}
-.svc.just{animation:svcPop .32s var(--ease)} /* the tapped service gives a small bounce */
+.svc.just{animation:svcPop .32s cubic-bezier(.25,.1,.3,1)} /* the tapped service gives a small bounce */
 @keyframes svcPop{40%{transform:scale(1.035)}}
-.svc.just .tick{animation:tickIn .34s cubic-bezier(.34,1.56,.64,1)} /* its tick pops in */
+.svc.just .tick{animation:tickIn var(--spt,.34s) var(--spring,cubic-bezier(.34,1.56,.64,1))} /* its tick pops in */
 @keyframes tickIn{from{transform:scale(0)}}
 #totalTxt{display:inline-block;font-variant-numeric:tabular-nums}
 #toast{transform:translate(-50%,10px) scale(.96)}#toast.on{transform:translate(-50%,0) scale(1)}
 /* Choices: the colour fades over, both ways. A gradient cannot fade by itself, so it stands on a layer of its own. */
 :is(.btn,.chip,.svc,.x):active{transition-duration:90ms!important} /* down fast, back slowly */
 @media (hover:hover) and (pointer:fine){.svc:hover{scale:1.015}}
-.chip,.seg button,.btn,.svc,.order,.x{transition:scale .3s cubic-bezier(0,0,.5,1),transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
+.chip,.seg button,.btn,.svc,.order,.x{transition:scale var(--spt,.3s) var(--spring,cubic-bezier(0,0,.5,1)),transform var(--dur-micro) var(--ease),opacity var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease),border-color var(--dur-micro) var(--ease)}
 .chip{position:relative;isolation:isolate}
 .chip::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,color-mix(in oklch,var(--btn),white 22%) 0%,var(--btn) 50%,var(--btn-lo) 100%);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
 .chip.on:not(.debt)::after{opacity:1}
@@ -1150,7 +1285,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 /* Windows: the dark behind them fades too. Closing: leave() in the script. */
 #overlay,#pickOv,#cfOv{animation:dim var(--dur-zoom) var(--ease)}@keyframes dim{from{background-color:transparent}} /* only the dark: the window fades by itself */
 @keyframes fadeIn{from{opacity:0}}
-#lock{transition:opacity .3s var(--ease),display .3s allow-discrete}
+#lock{transition:opacity var(--spt,.3s) var(--ease),display var(--spt,.3s) allow-discrete}
 #lock[hidden]{opacity:0;pointer-events:none}
 /* What comes into view inside a page or a window */
 :is(#restCard,#amtCard,#debtCard,#ldCard,#oneCard,#offban,.offban,.netpill):not([hidden]),.ferr,body[data-tab=new] #checkout:not(.empty) .in{animation:rise var(--dur-short) var(--ease)}
@@ -1172,7 +1307,7 @@ details[open]::details-content{height:auto;opacity:1}
 .sk-row:first-child{border-top:0}
 .sk-col{display:grid;gap:var(--s-2);flex:1;min-width:0}
 .sk-row>.sk{flex:0 0 18%}
-.sk-card{display:grid;gap:var(--s-5)}
+.sk-card{display:grid;gap:var(--s-4)}
 .skel{background:linear-gradient(90deg,var(--fill) 0,color-mix(in oklch,var(--fill),var(--card) 70%) 50%,var(--fill) 100%) 0 0/200% 100% var(--fill);animation:skw 1.4s linear infinite} /* service tiles: same shimmer as the bars */
 /* the qty changer in the card: white pill, a round grey minus and plus */
 .svc .sq{padding:2px;border-color:var(--line);box-shadow:0 1px 3px rgb(60 20 30/.08)}
@@ -1188,6 +1323,7 @@ details[open]::details-content{height:auto;opacity:1}
 :root :is(.co-it,.co-ld) .stepper input::-webkit-inner-spin-button{display:none}
 /* Tag tas: as small as the changer in a card, still easy to tap */
 :root .co-ld .stepper{padding:2px}
+:root :is(.co-it,.co-ld) .stepper{position:relative}
 :root .co-ld .lbl{margin:0}
 :root #ldCard>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-2)}
 :root .co-ld small{margin:0}
@@ -1196,15 +1332,15 @@ details[open]::details-content{height:auto;opacity:1}
 :root .co-ld .stepper input{width:40px;height:28px;font-size:15px}
 /* movement */
 :root .tab.active{animation:none} /* its parts come in one after another: pageIn() */
-:root .svc.just .sq{animation:fadeIn .24s var(--in)} /* the whole changer at once */
-:root{--in:cubic-bezier(.22,1,.36,1)}
+:root .svc.just .sq{animation:fadeIn var(--spt,.24s) var(--spring,cubic-bezier(.22,1,.36,1))} /* the whole changer at once */
+#ptr{--in:cubic-bezier(.22,1,.36,1)}
 /* every text box in the same style: white, fully round, soft shadow; its icon on a round grey spot */
-:root :is(input:not([type=checkbox],[type=file],#scanIn,.stepper input,.sbox input),select){border-radius:99px;padding-inline:18px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
+:root :is(input:not([type=checkbox],[type=file],#scanIn,.stepper input,.sbox input),select){border-radius:99px;padding-inline:16px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
 :root :is(input:not([type=checkbox],[type=file],#scanIn,.stepper input,.sbox input,:disabled,[readonly]),select){background:var(--card);border-color:var(--line-strong)}
 :root #lock .fld.pw input#loginPass{padding-right:54px}
 :root #pwToggle{right:6px;bottom:6px;width:36px;height:36px;border-radius:50%;background:var(--fill)}
 :root :is(.sbox,.dbox,.cl-date){border-radius:99px;box-shadow:0 1px 3px rgb(60 20 30/.08)}
-:root .sbox.open .sbox-btn,:root #filters .ord-bar .sbox.open .sbox-btn{width:32px;height:32px;flex:0 0 32px;margin:0 10px 0 4px;border-radius:50%;background:var(--fill)}
+:root .sbox.open .sbox-btn,:root #filters .ord-bar .sbox.open .sbox-btn{width:32px;height:32px;flex:0 0 32px;margin:0 8px 0 4px;border-radius:50%;background:var(--fill)}
 :root .sbox-clr{width:32px;height:32px;flex-basis:32px;border-radius:50%;background:var(--fill)}
 :root .sbox-clr:hover{background:var(--fill-2)}
 /* round grey buttons like the minus and plus; a box with its buttons is one pill */
@@ -1214,7 +1350,7 @@ details[open]::details-content{height:auto;opacity:1}
 :root .nm:has(>.btn){gap:var(--s-1);padding:4px;border:1px solid var(--line-strong);border-radius:99px;background:var(--card);box-shadow:0 1px 3px rgb(60 20 30/.08)}
 :root .nm:has(>.btn):focus-within{outline:2px solid var(--focus);outline-offset:1px}
 :root .nm:has(>.btn):has([aria-invalid=true]){border-color:var(--bad)}
-:root .nm:has(>.btn)>input:not(#scanIn,.stepper input,.sbox input,:disabled,[readonly]){min-height:36px;height:36px;padding:0 0 0 14px;border:0;box-shadow:none;background:none;outline:0}
+:root .nm:has(>.btn)>input:not(#scanIn,.stepper input,.sbox input,:disabled,[readonly]){min-height:36px;height:36px;padding:0 0 0 16px;border:0;box-shadow:none;background:none;outline:0}
 :root .nm:has(>.btn)>.btn{min-height:36px;height:36px;border-radius:99px}
 :root .nm>.btn:not(.primary){border:0;background:var(--fill);color:var(--acc);box-shadow:none}
 :root .nm>.btn:not(.primary):hover{background:var(--fill-2)}
@@ -1237,12 +1373,12 @@ details[open]::details-content{height:auto;opacity:1}
 :root :is(.set-out,.set-seg,.set-seg button){border-radius:99px}
 /* the orders in Pesanan as one list with thin lines, no ticket cards */
 :root #orderList>:is(.empty,.sk){border:0;background:none}
-:root .tks,:root .board .tks{gap:0 var(--s-5)}
+:root .tks,:root .board .tks{gap:0 var(--s-4)}
 :root .grp h2{margin-bottom:0;padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
-:root .order,:root .order.owe{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:var(--s-3) 0;min-height:0}
+:root .order,:root .order.owe{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:var(--s-2) 0;min-height:0}
 :root .order::before,:root .order::after{display:none}
 :root .order .stub{align-self:stretch;border:0;border-radius:14px}
-:root .order .om{padding:0 0 0 var(--s-3)}
+:root .order .om{padding:0 0 0 var(--s-4)}
 :root .order.tapped{background:var(--acc-soft);box-shadow:none}
 :root .board .grp,:root .board .grp.none{padding:0;border-radius:0;background:none}
 /* pull to refresh: a round button that comes from under the header */
@@ -1274,6 +1410,7 @@ details[open]::details-content{height:auto;opacity:1}
     <!-- NEW ORDER -->
     <section class="tab active" id="tab-new">
       <div class="sbox open svc-q"><span class="sbox-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><input id="svcQ" data-sbox="1" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cari layanan" aria-label="Cari layanan"><button type="button" class="sbox-clr" id="svcQx" aria-label="Hapus pencarian" hidden>&times;</button></div>
+      <div id="promoBars" role="status"></div>
       <div id="svcGroups" aria-busy="true"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
     </section>
 
@@ -1425,7 +1562,8 @@ const PAYL = { Unpaid: 'Belum bayar', Partial: 'Dibayar sebagian', Paid: 'Lunas'
 const badgeClass = st => 'b-' + String(st).replace(' Up', '');
 
 /* ---------- movement ---------- */
-const MV = { duration: 320, easing: 'cubic-bezier(.25,.1,.3,1)' }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPR = (e => e ? { duration: 380, easing: e } : {})(getComputedStyle(document.documentElement).getPropertyValue('--spring').trim()); // the spring of the style sheet; {} keeps the older curve written before it
+const MV = { duration: 320, easing: 'cubic-bezier(.25,.1,.3,1)', ...SPR }, still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Something around it is fading in already: then it only moves, so nothing on the screen fades in twice */
 const under = e => document.getAnimations().some(a => { const t = a.effect && !a.effect.pseudoElement && a.effect.target; return t && t !== e && t.contains(e) && a.playState !== 'finished' && a.effect.getKeyframes().some(k => +k.opacity < .9); });
 document.addEventListener('animationstart', e => { if (e.animationName === 'rise' && under(e.target)) e.target.getAnimations().forEach(a => a.animationName === 'rise' && a.finish()); }, true); // a box in a new window comes with the window
@@ -1453,7 +1591,7 @@ function leave(el, over) {
   try {
     const { h, c } = copyOf(el, getComputedStyle(el).zIndex);
     if (over) c.style.background = 'none';
-    const o = { duration: over ? 130 : 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+    const o = { duration: over ? 130 : 200, easing: 'cubic-bezier(.4,0,.6,1)', ...SPR, fill: 'forwards' };
     const box = c.firstElementChild, now = box ? getComputedStyle(el.firstElementChild).transform : 'none'; // closed while still opening: go on from there
     if (box) { if (over) box.style.transform = now; else box.animate({ transform: [now, 'scale(' + getComputedStyle(el).getPropertyValue('--zoom') + ')'] }, o); }
     h.animate({ opacity: [1, 0] }, o).onfinish = () => h.remove();
@@ -1477,7 +1615,7 @@ function resize(el, was) {
 const PARTS = '.svc-q,#svcGroups .lbl,#svcGroups .svc,.ord-h,#stats,.tiles>*,.ord-bar,.grp>h2,.order,#orderList>.sk-list,.cl-ph,#clBadge,#clLate,#clBody>*,#clHist,#tab-more>*';
 const seen = l => l.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
 const clock = () => document.timeline.currentTime || 0;
-const MOVE = { d: 360, step: 28, most: 280, y: 8, out: 150 }; // ms per part, ms between parts, at most, px it rises, ms to leave
+const MOVE = { d: SPR.duration || 360, step: 28, most: 280, y: 8, out: SPR.duration || 150 }; // ms per part, ms between parts, at most, px it rises, ms to leave
 let ent = { t: -1e9, len: 0, wait: 0 };
 function pageIn(wait = 0, at = 0) { // at: go on from there, when the page is drawn again while it still comes in
   const G = MOVE; if (still()) return;
@@ -1486,7 +1624,7 @@ function pageIn(wait = 0, at = 0) { // at: go on from there, when the page is dr
   l.forEach((e, i) => {
     const was = e.getAnimations().filter(a => a.id === 'in'); if (was.length && at) return; // still on its way
     was.forEach(a => a.cancel());
-    const a = e.animate({ opacity: [0, 1], translate: ['0 ' + G.y + 'px', '0 0'] }, { id: 'in', duration: G.d, easing: 'cubic-bezier(.22,1,.36,1)', delay: wait + i * st, fill: 'backwards' });
+    const a = e.animate({ opacity: [0, 1], translate: ['0 ' + G.y + 'px', '0 0'] }, { id: 'in', duration: G.d, easing: 'cubic-bezier(.22,1,.36,1)', ...SPR, delay: wait + i * st, fill: 'backwards' });
     a.currentTime = at;
   });
 }
@@ -1496,15 +1634,30 @@ function pageOut(el) { // the old page is gone at once; a copy of it, out of rea
   const G = MOVE; if (still()) return;
   const from = $$('*', el), vis = seen($$(PARTS, el)), r = el.getBoundingClientRect(), k = copyOf(el, 0, new Set($$('.order', el).filter(e => e.getBoundingClientRect().top >= innerHeight)));
   k.c.style.cssText += ';position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px';
-  const st = Math.min(G.step / 2, 90 / vis.length), o = { duration: G.out, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' };
+  const st = Math.min(G.step / 2, 90 / vis.length), o = { duration: G.out, easing: 'cubic-bezier(.4,0,1,1)', ...SPR, fill: 'both' };
   vis.forEach((e, i) => k.to[from.indexOf(e)].animate({ opacity: [1, 0], translate: ['0 0', '0 -' + G.y / 2 + 'px'] }, { ...o, delay: i * st }));
   k.h.animate({ opacity: [1, 0] }, { ...o, duration: G.out + 90 }).onfinish = () => k.h.remove();
 }
 function qtyOut(id, old) { // the changer leaves the card
   const c = old && $$('.svc').find(x => x.dataset.id === id); if (!c || still() || c.classList.contains('in')) return;
   old.inert = true; old.setAttribute('aria-hidden', 'true'); c.append(old);
-  old.animate({ opacity: [1, 0] }, { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' }).onfinish = () => old.remove();
+  old.animate({ opacity: [1, 0] }, { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', ...SPR, fill: 'both' }).onfinish = () => old.remove();
 }
+/* A payment method was chosen: its icon pops */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.chip.pm'), i = b && !b.matches('.on') && b.querySelector('svg'); if (i && !still()) i.animate({ scale: [.5, 1] }, { duration: 320, easing: 'cubic-bezier(.34,1.56,.64,1)', ...SPR }); }, true);
+/* Plus and minus: the new number comes from below or above, the old one leaves the other way */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.stepper button'), old = b && b.parentNode.querySelector('input:not(.roll)'); if (!old || still()) return;
+  const d = old.dataset, at = d.tq !== undefined ? '[data-tq="' + CSS.escape(d.tq) + '"]' : d.qty !== undefined ? '[data-qty="' + d.qty + '"]' : '#ldN', box = b.closest('#cartItems,#svcGroups,#overlay'), from = +old.value, ghost = old.cloneNode();
+  requestAnimationFrame(() => { // the card is drawn again by then
+    const n = box && $(at + ':not(.roll)', box), up = n && +n.value > from; if (!n || +n.value === from || !n.offsetParent) return;
+    ghost.removeAttribute('id'); delete ghost.dataset.tq; delete ghost.dataset.qty; ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = 'position:absolute;margin:0;pointer-events:none;left:' + n.offsetLeft + 'px;top:' + n.offsetTop + 'px;width:' + n.offsetWidth + 'px;height:' + n.offsetHeight + 'px';
+    $$('.roll', n.parentNode).forEach(x => x.remove()); ghost.classList.add('roll'); n.before(ghost); // not at the end: the last child gets the plus sign
+    n.animate({ translate: ['0 ' + (up ? 14 : -14) + 'px', '0 0'], opacity: [0, 1] }, MV);
+    ghost.animate({ translate: ['0 0', '0 ' + (up ? -14 : 14) + 'px'], opacity: [1, 0] }, { ...MV, fill: 'forwards' }).onfinish = () => ghost.remove();
+  });
+}, true);
 /* The highlight of a switch or the menu glides to the tapped choice */
 { const GL = '.seg button,#tabbar button[data-tab]';
   document.addEventListener('click', e => {
@@ -1521,7 +1674,7 @@ function qtyOut(id, old) { // the changer leaves the card
   }, true); }
 function toast(msg, bad, ...acts) { // acts: { label, run, cls } adds a button each
   const t = $('#toast'); t.style.bottom = ''; // morphBad can have moved it
-  const hide = () => { t.classList.remove('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; t.textContent = ''; }, 300); }; // colour and words stay until it has faded
+  const hide = () => { t.classList.remove('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; t.textContent = ''; }, 340); }; // colour and words stay until it has faded
   t.setAttribute('aria-live', bad ? 'assertive' : 'polite');
   t.innerHTML = '<span>' + esc(msg) + '</span>'; t.className = 'on' + (bad ? ' bad' : '') + (acts.length ? ' act' : '');
   acts.forEach(a => {
@@ -1557,13 +1710,16 @@ async function morphEnd(b, how, txt) {
   await moWait(420 - (Date.now() - b.moT)); // never shorter than the shrinking itself
   const s = $('.say', b); if (!s || !b.isConnected) return false;
   s.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="' + (how === 'ok' ? 'M8 12.5l2.7 2.7L16 9.5' : 'M9 9l6 6M15 9l-6 6') + '"/></svg><span></span>';
-  s.lastChild.textContent = txt; b.classList.replace('go', how);
+  s.lastChild.textContent = txt; b.classList.replace('go', how); if (how === 'ok' && b.dataset.buzz) buzz(true);
   await moWait(420 + (how === 'ok' ? 600 : 1000));
   return b.isConnected;
 }
+/* A payment (data-buzz on its button) can be felt: one short buzz when it worked, two when it failed. Android only. */
+const buzz = ok => { if (navigator.vibrate) navigator.vibrate(ok ? 25 : [45, 70, 45]); };
 const morphOk = (b, txt) => morphEnd(b, 'ok', txt);
 function morphOff(b) { b.classList.remove('mo', 'go', 'ok', 'bad'); $$('.ring,.say', b).forEach(x => x.remove()); b.removeAttribute('aria-busy'); b.disabled = false; }
 async function morphBad(b, e) { // AUTH: a cancelled approval or an ended session, not a failed save
+  if (b.dataset.buzz && !(e && e.message === 'AUTH')) buzz(false);
   const t = $('#toast'), top = b.getBoundingClientRect().top; // the message must not cover the button
   if (t.offsetTop + t.offsetHeight > top && t.offsetTop < top + b.offsetHeight) t.style.bottom = innerHeight - top + 8 + 'px';
   if (b.classList.contains('go') && !(e && e.message === 'AUTH') && await morphEnd(b, 'bad', 'Gagal')) { b.classList.remove('bad'); await moWait(340); }
@@ -1942,7 +2098,7 @@ const OQL = { wait: 'Menunggu internet', unsure: 'Koneksi putus saat mengirim', 
 function openQueue() {
   const list = offList();
   const body = openSheet(`<h3>Pesanan offline</h3>
-    <div class="small muted" style="margin-bottom:12px">Dikirim otomatis saat internet kembali.</div>
+    <div class="small muted" style="margin-bottom:16px">Dikirim otomatis saat internet kembali.</div>
     ${list.length ? list.map(it => `<div class="oq" data-ref="${esc(it.ref)}">
       <div class="between"><b>${esc(it.order.customer)}</b><b>${money(it.order.total)}</b></div>
       <div class="small muted">${mt(esc(it.ref), esc(String(it.order.createdAt).slice(11, 16)))}</div>
@@ -2272,27 +2428,79 @@ function couponWhy(p) {
   if (p.minAll ? sum.qty < p.minQty : !mine.some(i => i.qty >= (p.minQty || 0))) return 'minimal ' + qtyId(p.minQty) + (p.minAll ? '' : ' per layanan');
   return 'pesanan ini sudah mendapat potongan lain yang lebih besar';
 }
-function promoPills(svc) { // first promo (only the offer: the cart shows its name) plus a "+N" pill when there are more
-  const l = S.promos.filter(x => promoHas(x, svc.id) && !(x.customerIds || []).length && !x.audience);
-  if (!l.length) return '';
-  const p = l[0], fi = p.type === 'free' ? S.services.find(x => x.id === p.freeId) : null;
-  const t = p.type === 'percent' ? '-' + p.value + '%' : (p.type === 'amount' || p.type === 'order' ? '-' + money(p.value) : (p.type === 'free' ? 'Gratis ' + (fi ? fi.name : '') : money(p.value)));
-  return '<div class="pills"><span class="tag corner">Promo</span><span class="tag" title="' + esc(p.name) + '">' + mt(esc(t), p.minQty && 'min. ' + qtyId(p.minQty), p.minSpend && 'min. ' + money(p.minSpend), p.from && p.from + '\u2013' + p.to, esc((p.methods || []).join('/'))) + '</span>' +
-    (l.length > 1 ? '<span class="tag more">+' + (l.length - 1) + '</span>' : '') + '</div>';
+/* ---------- promos on the Baru page: the bar at the top, the price on the card, the label on a card with its own promo ---------- */
+const promoAll = p => promoIds(p).indexOf('ALL') >= 0;
+const promoShown = () => promoOn() ? S.promos.filter(p => !(p.customerIds || []).length && !p.audience) : [];
+const promoPerUnit = p => (p.type === 'percent' || p.type === 'amount' || p.type === 'price') && !capOf(p); // the others take off the order, or give an item: no price per card
+function promoOffer(p) {
+  const f = p.type === 'free' && S.services.find(x => x.id === p.freeId);
+  return p.type === 'percent' ? '-' + p.value + '%' : p.type === 'free' ? 'Gratis' + (f ? ' ' + f.name : '') : p.type === 'price' ? 'Jadi ' + money(p.value) : '-' + money(p.value);
 }
+/* What one costs now: only with a promo that already holds, and priced by the same rule as the cart. */
+function promoPrice(s, calc) {
+  let c, i = S.cart.findIndex(x => x.serviceId === s.id);
+  if (i >= 0) c = calc[i];
+  else {
+    const live = livePromos();
+    if (!live.some(p => promoHas(p, s.id))) return s.price;
+    S.cart.push({ serviceId: s.id, price: s.price, qty: 1 });
+    try { c = cartCalc().pop(); } finally { S.cart.pop(); }
+    if (live.indexOf(c.promo) < 0) return s.price;
+  }
+  return c.promo && c.off && promoPerUnit(c.promo) ? lineCalc(s.price, 1, Object.assign({}, c.promo, { minQty: 0 })).total : s.price;
+}
+const priceHtml = (s, now) => now < s.price ? `<s aria-label="Harga normal ${money(s.price)}">${money(s.price)}</s>${money(now)}` : money(s.price);
+function promoLabel(s, now) { // its own promo, until the price itself shows it
+  const p = now < s.price ? null : promoShown().find(x => !promoAll(x) && promoHas(x, s.id));
+  return p ? `<span class="plabel" title="${esc(p.name)}">${esc(p.type === 'free' ? 'Gratis' : promoOffer(p))}</span>` : '';
+}
+function promoState(p, calc) { // [text, holds, part of the minimum reached or null]
+  const t = promoSum(p), mine = calc.filter(c => c.promo && c.promo.id === p.id), off = mine.reduce((a, c) => a + c.off, 0), gift = mine.find(c => c.free), m = p.methods || [];
+  const part = p.minSpend ? t.spend / p.minSpend : p.minAll && p.minQty ? t.qty / p.minQty : null;
+  if (gift) return ['Gratis ' + gift.free.name + ' x' + qtyId(gift.free.qty), true, part];
+  if (off) return ['Hemat ' + money(off), true, part];
+  if (p.from && (hmNow() < p.from || hmNow() >= p.to)) return ['Pukul ' + p.from + '\u2013' + p.to, false, part];
+  if (t.spend < (p.minSpend || 0)) return [t.spend ? 'Kurang ' + money(p.minSpend - t.spend) + ' lagi' : 'Min. belanja ' + money(p.minSpend), false, part];
+  if (p.minAll && t.qty < (p.minQty || 0)) return [t.qty ? 'Kurang ' + qtyId(Math.round((p.minQty - t.qty) * 100) / 100) + ' lagi' : 'Min. ' + qtyId(p.minQty), false, part];
+  if (p.minQty && !p.minAll && !S.cart.some(i => !i.custom && promoHas(p, i.serviceId) && i.qty >= p.minQty)) return ['Min. ' + qtyId(p.minQty) + ' per layanan', false, part];
+  if (m.length && m.indexOf(PCTX.method) < 0) return ['Bayar dengan ' + m.join('/'), false, part];
+  if (p.newOnly) return ['Pelanggan baru', false, part];
+  if (p.oncePerCustomer) return ['Sekali per pelanggan', false, part];
+  return t.qty ? ['Promo lain dipakai', false, part] : ['Berlaku', true, part];
+}
+let promoW = null; // per promo: how far its bar was (w) and when it became full (t), so that it moves on from there
+const PROMO_FULL = 2000; // ms: the bar fills, turns into a circle with a check, and the whole line goes
+function promoBars(calc) {
+  const plain = p => promoPerUnit(p) && !p.minSpend && !p.minQty && !p.from && !(p.methods || []).length && !p.newOnly && !p.oncePerCustomer; // its card price says it all
+  const l = promoShown().filter(p => promoAll(p) || (!plain(p) && promoSum(p).qty > 0)).sort((a, b) => promoAll(b) - promoAll(a));
+  const old = promoW || {}, first = !promoW, at = Date.now();
+  promoW = {};
+  const html = l.map(p => {
+    const st = promoState(p, calc), w = st[2] === null ? null : Math.min(100, Math.floor(st[2] * 100)), o = old[p.id] || { w: 0, t: 0 };
+    const full = w === 100 && st[1], t = full ? o.t || (first ? 1 : at) : 0, run = full && at - t < PROMO_FULL && !matchMedia('(prefers-reduced-motion:reduce)').matches; // full when the page opens: no movement
+    promoW[p.id] = { w: w || 0, t: t };
+    if (full && !run) return ''; // the prices on the cards and the cart show it from here
+    const back = !first && !run && (!old[p.id] || o.t); // new here, or back below the minimum
+    return `<div class="pbar${st[1] ? ' ok' : ''}${w === null ? '' : full ? ' full' : ' part'}${run ? ' run' : back ? ' in' : ''}"${run ? ` style="--d:${t - at}ms"` : ''}><b>${esc(p.name)}</b><span class="po">${esc(promoOffer(p))}</span><span class="ps">${esc(st[0])}</span>${w === null ? '' : `<i aria-hidden="true"><u style="width:${o.w}%" data-w="${w}"></u>${run ? '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>' : ''}</i>`}</div>`;
+  }).join('');
+  $('#promoBars').innerHTML = html;
+  $$('#promoBars>:is(.run,.in)').forEach(b => b.style.setProperty('--h', b.offsetHeight + 'px'));
+  requestAnimationFrame(() => $$('#promoBars u').forEach(u => { u.offsetWidth; u.style.width = u.dataset.w + '%'; }));
+}
+$('#promoBars').addEventListener('animationend', e => { if (e.animationName === 'pbShut' && e.target.matches('.run')) e.target.remove(); });
 
 /* ======================= NEW ORDER ======================= */
 function byName(a, b) { return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base', numeric: true }); }
 const svcNorm = t => String(t || '').toLowerCase().replace(/\s+/g, ''); // capitals and spaces do not matter
 function renderServices() {
   const q = svcNorm($('#svcQ') && $('#svcQ').value), hit = s => !q || svcNorm(s.name).includes(q);
-  const act = S.services.filter(s => s.active);
+  const act = S.services.filter(s => s.active), calc = cartCalc();
   // Card shows name + price (+ unit). Tap adds 1; tap again at 1 removes it; above 1 use the stepper.
   const TICK = '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>';
   const svcName = n => esc(n).replace(/\//g, '/<wbr>'); // Boneka/Bantal/Guling breaks after a slash, not inside a word
   const card = s => {
-    const ci = S.cart.find(c => c.serviceId === s.id);
-    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${svcName(s.name)}</b><small class="pr">${money(s.price)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoPills(s)}` +
+    const ci = S.cart.find(c => c.serviceId === s.id), now = promoPrice(s, calc);
+    return `<div class="svc${ci ? ' in' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="${ci ? 'true' : 'false'}">${ci ? TICK : ''}<b>${svcName(s.name)}</b><small class="pr">${priceHtml(s, now)}</small>${s.forWho === 'member' ? '<small class="for">Khusus Member</small>' : s.forWho === 'some' ? `<small class="for">Untuk ${esc((s.custList || []).map(c => c.name).join(', '))}</small>` : ''}${promoLabel(s, now)}` +
       (ci ? `<div class="sq stepper"><button type="button" data-tdec="${esc(s.id)}" aria-label="Kurang">\u2212</button>
         <input type="number" inputmode="decimal" step="any" min="0" value="${qtyTxt(ci.qty)}" data-tq="${esc(s.id)}" aria-label="Jumlah">
         <button type="button" data-tinc="${esc(s.id)}" aria-label="Tambah">+</button></div>` : '') + `</div>`;
@@ -2313,6 +2521,7 @@ function renderServices() {
   const first = $('#svcGroups').hasAttribute('aria-busy');
   $('#svcGroups').removeAttribute('aria-busy');
   $('#svcGroups').innerHTML = (none + html) || '<div class="card"><div class="empty">Belum ada layanan. Tambahkan di Back Office.</div></div>';
+  promoBars(calc);
   fitNames();
   if (first) pageIn(); else goOn();
 }
@@ -2603,7 +2812,7 @@ function openPaySheet(o) {
     ${o.cart ? `<div class="co-items" id="coItems">${coItemsHtml()}</div>
     <div class="co-more"><span class="lbl">Catatan</span>
       <div class="nm"><input id="cNote" type="text" maxlength="100" placeholder="Contoh: noda di lengan" value="${esc(S.note)}" autocomplete="off" aria-label="Catatan"></div>
-      ${discountOn() ? `<span class="lbl" style="margin-top:var(--s-3)">Diskon</span><div class="nm"><input id="cDisc" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div><div class="promo-note no" id="cSolo"></div>` : ''}
+      ${discountOn() ? `<span class="lbl" style="margin-top:var(--s-4)">Diskon</span><div class="nm"><input id="cDisc" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(S.disc.value)}" aria-label="Diskon"><div class="seg" id="cDiscT"><button type="button" data-t="pct" class="${S.disc.type === 'pct' ? 'on' : ''}">%</button><button type="button" data-t="amt" class="${S.disc.type === 'amt' ? 'on' : ''}">${esc(S.settings.Currency || 'Rp')}</button></div></div><div class="promo-note no" id="cSolo"></div>` : ''}
     </div>` : ''}
     <div class="promo-note" id="pPromo"></div>
     <div class="promo-note" id="pTier"></div>
@@ -2635,8 +2844,8 @@ function openPaySheet(o) {
     ${o.cart ? '<div class="pcard co-ld" id="oneCard" hidden><div><span class="lbl">1 struk, tanpa tag tas</span></div></div>' : ''}
     ${o.cart && tagMode() !== 'none' ? `<div class="pcard co-ld" id="ldCard"><div><span class="lbl">Tag tas</span><small id="ldHint"></small></div>
       <div class="stepper"><button type="button" id="ldDec" aria-label="Kurangi tag tas">\u2212</button><input id="ldN" type="text" inputmode="numeric" value="${autoLoads() - 1}" maxlength="2" aria-label="Jumlah tag tas"><button type="button" id="ldInc" aria-label="Tambah tag tas">+</button></div></div>` : ''}
-    ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" data-ic="pay" type="button">Bayar</button></div>'
-      : '<div class="btnrow"><button class="btn" id="pCancel" data-ic="close" type="button">Batal</button><button class="btn primary" id="payOk" data-ic="pay" type="button">Bayar</button></div>'}`, true);
+    ${o.cart ? '<div class="btnrow co-go"><button class="btn primary" id="payOk" data-buzz="1" data-ic="pay" type="button">Bayar</button></div>'
+      : '<div class="btnrow"><button class="btn" id="pCancel" data-ic="close" type="button">Batal</button><button class="btn primary" id="payOk" data-buzz="1" data-ic="pay" type="button">Bayar</button></div>'}`, true);
   const amt = $('#payAmt', body);
   countTo($('#pDue', body), due);
   let ldMan = false, ldSet = () => {}; // ldMan: the cashier set the count, stop auto-counting
@@ -3089,8 +3298,8 @@ function openTopup() {
     <div class="pcard"><span class="lbl">${packs.length ? 'Jumlah lain, tanpa bonus' : 'Jumlah'}</span>
       <input id="tuAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Jumlah deposit">
       <div class="scroll" id="tuQ">${[50000, 100000, 200000, 500000, 1000000].filter(v => !packs.length && (!max || v <= max)).map(v => `<button type="button" class="chip" data-a="${v}">${num(v)}</button>`).join('')}</div>
-      <div class="small muted" id="tuBal" role="status" style="margin-top:6px"></div></div>
-    <div class="btnrow"><button class="btn" id="tuList" data-ic="list" type="button">Deposit hari ini</button><button class="btn primary" id="tuOk" data-ic="pay" type="button">Terima</button></div>`, true);
+      <div class="small muted" id="tuBal" role="status" style="margin-top:8px"></div></div>
+    <div class="btnrow"><button class="btn" id="tuList" data-ic="list" type="button">Deposit hari ini</button><button class="btn primary" id="tuOk" data-buzz="1" data-ic="pay" type="button">Terima</button></div>`, true);
   const amt = $('#tuAmt', body), has = () => Number(cust && cust.deposit) || 0;
   const wrong = v => max && v > max ? 'Maksimal deposit ' + money(max) : cust && cap && has() + v + bonusFor(v) > cap ? 'Saldo menjadi ' + money(has() + v + bonusFor(v)) + ', maksimal ' + money(cap) : '';
   const paint = () => {
@@ -3231,9 +3440,9 @@ function startPay() {
         if (!order.offline) priceWarn(snap, order, amount + (rest ? Number(rest.amount) || 0 : 0));
       }
       resetPctx(true); clearForm(); // before the green button: a page reloaded in that second must not bring the saved cart back
-      if (btn.classList.contains('mo')) await morphOk(btn, 'Tersimpan');
+      if (autoPrintOn() && (PR.dev || ethOn())) return payDone(order, loads, change, btn);
+      if (btn.classList.contains('mo')) await morphOk(btn, 'Tersimpan'); else buzz(true);
       showReceipt(order, { change, loads });
-      if (autoPrintOn() && (PR.dev || ethOn())) autoPrintClose(order, loads, change);
     }
   });
 }
@@ -3511,7 +3720,7 @@ async function shareReceipt(o, withText) {
   const body = openSheet(`
     <div class="between"><h3>Gambar struk</h3><button class="x" id="imgClose" type="button" aria-label="Tutup">&times;</button></div>
     <div class="small muted">${waOn() ? 'Unduh gambar, lalu kirim lewat WhatsApp.' : ''}</div>
-    <div style="margin:10px auto;max-width:300px;border:1px solid var(--line);border-radius:10px;overflow:hidden"><img src="${url}" alt="Struk" style="display:block;width:100%"></div>
+    <div style="margin:8px auto;max-width:300px;border:1px solid var(--line);border-radius:10px;overflow:hidden"><img src="${url}" alt="Struk" style="display:block;width:100%"></div>
     <a class="btn block" id="imgDl" data-ic="load" href="${url}" download="${esc(name)}" style="text-align:center;text-decoration:none">Unduh gambar</a>
     ${waOn() ? '<button class="btn block wa" id="imgWa" type="button">' + tileIn('wa', 'Buka WhatsApp pelanggan') + '</button>' : ''}`);
   $('#imgClose', body).onclick = closeSheet;
@@ -3599,8 +3808,8 @@ function ticket(o) {
   const debt = o.status === 'Void' || o.payStatus === 'Paid' ? '' : `<span class="debt">${o.payStatus === 'Partial' ? 'Sisa bayar' : 'Belum bayar'}<b>${money(o.balance)}</b></span>`;
   return `<div class="order${debt ? ' owe' : ''}${S.tapNo === o.orderNo ? ' tapped' : ''}" data-no="${esc(o.orderNo)}" data-s="${esc(badgeClass(o.status).slice(2))}" title="${esc(o.orderNo)}">
     <div class="stub ${badgeClass(o.status)}${no.length > 4 ? ' long' : ''}"><b>${esc(no)}</b><span>${esc(dt.slice(0, cutAt))}</span><span>${esc(dt.slice(cutAt + 1))}</span></div>
-    <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}<b class="tot">${money(o.total)}</b></div>
-      <div class="ino">${esc(o.orderNo)}</div>${late ? '<div class="mid"><div>' : ''}<div class="what">${esc(what)}</div>
+    <div class="om"><div class="nmrow"><b class="cn">${esc(o.customer)}</b>${tierPill(o.tier)}${debt && o.payStatus !== 'Partial' ? '' : `<b class="tot">${money(o.total)}</b>`}</div>
+      ${late ? '<div class="mid"><div>' : ''}<div class="what">${esc(what)}</div>
       ${late ? `<div class="late"><span>Belum diambil</span> ${wait} hari</div></div>${remindOn() ? `<button class="remind" type="button" data-wa="${esc(o.orderNo)}">${tileIn('wa', 'Ingatkan')}</button>` : ''}</div>`
         : o.dueDate ? `<div class="meta"><span>Estimasi selesai ${esc(fmtShort(o.dueDate))}</span></div>` : ''}
       <div class="oa">${debt || `<span class="trk">${k < 0 ? '' : '<i aria-hidden="true">' + STATUS.map((x, n) => `<u${n <= k ? ' class="on"' : ''}></u>`).join('') + '</i>'}${esc(slabel(o.status))}${gone && o.pickedAt ? ' ' + esc(shortDT(o.pickedAt)) : ''}${gone && o.pickedBy ? `<small>Diserahkan oleh ${esc(o.pickedBy)}</small>` : ''}</span>`}${advBtn(o)}</div></div>
@@ -3637,13 +3846,46 @@ function advBtn(o) {
   const pay = n[0] === 'Picked Up' && o.payStatus !== 'Paid';
   return `<button class="adv${pay ? ' topay' : n[0] === 'Picked Up' ? ' take' : ''}" type="button" data-ic="${pay ? 'pay' : n[0]}" data-no="${esc(o.orderNo)}" data-to="${n[0]}" data-from="${esc(o.status)}" data-pay="${pay ? 1 : 0}">${pay ? 'Bayar & Ambil' : n[1]}</button>`;
 }
+/* Ambil worked: green fills the whole order, the bag hops, then the order slides away with the bag on it. The message below says "Diambil". */
+async function takeFx(b) {
+  await moWait(420 - (Date.now() - b.moT));
+  const s = $('.say', b), box = b.closest('.order,.cbox'); if (!s || !b.isConnected) return false;
+  if (still() || !box) return morphOk(b, 'Diambil');
+  buzz(true);
+  const r = box.getBoundingClientRect(), q = b.getBoundingClientRect(), v = document.createElement('div'), E = 'ease-in-out';
+  const x = q.left + q.width / 2 - r.left, y = q.top + q.height / 2 - r.top, R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+  const A = (el, k, duration, o) => el.animate(k, Object.assign({ duration, fill: 'both' }, o)).finished.catch(() => {});
+  v.className = 'tk-w';
+  v.innerHTML = `<i style="left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px"></i><u><svg viewBox="0 0 24 24" aria-hidden="true">${TILE['Picked Up']}</svg></u>`;
+  box.append(v);
+  const [green, bag] = v.children, pop = [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+  A(green, [{ transform: `scale(${q.height / 2 / R})` }, { transform: 'none' }], 460, { easing: 'cubic-bezier(.3,.1,.2,1)' });
+  await A(bag, pop, 320, Object.assign({}, SPR, { delay: 200 }));
+  await A(bag.firstChild, [{ transform: 'none', easing: E }, { transform: 'translateY(4px) scale(1.18,.82)', offset: .25, easing: 'ease-out' }, { transform: 'translateY(-16px) scale(.94,1.08)', offset: .58, easing: 'ease-in' }, { transform: 'translateY(3px) scale(1.12,.88)', offset: .85, easing: E }, { transform: 'none' }], 460);
+  A(bag, [{ transform: 'none', easing: E }, { transform: 'rotate(-7deg)', offset: .3, easing: E }, { transform: 'rotate(6deg)' }], 480);
+  await A(box, [{ transform: 'none', opacity: 1, easing: E }, { transform: 'translateX(-10px)', opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: .8 }, { transform: `translateX(${box.matches('.order') ? r.width : innerWidth}px)`, opacity: 0 }], 480);
+  box.style.visibility = 'hidden'; // the scan box closes with a copy of itself, which must not come back into view
+  return b.isConnected;
+}
+/* An order that was handed over before: the sign on the scan box, and on a button that came too late. */
+const takenHead = o => `<div class="tkn"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M6.5 12.5l4 4 7.5-8.5"/></svg></i><b>Sudah diambil</b>${o.pickedAt ? `<span>${esc(fmtDT(o.pickedAt))}</span>` : ''}${o.pickedBy ? `<span>Diserahkan oleh ${esc(o.pickedBy)}</span>` : ''}</div>`;
+// The server accepts a second pickup and answers with the first time and person.
+// shortcut: goes by the clock of this phone, a pickup under 2 minutes old counts as this one; let the server say it if that is not enough
+const tookBefore = r => !!r && r.status === 'Picked Up' && !!r.pickedAt && Date.now() - new Date(String(r.pickedAt).slice(0, 19).replace(' ', 'T') + '+07:00') > 12e4;
+async function tooLate(b, o) { // another device handed it over
+  buzz(false); toast(o.customer + ' sudah diambil' + (o.pickedAt ? ' ' + fmtDT(o.pickedAt) : '') + (o.pickedBy ? ', oleh ' + o.pickedBy : ''), true);
+  await moWait(420 - (Date.now() - b.moT)); const s = $('.say', b); if (!s) return;
+  s.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.3v.1"/></svg><span>Sudah diambil</span>'; b.classList.replace('go', 'bad');
+  await moWait(2200);
+}
 async function advance(b) {
   const { no, to, from } = b.dataset;
   taking++; morph(b);
   try {
     if (b.dataset.pay === '1') { await collect(await rpc('getOrder', no), true, true, b); return morphOff(b); }
     const r = await rpc('setStatus', no, to, S.staff, from); // from: the server refuses when another device moved the order meanwhile
-    await morphOk(b, doneWord(to));
+    if (tookBefore(r)) return await tooLate(b, r);
+    if (to === 'Picked Up') await takeFx(b); else await morphOk(b, doneWord(to));
     statusToast(no, to, '', r);
   } catch (e) { fail(e); await morphBad(b, e); }
   finally { taking--; if (!taking) loadOrders(true); } // the last ticket reloads the list, so no other one is repainted in the middle
@@ -3681,7 +3923,7 @@ function renderHistory(h, o) {
     </div>
     ${h.unpaid > 0 ? `<div class="hdebt">${mt('Hutang ' + money(h.unpaid), h.unpaidCount + ' pesanan')}
       ${h.unpaidOrders.map(u => `<div class="hr" data-no="${esc(u.orderNo)}">${mt(esc(u.orderNo), esc(fmtShort(u.createdAt)))}<span>${money(u.balance)}</span></div>`).join('')}</div>` : ''}
-    <span class="lbl" style="margin-top:10px">Pesanan sebelumnya</span>
+    <span class="lbl" style="margin-top:8px">Pesanan sebelumnya</span>
     ${h.orders.length ? h.orders.map(x => `<div class="hrow" data-no="${esc(x.orderNo)}">
       <div><b>${esc(x.orderNo)}</b><div class="small muted">${esc(fmtShort(x.createdAt))}</div></div>
       <div class="r"><b>${money(x.total)}</b><div><span class="badge sm b-${x.payStatus}">${esc(PAYL[x.payStatus] || x.payStatus)}</span> <span class="badge sm ${badgeClass(x.status)}">${esc(slabel(x.status))}</span></div></div>
@@ -3715,7 +3957,7 @@ function renderDetail(o) {
     <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
     ${o.paid > 0 || !(o.balance > 0) ? `<div class="kv"><span>${zeroBy(o) || 'Dibayar'}</span><span>${money(o.paid)}</span></div>` : ''}
     ${o.balance > 0 && o.paid > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Sisa bayar</span><span>${money(o.balance)}</span></div>` : ''}
-    ${o.payments.length ? `<div class="small muted" style="margin-top:6px">${o.payments.map(p => mt(esc(fmtDT(p.date)), esc(p.method) + ' ' + (p.amount < 0 ? '-' : '') + money(Math.abs(p.amount)))).join('<br>')}</div>` : ''}
+    ${o.payments.length ? `<div class="small muted" style="margin-top:8px">${o.payments.map(p => mt(esc(fmtDT(p.date)), esc(p.method) + ' ' + (p.amount < 0 ? '-' : '') + money(Math.abs(p.amount)))).join('<br>')}</div>` : ''}
     ${o.balance > 0 ? `<button class="btn primary block topay" id="dPay" data-ic="pay">Bayar ${money(o.balance)}</button>` : ''}
     ${editable ? `<hr><span class="lbl">Status</span><div class="steps" role="group" aria-label="Status pesanan">${STEPS.map((st, k) =>
       `<button class="btn sqbtn step${k === idx ? ' on' : ''}${st[0] === 'Picked Up' ? ' take' : ''}" type="button" data-st="${st[0]}"${k <= idx ? ' disabled' : ''}${k === idx ? ' aria-current="step"' : ''}>${tileIn(st[0], st[1])}${st[0] === 'Picked Up' && loadsKnown(o) ? `<small>${loadsOf(o)} Load</small>` : ''}</button>`).join('')}</div>` : ''}
@@ -3732,7 +3974,7 @@ function renderDetail(o) {
   const vd = $('#dVoid', body);
   if (vd) vd.onclick = () => {
     const vb = openSheet(`<h3>Batalkan pesanan</h3>
-      <div class="small muted" style="margin-bottom:10px">${mt(esc(o.orderNo), esc(o.customer), money(o.total))}${o.paid > 0 ? '<br>' + money(o.paid) + ' dikembalikan ke pelanggan.' : ''}</div>
+      <div class="small muted" style="margin-bottom:8px">${mt(esc(o.orderNo), esc(o.customer), money(o.total))}${o.paid > 0 ? '<br>' + money(o.paid) + ' dikembalikan ke pelanggan.' : ''}</div>
       <span class="lbl">Alasan</span>
       <input id="vNote" type="text" maxlength="120" placeholder="Contoh: salah input, pelanggan batal" autocomplete="off">
       <div class="btnrow"><button class="btn" id="vNo" data-ic="back" type="button">Kembali</button><button class="btn danger" id="vGo" data-ic="${voidAsk() ? 'approve' : 'ban'}" type="button">${voidAsk() ? 'Minta persetujuan' : 'Batalkan pesanan'}</button></div>`, true);
@@ -3777,7 +4019,7 @@ function renderDebts(d) {
       <div class="r"><b style="color:var(--bad)">${money(g.unpaid)}</b></div></div>`;
   const body = openSheet(`
     <div class="between"><h3>Hutang</h3><button class="x" id="dbClose" type="button" aria-label="Tutup">&times;</button></div>
-    ${d.count ? '<div class="hdebt" style="margin-top:6px">' + mt(d.count + ' pelanggan', 'Total ' + money(d.total)) + '</div>' : ''}
+    ${d.count ? '<div class="hdebt" style="margin-top:8px">' + mt(d.count + ' pelanggan', 'Total ' + money(d.total)) + '</div>' : ''}
     ${d.count > 5 ? '<input id="dbQ" type="search" placeholder="Cari nama atau No. HP" autocomplete="off" style="margin-top:8px">' : ''}
     <div id="dbList">${d.list.length ? d.list.map(row).join('') : '<div class="empty">Tidak ada hutang</div>'}</div>`);
   $('#dbClose', body).onclick = closeSheet;
@@ -3984,7 +4226,7 @@ function openScanSheet() {
     <div class="small muted" id="scMsg">Membuka kamera...</div>
     <div class="scanbox"><video id="scVideo" playsinline muted></video><div class="scanframe"></div></div>
     <div class="nm"><input id="scManual" placeholder="Nomor pesanan" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn primary" id="scGo" data-ic="search" type="button">Cari</button></div>
-    <button class="btn block" id="scShot" data-ic="camera" type="button" style="margin:0 0 10px">Foto QR</button>
+    <button class="btn block" id="scShot" data-ic="camera" type="button" style="margin:0 0 8px">Foto QR</button>
     <input id="scPhoto" type="file" accept="image/*" capture="environment" hidden>`, true);
   scanBack();
   $('#scClose', body).onclick = closeSheet;
@@ -4074,18 +4316,18 @@ async function showScanned(o) {
       if (due) { await collect(o, ready, ready, b); return true; }
       const no = $('#cfNo'); no.disabled = true; // Lihat detail would show the old status
       try {
-        await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status); await morphOk(b, 'Diambil');
-        statusToast(o.orderNo, 'Picked Up', o.customer + ', ');
+        const r = await rpc('setStatus', o.orderNo, 'Picked Up', S.staff, o.status);
+        if (tookBefore(r)) await tooLate(b, r); else { await takeFx(b); statusToast(o.orderNo, 'Picked Up', o.customer + ', '); }
         if (document.body.dataset.tab === 'orders') loadOrders(true);
         return true;
       } catch (e) { fail(e); if (e && e.message === 'AUTH') return true; await morphBad(b, e); no.disabled = false; return false; }
     },
-    head: `<div class="paidhd"><div><h3>${esc(o.customer)}</h3><div class="muted small">${esc(o.orderNo)}</div></div>${payMark(o)}</div><hr>
+    head: (close ? takenHead(o) : '') + `<div class="paidhd"><div><h3>${esc(o.customer)}</h3><div class="muted small">${esc(o.orderNo)}</div></div>${payMark(o)}</div><hr>
       ${loadsKnown(o) ? `<div class="kv b"><span>Jumlah</span><span>${loadsOf(o)} Load</span></div>` : ''}
-      <div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>
+      ${close ? '' : `<div class="kv b"><span>Total</span><span>${money(o.total)}</span></div>`}
       ${due && o.paid > 0 ? `<div class="kv b" style="color:var(--bad)"><span>Sisa bayar</span><span>${money(o.balance)}</span></div>` : ''}
       ${out || ready ? '' : `<div class="kv"><span>Status</span><span>${esc(slabel(o.status))}</span></div>`}
-      ${out && o.pickedAt ? `<div class="kv"><span>Diambil</span><span>${esc(fmtDT(o.pickedAt))}</span></div>${o.pickedBy ? `<div class="kv"><span>Diserahkan oleh</span><span>${esc(o.pickedBy)}</span></div>` : ''}` : ''}` });
+      ${out && due && o.pickedAt ? `<div class="kv"><span>Diambil</span><span>${esc(fmtDT(o.pickedAt))}</span></div>${o.pickedBy ? `<div class="kv"><span>Diserahkan oleh</span><span>${esc(o.pickedBy)}</span></div>` : ''}` : ''}` });
   if (yes === null || (close && !yes)) return focusScan();
   if (close || !yes) return renderDetail(o);
   if (!due) focusScan(); // the box did the rest: see run
@@ -4260,7 +4502,7 @@ function lateCard(c) {
 function lateSheet(c) {
   const l = c.late, exp = l.expected, hide = hideCash();
   const b = openSheet(`<h3>Hitung kas ${esc(fmtD(l.date))}</h3>
-    <div class="small muted" style="margin-bottom:10px">Hanya uang dari hari itu, termasuk kas awal.</div>
+    <div class="small muted" style="margin-bottom:8px">Hanya uang dari hari itu, termasuk kas awal.</div>
     ${hide ? '' : `<div class="kv"><span>Kas seharusnya</span><span>${money(exp)}</span></div>`}
     <input id="ltCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="Kas dihitung" aria-label="Kas dihitung">
     <div class="cl-diff" id="ltBox"${hide ? ' style="display:none"' : ''}><span>Selisih</span><b id="ltDiff">\u2013</b></div>
@@ -4359,8 +4601,20 @@ function renderClosing() {
   else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), clOrders(c));
   else clStatus('wait', 'clock', 'Belum ditutup', clOrders(c));
   const blind = countFirst(), sdo = (c.debt && c.debt.saldo) || 0;
+  const rinWas = $('.cl-rin'), rinOpen = rinWas ? rinWas.open : matchMedia('(min-width:768px) and (min-height:500px)').matches; // beside the count on a wide screen, folded under it on a phone
   $('#clBody').innerHTML = `
-    ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-more cl-rin"><div class="cl-rh">Rincian${c.closed ? `<span>${clOrders(c)}</span>` : ''}</div>
+    ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
+    ${editOpen ? `<div class="cl-sec">Kas awal</div>
+    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
+      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
+    <div class="cl-sec">Kas dihitung</div>
+    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
+    ${blind ? '' : '<div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>'}
+    <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
+    ${roPast ? `<div class="small muted" style="margin:var(--s-4) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang bisa mengubahnya.' : auto ? 'Ditutup otomatis, kas belum dihitung.' : 'Perlu persetujuan admin atau manager.'}</div>` : ''}
+    <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Simpan perubahan' : 'Tutup kasir' + (today ? '' : ' ' + fmtD(c.date))}</button>`}
+    ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak laporan')}</button>`}</div>
+    ${blind ? '' : `<details class="cl-more cl-rin"${rinOpen ? ' open' : ''}><summary><b>Rincian${c.closed ? `<small>${clOrders(c)}</small>` : ''}</b><span>${money(c.received)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
       return Object.keys(sp.sale).filter(m => m === 'Cash' || sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         (saleTotal === c.received ? '' : `<div class="kv b"><span>Total Pesanan Baru</span><span>${money(saleTotal)}</span></div>`) +
@@ -4376,20 +4630,9 @@ function renderClosing() {
     ${c.debt && Object.keys(c.debt.methods).length || c.topup && Object.keys(c.topup.methods).length // without hutang or top-up the rows at the top are these totals already
       ? Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).map(m => `<div class="kv ${m === 'Cash' ? 'b' : 'ind'}"><span>Total ${esc(m)}</span><span>${money(c.methods[m])}</span></div>`).join('') : ''}
     <div class="kv b"><span>Total Non-Tunai</span><span>${money(c.received - (c.methods.Cash || 0))}</span></div>
-    <div class="kv b"><span>Total Keseluruhan</span><span>${money(c.received)}</span></div>
-    ${c.saldo || sdo ? '<div class="small muted" style="padding-bottom:var(--s-3)">* Tidak termasuk dalam Total Keseluruhan</div>' : ''}
-    </div>
-    <div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
-    ${editOpen ? `<div class="cl-sec">Kas awal</div>
-    <input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal">`
-      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
-    <div class="cl-sec">Kas dihitung</div>
-    <input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}>
-    ${blind ? '' : '<div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>'}
-    <input id="clNotes" class="cl-note" type="text" placeholder="Catatan (opsional)" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}>
-    ${roPast ? `<div class="small muted" style="margin:var(--s-3) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang bisa mengubahnya.' : auto ? 'Ditutup otomatis, kas belum dihitung.' : 'Perlu persetujuan admin atau manager.'}</div>` : ''}
-    <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Simpan perubahan' : 'Tutup kasir' + (today ? '' : ' ' + fmtD(c.date))}</button>`}
-    ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak laporan')}</button>`}</div>`;
+    <div class="kv b main"><span>Total Keseluruhan</span><span>${money(c.received)}</span></div>
+    ${c.saldo || sdo ? '<div class="small muted" style="padding-bottom:var(--s-2)">* Tidak termasuk dalam Total Keseluruhan</div>' : ''}
+    </details>`}`;
   histLoad();
   calcClosing();
   if (!roPast) {
@@ -4751,10 +4994,105 @@ async function printPaid(o, loads) {
   if (b) b.disabled = true; // a second tap would print everything again
   try { return await printOrder(o, oneRc(o.customerId) ? 1 : loads, copiesFor(o)); } finally { if (b) b.disabled = false; }
 }
-/* Printer connected: print right after payment and close the receipt (no taps). */
-async function autoPrintClose(o, loads, change) {
-  const rc = $('#rcDone'); // with Kembalian the receipt stays until Selesai
-  if (await printPaid(o, loads) && !(change > 0)) setTimeout(() => { if (rc && $('#rcDone') === rc) closeSheet(); }, 900);
+/* Automatic print: the ring turns in Bayar until the order is saved, then it flies as a drop to the success page and the receipt is printed.
+   The receipt window opens under that page: it shows again when saving or printing fails, or with Lihat struk. */
+async function payDone(o, loads, change, btn) {
+  if (!btn.classList.contains('mo')) morph(btn);
+  btn.parentElement.classList.add('sv');
+  let bad = null;
+  await Promise.all([Promise.race([o.pending ? o.saved.catch(e => { bad = e; }) : 0, moWait(8000)]), moWait(700 - (Date.now() - btn.moT))]);
+  btn.parentElement && btn.parentElement.classList.toggle('sv', !bad);
+  if (bad) { buzz(false); await morphEnd(btn, 'bad', 'Gagal'); } // Bayar stays locked: the order waits in Pesanan offline
+  if (o.pending || !btn.isConnected) { // slow: the receipt prints once the order is saved; refused: it says why
+    showReceipt(o, { change, loads }); const w = $('#rcDone'), n = $('#rcPend');
+    if (bad) { $('#toast').classList.remove('on'); if (n) { n.className = 'offnote bad'; n.textContent = 'Belum tersimpan: ' + bad.message + '. Perbaiki di "Pesanan offline".'; } return; }
+    if (await printPaid(o, loads) && !(change > 0) && w && w === $('#rcDone')) closeSheet();
+    return;
+  }
+  const pg = successPage(o, change);
+  await pg.fly(btn, () => showReceipt(o, { change, loads }));
+  buzz(true); pg.step('ok', o.balance > 0 ? 'Pesanan tersimpan' : 'Transaksi berhasil', '');
+  await moWait(1000);
+  pg.step('feed', '', 'Mencetak struk\u2026');
+  const [ok] = await Promise.all([printPaid(o, loads), moWait(1300), pg.stamp()]);
+  if (!ok) return pg.close();
+  pg.step('done', '', 'Struk dikirim ke printer' + (o.offline ? '. Pesanan dikirim saat internet kembali' : ''));
+  while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); // the printer app is in front
+  if (!(change > 0)) { await moWait(1500); pg.close(true); } // with Kembalian it stays until Selesai
+}
+function successPage(o, change) {
+  const el = document.createElement('div');
+  el.id = 'doneOv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'dnT');
+  el.innerHTML = `<div class="dn-in"><div class="dn-h"><div class="dn-c" aria-hidden="true"><i></i><svg class="ck" viewBox="0 0 24 24"><path d="M6.5 12.5l4 4 7.5-8.5"/></svg></div>
+    <div role="status"><h2 id="dnT"></h2>${change > 0 ? `<div class="dn-kb"><span>Kembalian</span><b>${moRp(change)}</b></div>` : ''}</div></div>
+    <div class="dn-pr"><div class="dn-slot"></div><div class="dn-feed"><div class="dn-paper"><div class="rc-wrap" style="width:${paperMM()}mm">${receiptHtml(o)}</div></div></div></div></div>
+    <p class="dn-st" role="status"></p>
+    <div class="btnrow dn-b"><button class="btn" type="button" data-ic="list">Lihat struk</button><button class="btn primary" type="button" data-ic="Ready">Selesai</button></div>`;
+  document.body.append(el);
+  { const b = $('.dn-h', el), r = b.getBoundingClientRect(); b.style.transition = 'none'; b.style.setProperty('--dy', Math.max(0, (innerHeight - r.height) / 2 - r.top) + 'px'); void b.offsetWidth; b.style.transition = ''; } // first in the middle, up when the receipt comes
+  const [see, ok] = $$('.dn-b button', el); let over = false;
+  const close = all => { if (over) return; over = true; removeEventListener('keydown', key, true); if (all && $('#rcDone')) closeSheet(); leave(el); el.remove(); };
+  const key = e => { if ($('#cfOv')) return; if (e.key === 'Escape' && el.classList.contains('feed')) close(true); if (e.key === 'Escape' || !el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
+  addEventListener('keydown', key, true); see.onclick = () => close(); ok.onclick = () => close(true);
+  el.tabIndex = -1; el.focus({ preventScroll: true });
+  /* The whole page becomes a drop at Bayar -> out of the top of the screen -> the middle of the page. The point of the drop is always behind it.
+     Only transform and opacity move, so it stays smooth while the receipt is drawn underneath. */
+  const fly = async (btn, under) => {
+    const f = btn.getBoundingClientRect(), t = $('.dn-c', el).getBoundingClientRect(), h = f.height, x = f.left + f.width / 2, y = f.top + h / 2, x2 = t.left + t.width / 2, y2 = t.top + t.height / 2;
+    const cover = () => { under(); el.classList.add('full'); el.focus({ preventScroll: true }); };
+    if (still() || !el.animate) return cover();
+    btn.parentElement.classList.remove('sv');
+    $('.ring', btn).animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' }); await moWait(120);
+    const d = document.createElement('div'); d.className = 'dn-d'; d.style.cssText = `width:${h}px;height:${h}px;margin:${-h / 2}px`; d.innerHTML = '<b><i class="up"><u></u></i><i class="dw"><u></u></i></b>';
+    const vt = !!document.startViewTransition, g = document.createElement('i'), R = Math.max(y + 1.5 * h, Math.hypot(Math.max(x, innerWidth - x), y)); g.className = 'dn-w'; g.style.cssText = `left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px`;
+    d.style.transform = `translate(${x}px,${y}px)`;
+    const show = () => { btn.style.visibility = 'hidden'; el.append(d); el.prepend(g); if (vt) { cover(); el.classList.add('dry'); } };
+    if (vt) { // a picture of the whole page shrinks into the drop that waits under it
+      const H = document.documentElement, skin = document.createElement('div'); skin.className = 'dn-k'; H.classList.add('dnv');
+      const v = document.startViewTransition(() => { show(); el.append(skin); });
+      try {
+        await v.ready;
+        const N = 48, phi = Math.acos(.58 / .86), a0 = Math.atan2(.42 * Math.sin(phi), .86 + .42 * Math.cos(phi)), box = [], drop = []; // the same 48 corners, first around the screen, then around the drop
+        for (let i = 0; i < N; i++) {
+          const q = 2 * Math.PI * i / N, sx = Math.sin(q), cy = Math.cos(q), m = Math.max(Math.abs(sx), Math.abs(cy)), a = Math.min(q, 2 * Math.PI - q), k = a < a0 ? .86 * Math.cos(a) + Math.sqrt(.1764 - (.86 * Math.sin(a)) ** 2) : a < phi ? 1 / Math.cos(phi - a) : 1; // round tip, straight side, circle
+          box.push(`${50 + 50 * sx / m}% ${50 + 50 * cy / m}%`); drop.push(`${50 + 50 * k * sx}% ${(1 + k * cy) / 2.28 * 100}%`);
+        }
+        const p = { duration: 560, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' }, pic = { pseudoElement: '::view-transition-old(root)' };
+        const to = { transform: ['none', `translate(${x - h / 2}px,${y - h / 2}px) scale(${h / innerWidth},${1.14 * h / innerHeight})`], clipPath: [`polygon(${box})`, `polygon(${drop})`] };
+        skin.animate(to, p); H.animate(to, Object.assign({}, p, pic)); // the picture fades over the same shape in burgundy
+        H.animate({ opacity: [1, 1, 0, 0], offset: [0, .3, .75, 1] }, Object.assign({}, p, pic, { easing: 'linear' }));
+      } catch (e) {} // the browser skipped it: the drop is there already
+      await v.finished; skin.remove(); H.classList.remove('dnv');
+    } else show();
+    const ms = 1200, o = { duration: ms, fill: 'both' }, P = (a, b) => `translate(${a}px,${b}px)`, out = -1.5 * h, E = 'ease-in-out';
+    d.animate([{ transform: P(x, y), easing: E }, { transform: P(x, y + 8), offset: .15, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: P(x2, out), offset: .46 }, { transform: P(x2, out), offset: .52, easing: 'cubic-bezier(.4,.1,.8,.7)' }, { transform: P(x2, y2) }], o);
+    d.firstChild.animate([{ transform: 'none', easing: E }, { transform: 'scale(1.12,.86)', offset: .15, easing: E }, { transform: 'scale(.9,1.12)', offset: .32 }, { transform: 'scale(.9,1.12)', offset: .88, easing: E }, { transform: 'none' }], o);
+    $('.up', d).animate([{ opacity: 1 }, { opacity: 1, offset: .49 }, { opacity: 0, offset: .49 }, { opacity: 0 }], o); // burgundy up, green down: it changes out of sight
+    $('.dw', d).animate([{ opacity: 0 }, { opacity: 0, offset: .49 }, { opacity: 1, offset: .49 }, { opacity: 1 }], o);
+    if (!vt) $('.up u', d).animate([{ transform: 'scaleY(.3)' }, { transform: 'scaleY(.3)', offset: .1, easing: E }, { transform: 'none', offset: .3 }, { transform: 'none' }], o);
+    const last = $('.dw u', d).animate([{ transform: 'none' }, { transform: 'none', offset: .8, easing: E }, { transform: 'scaleY(.3)' }], o);
+    // one big pale red circle rises from Bayar with the drop: same start, same speed, same end. It fades to the green page while the drop falls.
+    g.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { duration: ms * .31, delay: ms * .15, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'both' }).finished
+      .then(() => { if (vt) el.classList.remove('dry'); else cover(); return g.animate({ opacity: [1, 0] }, { duration: ms * .45, easing: 'ease-in-out', fill: 'both' }).finished; }).then(() => g.remove(), () => {});
+    await last.finished;
+    requestAnimationFrame(() => requestAnimationFrame(() => d.remove())); // the big circle is there first
+  };
+  /* A stamp lands in the middle of the receipt: paid in green, not paid in red. Only on this page, not on paper. */
+  const stamp = async () => {
+    const calm = still(); await Promise.all($('.dn-paper', el).getAnimations().concat($('.dn-h', el).getAnimations()).map(a => a.finished.catch(() => {}))); // the paper is out
+    const box = $('.dn-paper', el), pr = $('.dn-pr', el), view = $('.dn-in', el); if (over) return;
+    const b0 = box.getBoundingClientRect(), low = b0.top + b0.height / 2 + 64 - view.getBoundingClientRect().bottom;
+    if (low > 0) { view.scrollTo({ top: view.scrollTop + low, behavior: calm ? 'auto' : 'smooth' }); await moWait(calm ? 0 : 350); } // small phone: bring it into view
+    const a = box.getBoundingClientRect(), p = pr.getBoundingClientRect(), t = document.createElement('div'), at = 'translate(-50%,-50%) rotate(-12deg)';
+    t.className = 'dn-s' + (o.balance > 0 ? '' : ' ok'); t.textContent = o.balance > 0 ? partPaid(o) ? owes(o) : 'Belum Bayar' : 'Lunas'; t.style.left = a.left + a.width / 2 - p.left + 'px'; t.style.top = a.top + a.height / 2 - p.top + 'px'; pr.append(t);
+    $('.rc .st', el).style.cssText = 'opacity:0;transition:opacity .2s'; // the stamp says it now
+    if (calm) return;
+    await t.animate([{ transform: 'translate(-50%,-50%) rotate(-22deg) scale(2.2)', opacity: 0 }, { opacity: 1, offset: .6 }, { transform: at + ' scale(.94)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.5,0,.9,.5)' }).finished.catch(() => {});
+    buzz(true); t.animate({ transform: [at + ' scale(.94)', at] }, Object.assign({ duration: 320 }, SPR));
+    $('.dn-feed', el).animate({ transform: ['none', 'translateY(4px) rotate(.4deg)', 'none'] }, { duration: 240, easing: 'ease-out' }); // the paper gives a little
+    await moWait(900); // time to read it
+  };
+  return { close, fly, stamp, step(c, title, say) { if (over) return; el.classList.add(c); if (title) $('h2', el).textContent = title; $('.dn-st', el).textContent = say; if (c === 'feed') ok.focus({ preventScroll: true }); } };
 }
 
 function openChangePin() {
