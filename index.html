@@ -598,7 +598,7 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .order .mid{display:flex;gap:var(--s-1);align-items:center;container-type:inline-size}.order .mid>div{flex:1;min-width:0}
 .order .late{margin-top:2px;font-size:13px;font-weight:700;line-height:1.4;color:var(--bad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @container (max-width:230px){.order .late span{display:none}.order .late::before{content:"Siap "}} /* narrow ticket: "Siap 12 hari" */
-.remind{flex:none;width:88px;height:44px;margin:-2px 0;padding:0;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid;border-radius:var(--r-sm);background:var(--card);font:700 13px/1.2 var(--font-sans);cursor:pointer} /* same size as .adv */
+.remind{flex:none;width:88px;height:44px;margin:4px 0 -2px;padding:0;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid;border-radius:var(--r-sm);background:var(--card);font:700 13px/1.2 var(--font-sans);cursor:pointer} /* same size as .adv */
 .remind svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .order.owe{background:var(--bad-soft);border-color:var(--bad)}
 .order.owe .om{container-type:inline-size}
@@ -806,8 +806,8 @@ input{text-overflow:ellipsis}
 .ptsrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--ink)}
 .ptsrow .chip{flex:0 1 auto;min-width:0;white-space:normal}
 #pm .chip[hidden]{display:none}
-.hstats{display:grid;grid-template-columns:1.3fr 0.8fr 1.1fr;gap:var(--s-2);margin:var(--s-2) 0}
-.hstats div{background:var(--fill);color:var(--ink);border-radius:var(--r-sm);padding:var(--s-2) var(--s-4);min-width:0}
+.hstats{display:grid;grid-template-columns:minmax(max-content,1.3fr) minmax(0,.8fr) minmax(max-content,1.1fr);gap:var(--s-2);margin:var(--s-2) 0}
+.hstats div{background:var(--fill);color:var(--ink);border-radius:var(--r-sm);padding:var(--s-2);min-width:0}
 .hstats small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .hstats b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdebt{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-sm);padding:var(--s-2) var(--s-4);margin:var(--s-2) 0;font-weight:700;font-size:13px}
@@ -2529,8 +2529,9 @@ function renderServices() {
 }
 function fitNames() { // a name too long for its card gets smaller; the card keeps its size
   $$('#svcGroups .svc b').forEach(b => {
-    b.style.fontSize = '';
+    b.style.cssText = '';
     for (let n = parseFloat(getComputedStyle(b).fontSize); n > 10 && (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1);) b.style.fontSize = --n + 'px';
+    if (b.scrollHeight > b.clientHeight + 1) b.style.cssText += `;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${Math.max(1, Math.floor(b.clientHeight / parseFloat(getComputedStyle(b).lineHeight)))}`;
   });
 }
 if (window.ResizeObserver) new ResizeObserver(fitNames).observe($('#svcGroups')); // screen turned, or the tab opened
