@@ -841,7 +841,7 @@ input{text-overflow:ellipsis}
 /* A service in the order details, placed like on the receipt: name, then amount and price with the money at the right */
 .rcit{overflow-wrap:anywhere}.rcit+.rcit{margin-top:var(--s-2)}.rcit .kv{padding:0}
 .sub{margin-left:auto;font-weight:700;font-size:14.5px}
-#overlay.dlg .btnrow{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-2) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
+#overlay.dlg .btnrow{position:sticky;z-index:2;bottom:calc(var(--s-4) * -1);background:var(--card);color:var(--ink);padding:var(--s-2) 0 var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--line)}
 
 /* Secondary overlays: Customer Picker & Confirm */
 html:has(body>#pickOv,body>#cfOv),html:has(body>#pickOv,body>#cfOv) body{overflow:hidden} /* the page behind a picker or confirm box stays still */
@@ -3155,7 +3155,7 @@ function openPaySheet(o) {
     if (method !== 'Hutang') setBase();
     quick(); change(); payLbl();
   };
-  function payLbl() { if (o.cart) $('#payOk', body).firstChild.data = zero() ? zeroTxt(zero()) : method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + money(due); }
+  function payLbl() { if (o.cart) $('#payOk', body).firstChild.data = zero() ? zeroTxt(zero()) : method === 'Hutang' ? 'Simpan sebagai Hutang' : split() && rest === 'Hutang' ? 'Bayar ' + money(depNow()) + ', sisa Hutang' : 'Bayar ' + (split() ? '' : method + ' ') + money(due); }
   S.payRe = null;
   if (o.cart) { // cart lines, note and discount live in this sheet
     const items = $('#coItems', body);
@@ -3394,7 +3394,9 @@ function openCustPicker(q0, onPick, fixed, onNew) { // onNew(text): nobody found
   let rows = [], seq = 0, tm = 0, full = null; // full: the last search whose answer held every match (the server sends at most 30)
   const dig = q => q.replace(/\D/g, ''), alt = q => phoneAlt(q, S.settings.CountryCode), isTel = q => /^[+\d\s().-]+$/.test(q);
   const pick = (cs, q) => { const l = q.toLowerCase(), d = dig(q), a = alt(q); return cs.filter(c => !l || String(c.name).toLowerCase().includes(l) || (d.length >= 2 && String(c.phone).includes(d)) || (a && String(c.phone).includes(a))); }; // the same rule as searchCustomers
-  const close = () => { clearTimeout(tm); seq++; leave(ov); ov.remove(); };
+  const key = e => { if (e.key !== 'Escape' || $('#cfOv') || (document.activeElement === input && input.value)) return; e.preventDefault(); e.stopPropagation(); close(); }; // the first Esc empties the search box
+  const back = document.activeElement, close = () => { document.removeEventListener('keydown', key, true); clearTimeout(tm); seq++; leave(ov); ov.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); };
+  document.addEventListener('keydown', key, true);
   const paint = () => {
     list.innerHTML = rows.length ? rows.map((c, i) => {
       const mem = c.category === 'Member', pts = Number(c.points) || 0;
@@ -3420,7 +3422,7 @@ function openCustPicker(q0, onPick, fixed, onNew) { // onNew(text): nobody found
   $('#pkX', ov).onclick = close;
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   load(String(q0 || '').trim());
-  if (String(q0 || '').trim()) setTimeout(() => { try { input.focus(); } catch (x) {} }, 80);
+  if (String(q0 || '').trim() || matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => { try { input.focus(); } catch (x) {} }, 80); // not on a phone: the keyboard would cover the list
 }
 /* Icon and label of a square button (.btn.sqbtn) */
 const TILE = {
