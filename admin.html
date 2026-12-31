@@ -4182,7 +4182,10 @@ function editService(v) {
     if (cat === 'Paket' && !items.length && !lookOnly()) return toast('Pilih isi paket', true);
     if (items.some(it => !(it.qty > 0))) return toast('Isi jumlah tiap layanan', true);
     if (fWho === 'some' && !fCus.size) return toast('Pilih pelanggan', true);
-    const ok = await saving(ev.currentTarget, async () => {
+    const b = ev.currentTarget, odd = [[$('#fPrice', m), v && v.price, 'Harga'], ...$$('[data-op]', m).map(i => [i, v && (v.prices || {})[i.dataset.op], 'Harga ' + i.dataset.op])]
+      .filter(([i, was]) => { const n = Number(rpVal(i)); return n && n !== Number(was || 0) && (n < 1000 || n > 1e7); }).map(([i, , l]) => l + ' ' + money(rpVal(i)) + '.');
+    if (odd.length && !await askConfirm('Harga sudah benar?', odd.join(' '), 'Ya, simpan')) return;
+    const ok = await saving(b, async () => {
       A.services = await rpc('saveService', { id: v ? v.id : '', name: $('#fName', m).value, category: cat, items: items,
         price: Number(rpVal($('#fPrice', m))), active: $('#fActive', m).checked, prices: Object.fromEntries($$('[data-op]', m).map(i => [i.dataset.op, rpVal(i)])),
         ...(lookOnly() ? {} : { forWho: fWho, custIds: fWho === 'some' ? Array.from(fCus) : [] }) });
@@ -6809,6 +6812,8 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
     return d;
   };
   const save = async () => {
+    const ch = changed(), low = ch.Tiers && ch.TierOn !== 'false' ? JSON.parse(ch.Tiers).sort((x, y) => x.from - y.from).find((t, i, l) => i && +t.pct < +l[i - 1].pct) : null;
+    if (low && !await askConfirm('Tier sudah benar?', 'Diskon ' + low.name + ' (' + low.pct + '%) lebih kecil dari tier di bawahnya.', 'Ya, simpan')) return;
     const b = $('#sSave'), sent = payload(), ok = await saving(b, async () => { A.settings = await rpc('saveSettings', changed()); was = sent; }, 'Tersimpan');
     if (!ok) return;
       $('#shop').textContent = A.settings.ShopName || '';
@@ -8144,6 +8149,16 @@ function ask(title, msg, ok) {
   });
 }
 
+/* Unusual, but possible: ask once. What was already saved that way (o) is not asked again. */
+const BIG = 20e6;
+function sure(v, o) {
+  const l = [], amt = ['nominal', 'setoran', 'admin', 'potongan', 'kasbon'].filter(k => +v[k] >= BIG && !(o && +o[k] === +v[k]));
+  if (v.tanggal > today() && !(o && o.tanggal === v.tanggal)) l.push('Tanggal ' + fmtDate(v.tanggal) + ' belum tiba.');
+  amt.forEach(k => l.push(({kasbon: 'Kasbon', admin: 'Biaya admin', potongan: 'MDR'}[k] || 'Jumlahnya') + ' ' + rp(v[k]) + '.'));
+  if (+v.menit > 960 && !(o && +o.menit === +v.menit)) l.push('Jam kerja ' + v.masuk + '–' + v.pulang + ' berarti ' + fmtDur(v.menit) + '.');
+  return !l.length || ask('Sudah benar?', l.join(' '), 'Ya, simpan');
+}
+
 function monthPicker(y, m, has, cb) {
   const dlg = $('mdlg'), ys = $('mdlg-y'), cy = new Date().getFullYear(), cm = new Date().getMonth() + 1; let vy = y;
   const y0 = Math.min(2020, y, ...[...has].map(k => +k.slice(0, 4)).filter(Boolean)), y1 = Math.max(cy + 1, y);
@@ -8699,7 +8714,7 @@ function makePage(d) {
   });
   const undoWith = (op, row) => () => { write(d.sheet, op, row).catch(e => { toast('Gagal membatalkan. ' + (e.message || e), 'err'); renderAll(); }); renderAll(); toast('Dibatalkan'); };
   el('add').onclick = async () => {
-    const v = read(); if (!v) return; lastDate = v.tanggal; lastDay = today();
+    const v = read(); if (!v || !await sure(v)) return; lastDate = v.tanggal; lastDay = today();
     const x = d.dup && d.dup(v, rows(), null);
     if (x) {
       if (!await ask('Data sudah ada', d.dupMsg(x) + ' Perbarui data yang ada?', 'Perbarui')) return;
@@ -8708,8 +8723,8 @@ function makePage(d) {
     const row = {id: uid(), no: nextNo(v.tanggal), ...v};
     runB(el('add'), () => write(d.sheet, 'add', row), 'Ditambahkan', 'Transaksi disimpan', undoWith('delete', row));
   };
-  el('edit').onclick = () => {
-    const v = read(), o = rows().find(x => x.id === sel); if (!v || !o) return;
+  el('edit').onclick = async () => {
+    const v = read(), o = rows().find(x => x.id === sel); if (!v || !o || !await sure(v, o)) return;
     const x = d.dup && d.dup(v, rows(), o.id); if (x) { toast(d.dupMsg(x), 'err'); return; }
     lastDate = v.tanggal; lastDay = today();
     runB(el('edit'), () => write(d.sheet, 'update', {id: o.id, no: String(o.tanggal).slice(0, 7) === v.tanggal.slice(0, 7) ? o.no : nextNo(v.tanggal), ...v}), 'Tersimpan', 'Transaksi disimpan', undoWith('update', o));
@@ -9186,6 +9201,7 @@ const mdr = {
     const {el} = c, n = getM(el('nominal'));
     if (!el('tanggal').value) { bad(el('tanggal'), 'Tanggal wajib diisi'); return null; }
     if (!n) { bad(el('nominal'), 'Nominal transaksi wajib diisi'); return null; }
+    if (getM(el('potongan')) > n) { bad(el('potongan'), 'MDR tidak boleh lebih besar dari nominal'); return null; }
     return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan'))};
   },
   item: r => ({
@@ -9597,9 +9613,10 @@ const report = {
       $('kad-i').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!y.disabled) y.click(); } };
       d.showModal();
     };
-    $('rk-out').onclick = () => {
+    $('rk-out').onclick = async () => {
       const n = getM($('rk-nom')); if (!kv('rk-tgl')) return bad($('rk-tgl'), 'Tanggal wajib diisi');
       if (n <= 0) return bad($('rk-nom'), 'Nominal wajib diisi');
+      if (!await sure({tanggal: kv('rk-tgl'), nominal: n})) return;
       kasAdd($('rk-out'), 'Keluar', n, kv('rk-ket').trim(), kv('rk-tgl'), () => { $('rk-nom').value = ''; $('rk-ket').value = ''; if (home) pop.close(); });
     };
     $('rk-hist').onclick = e => {
@@ -9693,12 +9710,14 @@ const report = {
       else if ((b = at('tr[data-id]'))) { const r = S.Report.find(x => x.id === b.dataset.id); if (r) setEdit(r); }
     });
     wd.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr[data-id]')) { e.preventDefault(); e.target.click(); } });
-    $('rr-add').onclick = () => {
+    $('rr-add').onclick = async () => {
       const t = kv('rr-tgl'), k = kv('rr-kat'), n = getM($('rr-nom'));
       if (!t) return bad($('rr-tgl'), 'Tanggal wajib diisi');
       if (!k) return bad($('rr-kat'), 'Pilih kategori');
       if (n <= 0) return bad($('rr-nom'), 'Nominal wajib diisi');
-      const old = edit && S.Report.find(r => r.id === edit), row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || lockTL(k) ? 1 : 0, outlet: $('rr-ol') ? segGet('rr-ol') || (old ? olOf(old) : olFirst()) : '', ket: jenis() === 'Pengeluaran' ? kv('rr-ket') : ''});
+      const old = edit && S.Report.find(r => r.id === edit);
+      if (!await sure({tanggal: t, nominal: n}, old)) return;
+      const row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || lockTL(k) ? 1 : 0, outlet: $('rr-ol') ? segGet('rr-ol') || (old ? olOf(old) : olFirst()) : '', ket: jenis() === 'Pengeluaran' ? kv('rr-ket') : ''});
       const done = () => { ry = +t.slice(0, 4); rm = +t.slice(5, 7); inspM = rm; picked = true; setEdit(null); };
       if (old) softB($('rr-add'), 'Report', 'update', row, 'Tersimpan', 'Tersimpan', () => soft('Report', 'update', old, 'Dibatalkan'), done);
       else softB($('rr-add'), 'Report', 'add', row, 'Ditambahkan', k + ' ' + rp(n), () => soft('Report', 'delete', row, 'Dibatalkan'), done);
