@@ -3363,7 +3363,7 @@ function vOps() {
       const d = this.contentDocument;
       const dim = () => document.body.classList.toggle('ops-dim', d.body.classList.contains('sheet') || !!d.querySelector('dialog[open]')); // the bars around the frame go dark with it
       dim(); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['open'], subtree: true });
-      menuSwipe(d); PULL.watch(d, () => this.contentWindow.matchMedia('(max-width:1023px)').matches ? d.body : d.scrollingElement); d.addEventListener('pointerdown', () => closePop(), true);
+      menuSwipe(d); dateOrder(d); PULL.watch(d, () => this.contentWindow.matchMedia('(max-width:1023px)').matches ? d.body : d.scrollingElement); d.addEventListener('pointerdown', () => closePop(), true);
     } catch (e) {}
   };
 }
@@ -3378,8 +3378,8 @@ function sxOmset(omset, d, t) {
   let v = '', act = '';
   if (t && t.goal) {
     const left = Math.max(0, t.goal - t.perDay * (t.day - 1)), days = t.days - t.day + 1;
-    v = `<div class="sx-v"><div class="tg" role="img" aria-label="${share(t.omset, t.goal)} dari target"><i style="width:${Math.min(100, t.omset / t.goal * 100).toFixed(1)}%"></i><u style="left:${(t.day / t.days * 100).toFixed(1)}%"></u></div><div class="sx-s">${share(t.omset, t.goal)} dari target ${money(t.goal)}${t.only ? ' untuk ' + esc(t.only.join(', ')) : ''}</div></div>`;
-    act = t.omset >= t.goal ? '<b><span aria-hidden="true">🎉</span> Target tercapai</b>' : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
+    v = `<div class="sx-v"><div class="tg" role="img" aria-label="${share(t.omset, t.goal)} dari target"><i style="width:${Math.min(100, t.omset / t.goal * 100).toFixed(1)}%"></i>${t.done ? '' : `<u style="left:${(t.day / t.days * 100).toFixed(1)}%"></u>`}</div><div class="sx-s">${share(t.omset, t.goal)} dari target ${esc(monLong(t.month))} ${money(t.goal)}${t.only ? ' untuk ' + esc(t.only.join(', ')) : ''}</div></div>`;
+    act = t.omset >= t.goal ? '<b><span aria-hidden="true">🎉</span> Target tercapai</b>' : t.done ? `Kurang <b>${money(t.goal - t.omset)}</b> dari target.` : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
   } else if (t && A.role === 'admin') act = '<button class="btn sm" data-ic="edit" type="button" id="tgEdit">Isi target</button>';
   if (t && t.goal && A.role === 'admin') act += '<button class="btn sm sx-tg" data-ic="edit" type="button" id="tgEdit" aria-label="Ubah target" title="Ubah target"></button>';
   return sx('hot k-om', 'Omset', ['payments', 'Buka pembayaran'], `<div class="sx-n">${money(omset)}</div><div class="sx-s sx-d">${d.orders} pesanan</div>${v}<div class="sx-do">${act}</div>`);
@@ -3400,14 +3400,15 @@ function party(card, month) {
 }
 function sxProfit(p) {
   if (!p) return '';
-  const g = p.income - p.spent, rest = Math.max(0, p.spent - p.wages - p.power), w = x => (Math.max(0, x) / Math.max(p.income, p.spent, 1) * 100).toFixed(1) + '%', row = (c, l, x) => `<span><em style="--c:var(--${c})">${l}</em><b>${p.income > 0 ? share(x, p.income) : money(x)}</b></span>`; // no income: a share says nothing
-  return sx('', 'Laba kotor ' + esc(monLong(p.month)), ['ops', 'Buka Laporan'], p.entered ? `<div class="sx-n${g < 0 ? ' bad' : ''}">${money(g)}</div><div class="sx-s">${p.income > 0 ? share(g, p.income) + ' dari pendapatan ' + money(p.income) : 'Belum ada pendapatan'}</div>
-    <div class="sx-v"><div class="sx-b" aria-hidden="true"><i class="a" style="width:${w(p.wages)}"></i><i class="w" style="width:${w(p.power)}"></i><i style="width:${w(rest)}"></i></div><div class="sx-k">${row('bar', 'Gaji', p.wages)}${row('warn', 'Listrik, gas, air', p.power)}${row('line-strong', 'Pengeluaran lain', rest)}</div></div><div class="sx-do">Total pengeluaran <b>${money(p.spent)}</b>.</div>` : `<div class="sx-do">Gaji ${esc(monLong(p.month))} belum diisi di Laporan</div>`);
+  const g = p.income - p.spent, rest = Math.max(0, p.spent - p.wages - p.power), w = x => (Math.max(0, x) / Math.max(p.income, p.spent, 1) * 100).toFixed(1) + '%', row = (c, l, x) => `<span><em style="--c:var(--${c})">${l}</em><b>${p.income > 0 ? share(x, p.income) : money(x)}</b></span>`, // no income: a share says nothing
+    miss = [!p.laundry && 'Laundry', !p.entered && 'Gaji'].filter(Boolean).join(' dan ');
+  return sx('', 'Laba kotor ' + esc(monLong(p.month)), ['ops', 'Buka Laporan'], p.entered || !p.done ? `<div class="sx-n${g < 0 ? ' bad' : ''}">${money(g)}</div><div class="sx-s">${p.income > 0 ? share(g, p.income) + ' dari pendapatan ' + money(p.income) : 'Belum ada pendapatan'}</div>
+    <div class="sx-v"><div class="sx-b" aria-hidden="true"><i class="a" style="width:${w(p.wages)}"></i><i class="w" style="width:${w(p.power)}"></i><i style="width:${w(rest)}"></i></div><div class="sx-k">${row('bar', 'Gaji', p.wages)}${row('warn', 'Listrik, gas, air', p.power)}${row('line-strong', 'Pengeluaran lain', rest)}</div></div><div class="sx-do">Total pengeluaran <b>${money(p.spent)}</b>.${p.done || !miss ? '' : `<br>Sementara, ${miss} belum diisi.`}</div>` : `<div class="sx-do">Gaji ${esc(monLong(p.month))} belum diisi di Laporan</div>`);
 }
-function sxDebt(d) {
-  const a = d.ages || [0, 0, 0], tot = Math.max(1, d.outstanding), o = d.old || { amount: 0 }, w = x => (x / tot * 100).toFixed(1) + '%', row = (c, l, x) => `<span><em style="--c:var(--${c})">${l}</em><b>${money(x)}</b></span>`;
-  return sx('', 'Hutang sekarang', pageBtn('debts') && [o.amount ? 'old' : 'debts', 'Buka Hutang'], `<div class="sx-n">${money(d.outstanding)}</div><div class="sx-s">${d.unpaidCount} pesanan</div>${d.outstanding ? `<div class="sx-v"><div class="sx-b" aria-hidden="true"><i style="width:${w(a[0])}"></i><i class="w" style="width:${w(a[1])}"></i><i class="b" style="width:${w(a[2])}"></i></div><div class="sx-k">${row('line-strong', DEBT_LBL[0], a[0])}${row('warn', DEBT_LBL[1], a[1])}${row('bad', DEBT_LBL[2], a[2])}</div></div>` : ''}
-    <div class="sx-do">${o.amount ? `Tagih dulu <b class="bad">${o.orders} pesanan</b> yang lebih dari 30 hari.` : 'Tidak ada yang lebih dari 30 hari.'}</div>`);
+function sxDebt(d) { // unpaid orders of the chosen days, beside everything that is unpaid
+  const n = d.periodUnpaid, rest = Math.max(0, d.outstanding - n), w = x => (x / Math.max(1, n + rest) * 100).toFixed(1) + '%', row = (c, l, x) => `<span><em style="--c:var(--${c})">${l}</em><b>${money(x)}</b></span>`;
+  return sx('', 'Hutang', pageBtn('debts') && ['debts', 'Buka Hutang'], `<div class="sx-n">${money(n)}</div><div class="sx-s">${d.periodUnpaidOrders} pesanan</div>${d.outstanding ? `<div class="sx-v"><div class="sx-b" aria-hidden="true"><i class="w" style="width:${w(n)}"></i><i style="width:${w(rest)}"></i></div><div class="sx-k">${row('warn', 'Periode ini', n)}${row('line-strong', 'Di luar periode', rest)}</div></div>` : ''}
+    <div class="sx-do">Semua hutang sekarang <b>${money(d.outstanding)}</b>, ${d.unpaidCount} pesanan.</div>`);
 }
 function sxLoad(w) {
   if (!w) return '';
@@ -3421,7 +3422,7 @@ function sxLoad(w) {
 }
 function todoHtml(all, d, w) {
   const row = (tag, tone, ico, t, s) => `<${tag}><span class="kico ${tone}"><svg viewBox="0 0 24 24" aria-hidden="true">${KPI_ICO[ico]}</svg></span><span><b>${t}</b><small>${s}</small></span>${tag[0] === 'b' ? KGO : ''}</${tag.split(' ')[0]}>`, old = (w && w.oldest || [])[0];
-  const rows = needRows(all, d).filter(x => x[0] !== 'old').map(x => row(`button type="button" data-go="${x[0]}"`, 'warn', 'warn', esc(x[1]), esc(x[2])));
+  const rows = needRows(all, d).map(x => row(`button type="button" data-go="${x[0]}"`, 'warn', 'warn', esc(x[1]), esc(x[2])));
   if (old) rows.push(row('button type="button" data-go="orders"', 'info', 'bag', num(w.waiting) + ' pesanan belum siap', 'Paling lama ' + esc(old.name || old.orderNo) + ', ' + hoursTxt((Date.now() - parseD(old.at).getTime()) / 36e5)));
   (all.lastClose || []).forEach(c => rows.push(row('button type="button" data-go="closings"', c.closedBy !== 'Otomatis' && c.difference ? 'warn' : 'ok', 'cash', 'Tutup kasir terakhir' + (multiOl() ? ' ' + esc(olName(c.outlet)) : ''), esc(fmtDS(c.date)) + '<br>' + money(c.received) + ', ' + (c.closedBy === 'Otomatis' ? 'kas tidak dihitung' : c.difference === 0 ? 'kas cocok' : 'selisih ' + (c.difference > 0 ? '+' : '') + money(c.difference)))));
   return `<div class="card"><h2>Perlu perhatian</h2><div class="need-l">${rows.join('') || '<div class="empty">Tidak ada</div>'}</div></div>`;
@@ -3455,6 +3456,27 @@ function presetRange(p) {
   if (p === 'last') return [ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), ymd(new Date(d.getFullYear(), d.getMonth(), 0))];
   return null;
 }
+/** In every pair of dates (Dari and Sampai, mulai and selesai) the first is never later than the second. d: this page or the Operasional frame. */
+function dateOrder(d) {
+  const pair = x => {
+    const k = x.type === 'date' && (x.id || x.dataset.k || x.dataset.w), m = /^(.*?)(from|to|start|end)$/i.exec(k || ''); if (!m) return null;
+    const o = { from: 'To', to: 'From', start: 'End', end: 'Start' }[m[2].toLowerCase()], n = m[1] + (m[2][0] < 'a' ? o : o.toLowerCase()), first = /from|start/i.test(m[2]);
+    if (first && x.dataset.k) return null; // Hari raya: a later start moves the end along
+    const y = x.id ? d.getElementById(n) : (x.closest('.two') || x.parentNode).querySelector(`[data-${x.dataset.k ? 'k' : 'w'}="${n}"]`);
+    return y && { y, first };
+  };
+  const limit = e => { const p = pair(e.target); if (p) e.target[p.first ? 'max' : 'min'] = p.y.value; }; // greys out the other days
+  const fix = x => { // iPhone does not grey them out, and a typed date can be anything. A year that is half typed is left alone
+    const p = pair(x), v = p && p.y.value; if (!v || x.value < '2000' || !(p.first ? x.value > v : x.value < v)) return false;
+    x.value = v; toast(p.first ? 'Tanggal awal tidak boleh setelah tanggal akhir' : 'Tanggal akhir tidak boleh sebelum tanggal awal'); x.dispatchEvent(new Event('input', { bubbles: true })); return true;
+  };
+  d.addEventListener('focusin', limit, true);
+  d.addEventListener('pointerdown', e => { e.target._typed = false; limit(e); }, true);
+  d.addEventListener('keydown', e => { if (e.target.type === 'date' && !/^(Tab|Enter|Escape)$/.test(e.key)) e.target._typed = true; }, true);
+  d.addEventListener('change', e => { if (!e.target._typed) fix(e.target); }, true); // before the page's own handler
+  d.addEventListener('focusout', e => { const x = e.target; if (x._typed) { x._typed = false; if (fix(x)) x.dispatchEvent(new Event('change', { bubbles: true })); } }, true);
+}
+dateOrder(document);
 /* A page left open overnight: 'Hari ini' and 'Bulan ini' are counted again each time it is drawn. Dates picked by hand and 'Semua' stay. */
 const freshRange = (p, o) => { const r = presetRange(p); if (r) { o.from = r[0]; o.to = r[1]; } };
 const CAL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
@@ -3704,12 +3726,12 @@ async function vOverview() {
     $('#ovBody').innerHTML = `<div class="sxg">${sxOmset(omset, d, plus.target)}${sxProfit(plus.profit)}${sxDebt(d)}${sxLoad(w)}</div>
       <div class="nrow">${nItem('Penjualan', money(d.orderValue), '<span class="k-pj"></span>', 'orders')}${nItem('Rata-rata per pesanan', money(d.avgTicket), d.orders + ' pesanan')}${nItem('Promo &amp; Diskon', money(offAll), share(offAll, d.orderValue + offAll) + ' dari harga normal', 'promo')}${nItem('Pelanggan baru', num(cu.nw || 0), num(cu.rt || 0) + ' pelanggan kembali', 'quiet')}${w ? nItem('Biasanya siap dalam', hoursTxt(w.normal), w.express != null ? 'Express ' + hoursTxt(w.express) : '') : ''}${d.topTotal ? nItem('Deposit Saldo', money(d.topTotal), 'Tidak termasuk Omset', pageBtn('topups') && 'topups') : ''}</div>
       <div class="sx2">${monthsHtml(all.report.months)}<div class="sx-r">${todoHtml(all, d, w)}<div id="ovPeak"></div></div></div>
-      ${all.outlets ? olSplitHtml(all.outlets, cmp && cmp[2] ? cmp[2] + (all.cmpAt && R.p === 'today' ? ' s.d. ' + all.cmpAt : '') : '') : ''}
+      ${all.outlets ? olSplitHtml(all.outlets, cmp && cmp[2] ? cmp[2] + (all.cmpAt && R.p === 'today' ? ' s.d. ' + all.cmpAt : '') : '', plus.target.month) : ''}
       <details class="sxd"><summary>Rincian<span>Per hari, layanan, pembayaran, kasir, promo, dan bulan</span>${KGO}</summary>
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
         <div id="rpBody">${SK.rows()}</div></details>`;
     $('#ovBody').onclick = e => { const b = e.target.closest('[data-go]'); if (b) ovGo(b.dataset.go); };
-    const tg = plus.target; if (tg && tg.goal && tg.omset >= tg.goal) setTimeout(() => party($('.k-om'), tg.month), 600); // after the cards have come in
+    const tg = plus.target; if (tg && tg.goal && !tg.done && tg.omset >= tg.goal) setTimeout(() => party($('.k-om'), tg.month), 600); // after the cards have come in
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
     $('.sxd').ontoggle = e => { if (!e.target.open || e.target !== e.currentTarget) return; const l = [$('#rpSeg'), ...$$('#rpBody .nrow>*,#rpBody tbody>tr')]; const low = l.filter(x => x.getBoundingClientRect().top > innerHeight - 60); stagger(l.filter(x => !low.includes(x))); low.forEach(x => seen.observe(x)); };
@@ -3740,13 +3762,13 @@ async function vOverview() {
 }
 
 /* Ringkasan with every outlet side by side, the bar is each outlet's share of Omset. cmp: what the arrow beside Penjualan compares with. */
-function olSplitHtml(list, cmp) {
+function olSplitHtml(list, cmp, mon) {
   const tot = Math.max(1, list.reduce((a, o) => a + Math.max(0, o.received), 0)), cell = (l, v, x) => `<span>${l}<b>${v}</b>${x || ''}</span>`;
   return `<div class="card ol-split"><h2>Per outlet</h2>${list.map(o => { const pc = Math.round(Math.max(0, o.received) / tot * 100); return `<div class="ol-s">
     <div class="ol-n"><b>${esc(o.name)}</b><small>${mt(!o.active && 'Nonaktif', pc + '% dari Omset')}</small></div>
     <div class="meter" aria-hidden="true"><i style="width:${pc}%"></i></div>
     ${cell('Omset', money(o.received))}${cell('Penjualan', money(o.sales), o.prev == null ? '' : kDelta(o.sales, o.prev, cmp))}${cell('Pesanan', num(o.orders))}${cell('Load', num(o.loads))}
-    ${cell('Rata-rata / pesanan', o.orders ? money(Math.round(o.sales / o.orders)) : '-')}${cell('Semua hutang sekarang', `<i class="${o.debt > 0 ? 'neg' : ''}" style="font-style:normal">${money(o.debt)}</i>`)}${cell('Target bulan ini', o.goal ? Math.round(o.month / o.goal * 100) + '%' : 'Belum diisi', o.goal ? `<small>${money(o.month)} dari ${money(o.goal)}</small>` : '')}
+    ${cell('Rata-rata / pesanan', o.orders ? money(Math.round(o.sales / o.orders)) : '-')}${cell('Semua hutang sekarang', `<i class="${o.debt > 0 ? 'neg' : ''}" style="font-style:normal">${money(o.debt)}</i>`)}${cell('Target ' + esc(monLong(mon)), o.goal ? Math.round(o.month / o.goal * 100) + '%' : 'Belum diisi', o.goal ? `<small>${money(o.month)} dari ${money(o.goal)}</small>` : '')}
     </div>`; }).join('')}</div>`;
 }
 
