@@ -2917,7 +2917,7 @@ function totals1() {
   return cut(0);
 }
 function updateTotal() {
-  if (!S.cart.length) S.back = null;
+  if (!S.cart.length) { S.back = S.forCust = null; resetDisc(); } // an emptied cart starts clean: no old note, discount or customer
   const t = totals();
   countTo($('#totalTxt'), t.total);
   $('#itemCount').textContent = S.cart.length + ' item'; 
