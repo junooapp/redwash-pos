@@ -3371,6 +3371,7 @@ function sxOmset(omset, d, t) {
     v = `<div class="sx-v"><div class="tg" role="img" aria-label="${share(t.omset, t.goal)} dari target"><i style="width:${Math.min(100, t.omset / t.goal * 100).toFixed(1)}%"></i><u style="left:${(t.day / t.days * 100).toFixed(1)}%"></u></div><div class="sx-s">${share(t.omset, t.goal)} dari target ${money(t.goal)}${t.only ? ' untuk ' + esc(t.only.join(', ')) : ''}</div></div>`;
     act = t.omset >= t.goal ? '<b>Target tercapai</b>' : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
   } else if (t && A.role === 'admin') act = '<button class="btn sm" data-ic="edit" type="button" id="tgEdit">Isi target</button>';
+  if (t && t.goal && A.role === 'admin') act += '<br><button class="btn sm" data-ic="edit" type="button" id="tgEdit">Ubah target</button>';
   return sx('hot k-om', 'Omset', ['payments', 'Buka pembayaran'], `<div class="sx-n">${money(omset)}</div><div class="sx-s sx-d">${d.orders} pesanan</div>${v}<div class="sx-do">${act}</div>`);
 }
 function sxProfit(p) {
@@ -7503,9 +7504,9 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .crange[hidden]{display:none}
 .crange .inp{min-height:40px}
 .list{display:grid;padding:4px 8px 8px;min-width:0}
-.gh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;padding:8px 8px 4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute);white-space:nowrap}
+.gh{display:flex;gap:2px 8px;align-items:baseline;min-width:0;padding:8px 8px 4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute);white-space:nowrap}
 .gh>span:first-child{flex:none;color:var(--pine)}
-.gh>span:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.gh>span:last-child{display:flex;gap:8px;margin-left:auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none} /* a long day total stays on one line and scrolls */
 .gh>span:last-child::-webkit-scrollbar{display:none}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 8px;border-radius:var(--r-in);cursor:pointer;position:relative;transition:background var(--spt,.15s) var(--spring,ease),transform var(--spt,.14s) var(--ease)}
 .item+.item::after{content:"";position:absolute;top:0;left:8px;right:8px;height:1px;background:var(--line)}
