@@ -1454,7 +1454,7 @@ details[open]::details-content{height:auto;opacity:1}
 #ptr.done{background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 30%,var(--ok-soft));color:var(--ok)}
 #ptr svg{position:absolute;inset:6px;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #ptr svg *{transition:opacity .22s ease,stroke-dashoffset .45s var(--in)}
-#ptr .ar{animation:none;transform:rotate(-90deg);stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p,0))}
+#ptr .ar{animation:none;transform-origin:14px 14px;transform:rotate(-90deg);stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p,0))}
 #ptr.drag .ar{transition:none}
 #ptr:is(.load,.done) .ar{animation:ptrTurn .9s linear infinite;stroke-dashoffset:70} /* the full ring gets shorter while it already turns */
 #ptr .ck{stroke-dasharray:100 100;stroke-dashoffset:100;opacity:0}

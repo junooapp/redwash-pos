@@ -2086,7 +2086,7 @@ html{overscroll-behavior-y:none}
 #ptr.done{background:var(--ok-soft);border-color:color-mix(in oklch,var(--ok) 30%,var(--ok-soft));color:var(--ok)}
 #ptr svg{position:absolute;inset:6px;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #ptr svg *{transition:opacity .22s ease,stroke-dashoffset .45s var(--ease)}
-#ptr .ar{animation:none;transform:rotate(-90deg);stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p,0))}
+#ptr .ar{animation:none;transform-origin:14px 14px;transform:rotate(-90deg);stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p,0))}
 #ptr.drag .ar{transition:none}
 #ptr:is(.load,.done) .ar{animation:ptrTurn .9s linear infinite;stroke-dashoffset:70} /* the full ring gets shorter while it already turns */
 #ptr .ck{stroke-dasharray:100 100;stroke-dashoffset:100;opacity:0}
@@ -6285,7 +6285,7 @@ const SET_TABS = [
   ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Diskon, batal & selisih kas per kasir']],
   ['member', 'Member & saldo', ['Saldo pelanggan', 'Poin', 'Tier member']],
   ['outlet', 'Outlet', ['Outlet', 'Harga per outlet', 'Promo per outlet']],
-  ['bo', 'Back Office', ['Masuk dengan sidik jari', 'Notifikasi di HP ini', 'Notifikasi semua perangkat', 'Isi notifikasi', 'Grafik jam sibuk', 'Perbandingan periode', 'Keuangan dan Absensi untuk manager', 'Pembagian Profit', 'Data uji']]
+  ['bo', 'Back Office', ['Masuk dengan sidik jari', 'Notifikasi di Perangkat ini', 'Notifikasi semua perangkat', 'Isi notifikasi', 'Grafik jam sibuk', 'Perbandingan periode', 'Keuangan dan Absensi untuk manager', 'Pembagian Profit', 'Data uji']]
 ];
 const SET_MGR_HIDE = ['Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Notifikasi semua perangkat', 'Isi notifikasi', 'Batas kasir & peringatan', 'Poin', 'Saldo pelanggan', 'Tier member', 'Diskon kasir', 'Promo & kupon', 'Hutang', 'Keuangan dan Absensi untuk manager', 'Pembagian Profit', 'Harga per outlet', 'Promo per outlet', 'Tag tas'];
 const setTitle = c => { const h = c.querySelector('h3'); return h ? h.firstChild.textContent.trim() : ''; };
@@ -6396,7 +6396,7 @@ ${A.role === 'admin' ? `      <div class="card set-card" id="sOne"><h3>1 struk s
         <div id="fpList"><div class="hint">Memuat…</div></div>
       </div>
 
-      <div class="card set-card b-wide"><h3>Notifikasi di HP ini${tip('Untuk akun Anda sendiri, di HP ini saja. Mengganti PIN mematikan notifikasi.')}</h3>
+      <div class="card set-card b-wide"><h3>Notifikasi di Perangkat ini${tip('Untuk akun Anda sendiri, di Perangkat ini saja. Mengganti PIN mematikan notifikasi.')}</h3>
         <div id="pushList"><div class="hint">Memuat…</div></div>
       </div>
 ${A.role === 'admin' ? `      <div class="card set-card b-wide"><h3>Notifikasi semua perangkat${tip('Perangkat tampil setelah pemiliknya menyalakan notifikasi di sana. Pemilik bisa mengubahnya lagi.')}</h3>
@@ -6828,7 +6828,7 @@ function dragRows(box, moved) {
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   };
 }
-/* Card "Notifikasi di HP ini": two switches that save at once, for this person on this phone. */
+/* Card "Notifikasi di Perangkat ini": two switches that save at once, for this person on this phone. */
 const pushSub = async () => { const r = await navigator.serviceWorker.getRegistration(); return r && r.pushManager ? r.pushManager.getSubscription() : null; };
 /* Keluar, or somebody else signs in: this phone gets nothing more. The server forgets it at its next message. */
 function stopPush() { try { pushSub().then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {} }
@@ -6847,7 +6847,7 @@ async function setPush(d, kind, on) {
   const ask = on ? Notification.requestPermission() : null; // first, inside the tap: an iPhone refuses the question later
   $$('[data-push]').forEach(x => { x.disabled = true; });
   try {
-    if (on && await ask !== 'granted') throw new Error('Izinkan notifikasi di HP ini dulu');
+    if (on && await ask !== 'granted') throw new Error('Izinkan notifikasi di Perangkat ini dulu');
     let s = await pushSub();
     if (on) {
       const m = (await navigator.serviceWorker.ready).pushManager, get = () => m.subscribe({ userVisibleOnly: true, applicationServerKey: fpBytes(d.key) });
@@ -6858,7 +6858,7 @@ async function setPush(d, kind, on) {
       d = await rpcRaw('pushSet', { endpoint: s.endpoint, p256dh: k.p256dh, auth: k.auth, name: fpName(), [kind]: on });
     } else d = null; // switched off in the browser already
     toast(on ? 'Notifikasi menyala' : 'Notifikasi mati');
-  } catch (e) { toast(e.name === 'AbortError' || e.name === 'NotAllowedError' ? 'Notifikasi tidak bisa dinyalakan di HP ini' : e.message, true); }
+  } catch (e) { toast(e.name === 'AbortError' || e.name === 'NotAllowedError' ? 'Notifikasi tidak bisa dinyalakan di Perangkat ini' : e.message, true); }
   loadPush(d); loadPushAll();
 }
 /* Card "Notifikasi semua perangkat" (admin): everyone's phones, switched at once like the card above. */
