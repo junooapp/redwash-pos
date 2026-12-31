@@ -8485,7 +8485,7 @@ window.addEventListener('beforeunload', e => { if (pending) { e.preventDefault()
 /* ================= modal & scroll lock ================= */
 let opener = null, lockY = null, closedAt = 0, tY = 0;
 const modalOn = () => document.body.classList.contains('sheet') || !!document.querySelector('dialog[open]');
-const scrollBox = t => { const b = t && t.closest ? t.closest('.panel-b, .rpv-g, .mp-g') : null; return b && b.scrollHeight > b.clientHeight + 1 ? b : null; };
+const scrollBox = t => { let b = t && t.closest ? t : null; while (b && (b = b.closest('.panel-b, .rpv-g, .mp-g, .rkc-l, dialog')) && b.scrollHeight <= b.clientHeight + 1) b = b.parentElement; return b; }; // the nearest one that really scrolls
 const hScrollBox = t => { const b = t && t.closest ? t.closest('.chips') : null; return b && b.scrollWidth > b.clientWidth + 1 ? b : null; };
 document.addEventListener('touchstart', e => { tY = e.touches[0] ? e.touches[0].clientY : 0; }, {passive: true, capture: true});
 document.addEventListener('touchmove', e => {
