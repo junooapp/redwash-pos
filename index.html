@@ -3360,7 +3360,9 @@ function openPaySheet(o) {
       if (!name) return fieldErr($('#pName', body), 'Isi nama');
       if (askUse) { const h = $('#pSame .use', body); shake(h); return h.focus(); } // the question itself is the notice
       if (due !== was) return toast((S.customerId ? 'Pelanggan terdaftar, harga' : 'Harga') + ' berubah jadi ' + money(due) + '. Periksa lalu bayar.');
-      cust = { id: S.customerId, name: name, phone: $('#pPhone', body).value.trim() };
+      const tel = $('#pPhone', body).value.trim();
+      if (!S.customerId && tel && tel.replace(/\D/g, '').length < 9) return fieldErr($('#pPhone', body), 'No. HP kurang lengkap');
+      cust = { id: S.customerId, name: name, phone: tel };
     }
     if (useCode) { btn.disabled = true; const ok = await useCode(); btn.disabled = false; if (!ok || !amt.isConnected) return; }
     const debt = payM() === 'Hutang', received = getAmt(), need = base();

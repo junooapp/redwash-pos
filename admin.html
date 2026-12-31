@@ -3688,7 +3688,7 @@ async function vOverview() {
     if (A.rep.data) rpShow();
     $('.sxd').ontoggle = e => { if (!e.target.open || e.target !== e.currentTarget) return; const l = [$('#rpSeg'), ...$$('#rpBody .nrow>*,#rpBody tbody>tr')]; const low = l.filter(x => x.getBoundingClientRect().top > innerHeight - 60); stagger(l.filter(x => !low.includes(x))); low.forEach(x => seen.observe(x)); };
     bindMonths($('.mc'), all.report.months, plus.estSales); if ($('#tgEdit')) $('#tgEdit').onclick = () => editTarget(plus.target);
-    if (!short && d.daily.length > 1) { // month line inside the Omset tile
+    if (!short && d.daily.length > 1 && d.daily.some(x => x.received > 0)) { // month line inside the Omset tile
       const mx = Math.max(1, ...d.daily.map(x => Math.max(0, x.received))), n = d.daily.length - 1;
       const pts = smoothD(d.daily.map((x, k) => [k / n * 100, 38 - Math.max(0, x.received) / mx * 34]));
       const avg = Math.round(d.daily.reduce((a, x) => a + Math.max(0, x.received), 0) / d.daily.length), ay = (38 - avg / mx * 34).toFixed(2);
