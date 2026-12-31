@@ -2037,7 +2037,7 @@ body.ops-dim:has(#opsFrame) :is(#top,#nav)::after{opacity:1;pointer-events:auto;
 .sx .kgo{color:var(--muted)}.sx-n{font:700 25px/1.2 var(--font-display);letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:var(--s-2)}.sx-n.bad,.sx-do .bad{color:var(--bad)}
 .sx-s{font-size:13px;color:var(--muted);margin-top:2px}.sx-v{margin:var(--s-4) 0 0}
 .sx-do{margin-top:auto;padding-top:var(--s-2);font-size:13.5px;line-height:1.45}.sx-do b{font-weight:700;font-variant-numeric:tabular-nums}
-.sx .btn{position:relative;z-index:2}.sx .kdelta{width:max-content;max-width:100%}
+.sx .btn{position:relative;z-index:2}#view #tgEdit.sx-tg{position:absolute;right:12px;bottom:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}.sx-do:has(.sx-tg){padding-right:48px;min-height:44px}.sx .kdelta{width:max-content;max-width:100%}
 .sx.hot{background:var(--tile);border-color:var(--tile);color:var(--tile-ink)}.sx.hot h2,.sx.hot .sx-s,.sx.hot .kgo{color:color-mix(in oklch,var(--tile-ink) 80%,transparent)}
 .sx.hot .kdelta,.sx.hot .kdelta i{color:var(--tile-ink)}.sx.hot .tg{background:oklch(1 0 0 / .2)}.sx.hot .tg i{background:var(--tile-ink)}.sx.hot .tg u{background:var(--tile-ink)}
 .sx .spark{display:block;width:calc(100% + 40px);height:52px;margin:var(--s-4) -16px -16px;flex:none}
@@ -3371,7 +3371,7 @@ function sxOmset(omset, d, t) {
     v = `<div class="sx-v"><div class="tg" role="img" aria-label="${share(t.omset, t.goal)} dari target"><i style="width:${Math.min(100, t.omset / t.goal * 100).toFixed(1)}%"></i><u style="left:${(t.day / t.days * 100).toFixed(1)}%"></u></div><div class="sx-s">${share(t.omset, t.goal)} dari target ${money(t.goal)}${t.only ? ' untuk ' + esc(t.only.join(', ')) : ''}</div></div>`;
     act = t.omset >= t.goal ? '<b>Target tercapai</b>' : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
   } else if (t && A.role === 'admin') act = '<button class="btn sm" data-ic="edit" type="button" id="tgEdit">Isi target</button>';
-  if (t && t.goal && A.role === 'admin') act += '<br><button class="btn sm" data-ic="edit" type="button" id="tgEdit">Ubah target</button>';
+  if (t && t.goal && A.role === 'admin') act += '<button class="btn sm sx-tg" data-ic="edit" type="button" id="tgEdit" aria-label="Ubah target" title="Ubah target"></button>';
   return sx('hot k-om', 'Omset', ['payments', 'Buka pembayaran'], `<div class="sx-n">${money(omset)}</div><div class="sx-s sx-d">${d.orders} pesanan</div>${v}<div class="sx-do">${act}</div>`);
 }
 function sxProfit(p) {
@@ -7476,7 +7476,7 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .badge.g{background:var(--ok-w);color:var(--ok)}
 .badge.b{background:var(--qris-w);color:var(--qris)}
 .badge.mb{background:var(--bca-w);color:var(--bca)}
-.badge.mo{background:var(--other-w);color:var(--other)}
+.badge.mlain{background:var(--other-w);color:var(--other)}
 .badge.n{background:var(--wash2);color:var(--mute)}
 
 .actions{display:flex;gap:8px;padding:16px 16px 16px;border-top:1px solid var(--line);background:var(--surface)}
@@ -9140,14 +9140,14 @@ const mdr = {
     return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan'))};
   },
   item: r => ({
-    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mo'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
+    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
     sub: (isTopup(r) ? `<span class="badge n">Deposit</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : ''),
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
   wtest: (r, k) => k === 'topup' ? isTopup(r) : !isTopup(r) && r.metode === k,
   wcols: [['Metode'], ['Asal'], ['Nominal', 'r'], ['MDR', 'r'], ['Setelah MDR', 'r']],
   wsums: rs => ['Nominal <b>' + rp(sum(rs, 'nominal')) + '</b>', 'MDR <b>' + rp(sum(rs, 'potongan')) + '</b>'],
-  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mo'}">${esc(mShort(r.metode))}</span>`, isTopup(r) ? 'Deposit' : String(r.id).startsWith('pay-') ? 'Otomatis' : 'Dicatat sendiri', rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
+  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${esc(mShort(r.metode))}</span>`, isTopup(r) ? 'Deposit' : String(r.id).startsWith('pay-') ? 'Otomatis' : 'Dicatat sendiri', rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
   wide(all, key, c) {
     const p = this.summary(all, key, c, true), tot = o => Object.values(o).reduce((a, v) => a + v, 0), t = today(), days = c.more ? p.days : p.days.slice(0, 5), rest = p.days.length - 5, now = key === t.slice(0, 7);
     const last = now ? t : p.days[0], pc = v => Math.round(v / (p.totN || 1) * 100) + '%', rate = (a, b) => `<small>${pctTxt(a / (b || 1))}%</small>`;
