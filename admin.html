@@ -3369,10 +3369,24 @@ function sxOmset(omset, d, t) {
   if (t && t.goal) {
     const left = Math.max(0, t.goal - t.perDay * (t.day - 1)), days = t.days - t.day + 1;
     v = `<div class="sx-v"><div class="tg" role="img" aria-label="${share(t.omset, t.goal)} dari target"><i style="width:${Math.min(100, t.omset / t.goal * 100).toFixed(1)}%"></i><u style="left:${(t.day / t.days * 100).toFixed(1)}%"></u></div><div class="sx-s">${share(t.omset, t.goal)} dari target ${money(t.goal)}${t.only ? ' untuk ' + esc(t.only.join(', ')) : ''}</div></div>`;
-    act = t.omset >= t.goal ? '<b>Target tercapai</b>' : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
+    act = t.omset >= t.goal ? '<b><span aria-hidden="true">🎉</span> Target tercapai</b>' : t.perDay * t.days >= t.goal ? `Perkiraan akhir bulan <b>${money(Math.round(t.perDay * t.days / 1000) * 1000)}</b>, di atas target.` : `Perlu <b>${money(Math.ceil(left / days / 1000) * 1000)}</b> per hari, sekarang rata-rata ${money(Math.round(t.perDay / 1000) * 1000)}.`;
   } else if (t && A.role === 'admin') act = '<button class="btn sm" data-ic="edit" type="button" id="tgEdit">Isi target</button>';
   if (t && t.goal && A.role === 'admin') act += '<button class="btn sm sx-tg" data-ic="edit" type="button" id="tgEdit" aria-label="Ubah target" title="Ubah target"></button>';
   return sx('hot k-om', 'Omset', ['payments', 'Buka pembayaran'], `<div class="sx-n">${money(omset)}</div><div class="sx-s sx-d">${d.orders} pesanan</div>${v}<div class="sx-do">${act}</div>`);
+}
+/** Confetti from both sides of the Omset card, the first time this device sees the month's target reached. */
+function party(card, month) {
+  if (!card || still()) return;
+  try { if (localStorage.getItem('omsetParty') === month) return; localStorage.setItem('omsetParty', month); } catch (e) { return; }
+  const r = card.getBoundingClientRect(), col = ['#ffd166', '#ffffff', '#f4a0ae', '#8ecae6', '#95d5b2'], box = document.createElement('div');
+  box.id = 'party'; box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:95'; // on the body: a redraw of the page leaves it
+  for (let n = 0; n < 80; n++) {
+    const p = document.createElement('i'), left = n % 2, dx = (left ? 1 : -1) * (30 + Math.random() * r.width * .6), up = 60 + Math.random() * 150, turn = (Math.random() - .5) * 900;
+    p.style.cssText = 'position:absolute;width:7px;height:12px;border-radius:2px;left:' + (left ? r.left : r.right - 7) + 'px;top:' + (r.top + r.height * .65) + 'px;background:' + col[n % col.length];
+    box.append(p);
+    p.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .7}px,${-up}px) rotate(${turn * .4}deg)`, opacity: 1, offset: .4 }, { transform: `translate(${dx}px,${-up + 220}px) rotate(${turn}deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 600, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 2300);
 }
 function sxProfit(p) {
   if (!p) return '';
@@ -3685,6 +3699,7 @@ async function vOverview() {
         <div class="seg vtabs" id="rpSeg">${REP_VIEWS.map(v => `<button type="button" data-v="${v[0]}" class="${A.rep.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
         <div id="rpBody">${SK.rows()}</div></details>`;
     $('#ovBody').onclick = e => { const b = e.target.closest('[data-go]'); if (b) ovGo(b.dataset.go); };
+    const tg = plus.target; if (tg && tg.goal && tg.omset >= tg.goal) setTimeout(() => party($('.k-om'), tg.month), 600); // after the cards have come in
     $('#rpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.rep.view = b.dataset.v; $$('#rpSeg button').forEach(x => x.classList.toggle('on', x === b)); paintReport(); };
     if (A.rep.data) rpShow();
     $('.sxd').ontoggle = e => { if (!e.target.open || e.target !== e.currentTarget) return; const l = [$('#rpSeg'), ...$$('#rpBody .nrow>*,#rpBody tbody>tr')]; const low = l.filter(x => x.getBoundingClientRect().top > innerHeight - 60); stagger(l.filter(x => !low.includes(x))); low.forEach(x => seen.observe(x)); };
