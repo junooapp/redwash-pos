@@ -16,3 +16,18 @@ self.addEventListener('fetch', e => {
   e.waitUntil(net.catch(() => {})); // a late answer is still saved, for the next opening
   e.respondWith(Promise.race([net, slow]).catch(saved));
 });
+// Notifications of the Back Office (Pengaturan, "Notifikasi di HP ini"). Something is always shown: an iPhone takes the permission back otherwise.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(m.title || 'Red Wash Laundromat', { body: m.body || 'Buka Back Office', tag: m.tag, icon: 'admin-icon-192.png', data: { go: m.go || '' } }));
+});
+self.addEventListener('notificationclick', e => {
+  const go = (e.notification.data || {}).go || '';
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const w = l.find(c => /\/admin(\.html)?$/.test(new URL(c.url).pathname));
+    const open = () => self.clients.openWindow('admin.html' + (go ? '#' + go : ''));
+    return w ? w.focus().then(() => w.postMessage({ go })).catch(open) : open();
+  }));
+});
