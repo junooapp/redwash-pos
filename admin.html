@@ -2909,7 +2909,7 @@ function apvTxt(q) {
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
   if (q.kind === 'topup') return ['Batalkan deposit ' + money(q.disc), [q.name, q.method]];
   if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ', uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
-  if (q.free) return ['Layanan Rp 0: ' + q.freeTxt + (q.disc > 0 ? ', dan diskon ' + money(q.disc) : ''), [q.name, 'total jadi ' + money(q.sub - q.disc)]];
+  if (q.free || q.custom) return [[q.free && 'Layanan Rp 0: ' + q.freeTxt, q.custom && 'Layanan custom ' + money(q.custom), q.disc > 0 && 'diskon ' + money(q.disc)].filter(Boolean).join(', dan '), [q.customTxt, q.name, 'total jadi ' + money(q.sub - q.disc)]];
   return ['Diskon' + (q.sub ? ' ' + Math.round(q.disc / q.sub * 100) + '%' : '') + ', ' + money(q.disc), ['Batas ' + q.limit + '%', q.name, q.sub ? 'total jadi ' + money(q.sub - q.disc) : '']];
 }
 function paintApv(list) {

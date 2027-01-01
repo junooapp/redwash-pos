@@ -2846,6 +2846,7 @@ const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.sett
 const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
 const voidAsk = () => !isBoss() && defOn(S.settings.VoidAskOn); // cancelling needs an approval from Back Office
 const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
+const CUSTOM_MAX = 50000; // typed prices above this, added up, need Back Office (worker/src/pos.js has the same number)
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* Sends the request to Back Office and waits for the answer there. Resolves with an approval token, or '' when withdrawn, refused or too late. */
 async function askApproval(text, what) {
@@ -3646,9 +3647,10 @@ function startPay() {
       const same = JSON.stringify(Object.assign({}, payload, { priceMs: 0, customer: [cust.name, cust.phone], notes: noteStr() })); // not the id: a second lookup can fill it in; not the loads: another label count is still the same order
       if (same !== refFor) { refFor = same; tok = ''; clientRef = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
       const over = needApprove(t), free = isBoss() ? [] : S.cart.filter(i => !i.custom && !(i.price > 0));
-      if (over || free.length) { // cashier discount above the limit, or a service without a price: answered in Back Office
-        if (!navigator.onLine) throw new Error((free.length ? 'Layanan Rp 0' : 'Diskon di atas batas') + ' butuh persetujuan dan internet');
-        tok = tok || await askApproval([free.length ? 'Layanan Rp 0: ' + free.map(i => i.name).join(', ') + '.' : '', over ? 'Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.' : ''].filter(Boolean).join(' '), { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '', free: free.map(i => i.serviceId) });
+      const own = isBoss() ? [] : S.cart.filter(i => i.custom), big = own.reduce((a, i) => a + Math.round(i.price * i.qty), 0) > CUSTOM_MAX;
+      if (over || free.length || big) { // cashier discount above the limit, a service without a price or a high typed price: answered in Back Office
+        if (!navigator.onLine) throw new Error((free.length ? 'Layanan Rp 0' : big ? 'Layanan custom di atas ' + money(CUSTOM_MAX) : 'Diskon di atas batas') + ' butuh persetujuan dan internet');
+        tok = tok || await askApproval([free.length ? 'Layanan Rp 0: ' + free.map(i => i.name).join(', ') + '.' : '', big ? 'Layanan custom di atas ' + money(CUSTOM_MAX) + ': ' + own.map(i => i.name).join(', ') + '.' : '', over ? 'Diskon ' + money(t.disc) + ' melebihi batas ' + maxDiscPct() + '%.' : ''].filter(Boolean).join(' '), { kind: 'discount', ref: clientRef, disc: t.disc, sub: t.sub, name: (cust && cust.name) || '', free: free.map(i => i.serviceId), custom: big ? own.map(i => ({ name: i.name, price: i.price, qty: Number(i.qty) })) : [] });
         if (!tok) throw new Error('AUTH'); // cancelled: stays silent
       }
       payload.clientRef = clientRef; payload.approveToken = tok;
