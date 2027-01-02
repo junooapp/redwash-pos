@@ -660,6 +660,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   display:inline-flex;align-items:center;padding:var(--s-h) var(--s-2);border-radius:var(--r-pill);
   font:700 12px/1.25 var(--font-sans);background:var(--fill);color:var(--muted);white-space:nowrap;
 }
+.m-i.m-i.m-i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;vertical-align:middle}.m-i svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .b-Received{background:var(--info-soft);color:var(--info)}
 .b-Washing,.b-Partial,.b-Scheduled{background:var(--warn-soft);color:var(--warn)}
 .b-Ready,.b-Paid,.b-Live{background:var(--ok-soft);color:var(--ok)}
@@ -6303,13 +6304,14 @@ function editGreets(done) {
   const G = grList(A.settings), now = ymd(new Date()), GA = grAuto(), own = g => /^c\d/.test(g.id);
   const dm = d => +d.slice(8, 10) + ' ' + MON3[+d.slice(5, 7) - 1];
   const when = g => { if (!g.start) return 'Belum ada tanggal'; const a = grAdd(g.start, -g.before), b = grAdd(g.end || g.start, g.after); return 'Tampil ' + (a === b ? dm(a) : dm(a) + ' – ' + dm(b)) + (g.yearly ? ', tiap tahun' : ' ' + b.slice(0, 4)); };
+  const src = (auto, cls) => `<span class="${cls} m-i" role="img" aria-label="${auto ? 'Otomatis' : 'Manual'}" title="${auto ? 'Otomatis' : 'Manual'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${auto ? 'M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z' : 'M4 20h4L19 9l-4-4L4 16v4M13.5 6.5l4 4'}"/></svg></span>`;
   const m = openModal(`<h3>Atur ucapan hari raya</h3>
-    <p class="hint" style="margin:0 0 var(--s-4)">Tanggal bertanda Otomatis mengikuti kalender hari libur.${GA.at ? ' Terakhir dicek ' + esc(fmtDT(GA.at)) + '.' : ''}</p>
+    <p class="hint" style="margin:0 0 var(--s-4)">Tanggal bertanda ${src(true, 'badge b-Live')} mengikuti kalender hari libur.${GA.at ? ' Terakhir dicek ' + esc(fmtDT(GA.at)) + '.' : ''}</p>
     <div id="grList"></div>
     <button class="btn sm" data-ic="plus" id="grAdd" type="button">Tambah ucapan</button>
     <div class="acts"><button class="btn" data-ic="close" id="grNo" type="button">Batal</button><button class="btn primary" data-ic="save" id="grOk" type="button">Simpan ucapan</button></div>`);
   const badges = g => grMissing([g], now).length ? '<span class="badge b-Partial">Isi tanggal baru</span>' : grOdd(g, now) ? '<span class="badge b-Partial">Cek tanggal</span>'
-    : own(g) || g.yearly ? '' : g.manual ? '<span class="badge b-Received">Manual</span>' : '<span class="badge b-Live">Otomatis</span>';
+    : own(g) || g.yearly ? '' : g.manual ? src(false, 'badge b-Received') : src(true, 'badge b-Live');
   const canAuto = g => !own(g) && !g.yearly && (g.manual || grOdd(g, now));
   const autoTxt = g => 'Pakai tanggal otomatis' + (GA.dates[g.id] ? ' (' + dm(GA.dates[g.id][0]) + ' ' + GA.dates[g.id][0].slice(0, 4) + ')' : '');
   const row = (g, i) => `<div class="gr-it" data-i="${i}">
@@ -7647,11 +7649,13 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .item:active{background:var(--wash);transform:scale(.99)}
 .item.sel{background:var(--pine-w)}
 .item.sel::after,.item.sel+.item::after{display:none}
-.item .i-l{min-width:0;display:grid;gap:2px}
-.item .i-top{display:flex;align-items:center;gap:8px;min-width:0}
-#m-list .i-top{flex-wrap:wrap}
+.item .i-l{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px} /* one row; a part goes down only when it has no room */
+.item .i-top{display:contents}
+.m-i.m-i.m-i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;vertical-align:middle}.m-i .ic{width:12px;height:12px}.m-src{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}.m-src .ic{width:14px;height:14px;color:var(--mute)}
+.m-hero{display:flex;align-items:center;justify-content:space-between;gap:12px}.m-hero>div{display:grid;gap:4px;min-width:0}.m-lg{display:grid;grid-template-columns:10px auto 1fr;align-items:center;gap:6px 8px;margin-top:6px;font-size:var(--fs-xs);color:var(--hero-sub)}.m-lg i{width:10px;height:10px;border-radius:3px}.m-lg b{color:var(--hero-ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.m-ring{flex:none;width:clamp(92px,30vw,120px);height:auto}.m-ring text{fill:var(--hero-ink);text-anchor:middle;font:700 20px var(--font-disp);letter-spacing:-.02em}.m-ring .s{fill:var(--hero-sub);font-size:11px;font-weight:600;letter-spacing:0}
 @media(max-width:379px){#m-list .i-r .muted{display:none}} /* MDR: amount and both pills on one line; an amount is never cut */
-.item .i-top b{font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .i-top b{max-width:100%;font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .i-sub{font-size:var(--fs-xs);color:var(--mute);font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .i-r{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
 .item .i-r strong{font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
@@ -7726,7 +7730,7 @@ dialog .actions{padding:0;border:0}
 .rp-kb.neg{color:var(--red)}
 .krow{display:flex;align-items:center;gap:8px;padding:8px 2px;position:relative}
 .krow+.krow::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--line)}
-.krow .kd{flex:1;min-width:0;display:grid;gap:1px}
+.krow .kd{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px}
 .krow .kd b{font-size:var(--fs-sm)}
 .krow .kd small{font-size:var(--fs-xs);color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
 .rtabw{overflow-x:auto;margin:0 -16px;padding:0 16px}
@@ -7741,7 +7745,7 @@ dialog .actions{padding:0;border:0}
 .rtab tr.r{cursor:pointer}
 .rtab tr.r:active td{background:var(--wash)}
 .rtab tr.sel td{background:var(--pine-w)}
-.rtab .ds{display:block;color:var(--mute);font-size:var(--fs-xs);font-weight:500}
+.rtab .ds{display:inline-block;max-width:100%;margin-left:8px;color:var(--mute);font-size:var(--fs-xs);font-weight:500}
 .rtab .olp{background:var(--wash);color:var(--mute)}
 .rtab tr.c td{border-bottom:0;padding-bottom:2px}
 .rtab tr.s td{border-bottom:0;padding:1px 4px 3px;color:var(--mute);font-size:var(--fs-xs);font-weight:600}
@@ -7995,6 +7999,7 @@ html .w-act .btn.pri,html.wide .btn.pri{background:linear-gradient(135deg,color-
 .w-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.w-t :is(th,td){padding:8px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .w-t th{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;background:color-mix(in oklch,var(--acc-soft,var(--wash)) 40%,var(--surface))}.w-t .r{text-align:right;white-space:nowrap}.w-t tbody tr:last-child td{border-bottom:0}.w-x .w-t td:first-child{white-space:nowrap}.w-x .w-t :is(th,td){padding-inline:12px}.w-x .w-t :is(th,td):first-child{padding-left:16px}
 .w-t small{display:block;color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}.w-t tr[data-id]{cursor:pointer}.w-t tr[data-id]:where(.mouse *):hover td{background:var(--wash)}.w-t tr[data-id]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.w-t small.ds{display:inline-block;max-width:100%;margin-left:8px}
 .w-t.mn :is(th,td){padding-inline:8px}.w-t.mn tr.tot td{font-weight:700}.w-t .icon-btn{width:32px;height:32px;margin:-4px 0}:is(.w-t,.krow,.rkc-r,.psr) .icon-btn.icon-btn[aria-label^=Hapus]{border:1px solid var(--bad-rule);border-radius:50%;background:var(--bad-soft);color:var(--bad)}
 .w-l{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.w-l:where(.mouse *):hover,.w-l.on{color:var(--acc)}.w-t th .w-l{display:inline-flex;align-items:center;gap:4px}.w-t th .w-l .ic{width:12px;height:12px}
 .w-x{overflow-x:auto}.w-s{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13px}
@@ -8194,6 +8199,9 @@ const pgNav = (p, n, b = 0) => {
   return `<nav class="pgn" aria-label="Halaman">${ar(p - 1, 'Sebelumnya', 'M15 6l-6 6 6 6')}${l.map(i => i < 0 ? '<span aria-hidden="true">…</span>' : `<button type="button" data-pg="${i + b}" aria-label="Halaman ${i + 1}"${i === p ? ' class="on" aria-current="page"' : ''}>${i + 1}</button>`).join('')}${ar(p + 1, 'Berikutnya', 'M9 6l6 6-6 6')}</nav>`;
 };
 const ic = (n, c) => `<svg class="ic${n === 'plus' ? ' ic-plus' : ''} ${c || ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+/* The mark for a row the system filled in (bolt) or a person typed (pencil): an icon in place of the word. */
+const icPill = (i, t, cls = 'badge n') => `<span class="${cls} m-i" role="img" aria-label="${t}" title="${t}">${ic(i)}</span>`;
+const srcPill = (auto, cls, t = auto ? 'Otomatis' : 'Manual') => icPill(auto ? 'zap' : 'pencil', t, cls);
 const sum = (a, k) => a.reduce((t, r) => t + (+r[k] || 0), 0);
 function diffMin(a, b) {
   if (!a || !b) return null;
@@ -9008,7 +9016,7 @@ const needOf = (n, t, os) => { const l = os.map(o => jadOf(n, o)).filter(Boolean
 const isShort = r => r.menit < needOf(r.nama, r.tanggal, [olOf(r)]);
 const shortDay = (n, o, t) => o.dm[t] < needOf(n, t, [...o.ol[t]]);
 /* filled by the server and not changed since: its id holds the hours it was made with */
-const autoBadge = r => String(r.id).startsWith(`auto-${r.tanggal}-${r.masuk}-${r.pulang}-`) && !r.kasbon ? '<span class="badge n">Otomatis</span>' : '';
+const autoBadge = r => String(r.id).startsWith(`auto-${r.tanggal}-${r.masuk}-${r.pulang}-`) && !r.kasbon ? srcPill(true) : '';
 /* "Min–Rab 07:00–16:00", "Kam–Sab 07:00–12:00": days next to each other with the same hours on one line */
 const jadTxt = jam => {
   const d = String(jam).split(','), h = x => x ? x.replace('-', '–') : 'libur', st = d.findIndex((x, i) => x !== d[(i + 6) % 7]), l = [];
@@ -9348,6 +9356,18 @@ function mOld(m) {
   s.style.setProperty('--n', s.querySelectorAll('button').length);
 }
 const isTopup = r => String(r.id).startsWith('topup-'); // the server adds these by itself (ops.js); their total stays apart from the transactions
+/* The total MDR as a ring: a share per method, deposits apart. Each keeps its own colour; a tiny share stays visible. */
+const MDR_COL = {QRIS: '#ffdfe6', 'Debit Bank BCA': '#e8788f', Deposit: '#d9a441'};
+const mdrParts = (by, dep) => { const ks = mOrder(by), v = k => by[k].p, own = ks.filter(k => MDR_COL[k] && v(k) > 0), rest = ks.filter(k => !MDR_COL[k]).reduce((a, k) => a + v(k), 0);
+  return own.map(k => [mShort(k), v(k), MDR_COL[k]]).concat(dep > 0 ? [['Deposit', dep, MDR_COL.Deposit]] : [], rest > 0 ? [['Lainnya', rest, '#8fb8ff']] : []); };
+const mdrRing = ps => {
+  const R = 49.5, W = 13, tot = ps.reduce((a, x) => a + x[1], 0), top = ps.reduce((a, x) => x[1] > a[1] ? x : a), cap = ps.length > 1 ? (W + 4) / 2 / R : 0, least = cap * 2 + .04;
+  const xy = a => (Math.sin(a) * R).toFixed(2) + ' ' + (-Math.cos(a) * R).toFixed(2);
+  let an = ps.map(x => Math.max(least, x[1] / tot * 2 * Math.PI)); const big = an.indexOf(Math.max(...an)); an[big] -= an.reduce((a, v) => a + v, 0) - 2 * Math.PI;
+  let a = 0; const arcs = ps.length === 1 ? `<circle r="${R}" stroke="${ps[0][2]}"/>` : ps.map((x, i) => { const b = a + an[i], d = `<path d="M${xy(a + cap)}A${R} ${R} 0 ${an[i] - 2 * cap > Math.PI ? 1 : 0} 1 ${xy(b - cap)}" stroke="${x[2]}"/>`; a = b; return d; }).join('');
+  const pc = Math.round(top[1] / tot * 100);
+  return `<svg class="m-ring" viewBox="-56 -56 112 112" role="img" aria-label="${ps.map(x => esc(x[0]) + ' ' + Math.round(x[1] / tot * 100) + '%').join(', ')}"><g fill="none" stroke-width="${W}" stroke-linecap="round">${arcs}</g><text y="1">${ps.length > 1 && pc === 100 ? '>99' : pc}%</text><text class="s" y="17">${esc(top[0])}</text></svg>`; };
+const isPay = r => String(r.id).startsWith('pay-'); // added by the server after a payment
 const mdr = {
   day: rs => { const by = {}, tu = rs.filter(isTopup); rs.filter(r => !isTopup(r)).forEach(r => by[r.metode] = (by[r.metode] || 0) + r.nominal);
     return mOrder(by).map(k => `<span>${esc(mShort(k))} ${rp(by[k])}</span>`).join('') + (tu.length ? '<span>Deposit ' + rp(sum(tu, 'nominal')) + '</span>' : '') + '<span>MDR ' + rp(sum(rs, 'potongan')) + '</span>'; },
@@ -9356,7 +9376,7 @@ const mdr = {
     ${dateFld(p)}
     ${fld('Nominal', moneyEl(p + '-nominal'))}
     ${fld('Metode pembayaran', segEl(p + '-metode', mList().map(m => ({v: m, l: m === 'Debit Bank BCA' ? 'Debit BCA' : mShort(m), i: mIcon(m)}))))}
-    ${fld('MDR <span class="badge n" id="m-flag">Otomatis</span>', `${moneyEl(p + '-potongan')}<div class="hint" id="${p}-rule"></div><div class="chips" id="${p}-pc"></div>`)}`,
+    ${fld('MDR <span id="m-flag"></span>', `${moneyEl(p + '-potongan')}<div class="hint" id="${p}-rule"></div><div class="chips" id="${p}-pc"></div>`)}`,
   init(c) {
     const {el} = c; c.dateChips(); c.manual = false;
     const auto = () => { setM(el('potongan'), mdrCalc(getM(el('nominal')), segGet('m-metode'))); c.manual = false; this.refresh(c); };
@@ -9366,7 +9386,7 @@ const mdr = {
   },
   refresh(c) {
     const {el} = c, m = segGet('m-metode') || 'QRIS';
-    const f = $('m-flag'); f.textContent = c.manual ? 'Diubah manual' : 'Otomatis'; f.className = 'badge ' + (c.manual ? 'y' : 'n');
+    $('m-flag').innerHTML = c.manual ? srcPill(false, 'badge y', 'Diubah manual') : srcPill(true);
     el('rule').textContent = mdrRule(m);
     const pot = getM(el('potongan'));
     renderChips(el('pc'), [
@@ -9384,13 +9404,13 @@ const mdr = {
     return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan'))};
   },
   item: r => ({
-    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>` + (isTopup(r) ? `<span class="badge n">Deposit</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : ''),
+    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>` + (isTopup(r) ? icPill('wallet', 'Deposit') : srcPill(isPay(r))),
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
   wtest: (r, k) => k === 'topup' ? isTopup(r) : !isTopup(r) && r.metode === k,
   wcols: [['Metode'], ['Asal'], ['Nominal', 'r'], ['MDR', 'r'], ['Setelah MDR', 'r']],
   wsums: rs => ['Nominal <b>' + rp(sum(rs, 'nominal')) + '</b>', 'MDR <b>' + rp(sum(rs, 'potongan')) + '</b>'],
-  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${esc(mShort(r.metode))}</span>`, isTopup(r) ? 'Deposit' : String(r.id).startsWith('pay-') ? 'Otomatis' : 'Manual', rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
+  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${esc(mShort(r.metode))}</span>`, `<span class="m-src">${isTopup(r) ? ic('wallet') + 'Deposit' : isPay(r) ? ic('zap') + 'Otomatis' : ic('pencil') + 'Manual'}</span>`, rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
   wide(all, key, c) {
     const p = this.summary(all, key, c, true), tot = o => Object.values(o).reduce((a, v) => a + v, 0), t = today(), days = c.more ? p.days : p.days.slice(0, 5), rest = p.days.length - 5, now = key === t.slice(0, 7);
     const last = now ? t : p.days[0], pc = v => Math.round(v / (p.totN || 1) * 100) + '%', rate = (a, b) => `<small>${pctTxt(a / (b || 1))}%</small>`;
@@ -9406,8 +9426,8 @@ const mdr = {
     const by = {}; rs.forEach(r => { const o = by[r.metode] || (by[r.metode] = {n: 0, t: 0, p: 0}); o.n++; o.t += r.nominal; o.p += r.potongan; });
     const totN = sum(rs, 'nominal'), totF = sum(rs, 'potongan');
     const ms = mOrder(Object.fromEntries(Object.keys(by).map(k => [k, by[k].t]))), COL = Object.fromEntries(ms.map((k, i) => [k, 'var(--c-bar' + (i % 3 + 1) + ')']));
-    const kpis = `<div class="bento">
-      <div class="btile hero"><small>${ic('percent')}MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF + topF)}</strong><em>${all.length ? `Transaksi ${rp(totF)}<br>Deposit ${rp(topF)}` : 'Belum ada data'}</em></div>
+    const pts = mdrParts(by, topF), kpis = `<div class="bento">
+      <div class="btile hero m-hero"><div><small>${ic('percent')}MDR</small><strong style="font-size:var(--fs-xl)">${cn(totF + topF)}</strong>${pts.length ? `<div class="m-lg">${pts.map(x => `<i style="background:${x[2]}"></i><span>${esc(x[0])}</span><b>${rp(x[1])}</b>`).join('')}</div>` : `<em>${all.length ? 'Belum ada potongan' : 'Belum ada data'}</em>`}</div>${pts.length ? mdrRing(pts) : ''}</div>
       <div class="btile card"><small>${ic('coins')}Transaksi</small><strong>${cn(totN)}</strong><em>${rs.length} transaksi</em></div>
       <div class="btile card"><small>${ic('wallet')}Deposit Saldo</small><strong>${cn(topN)}</strong><em>${tu.length} transaksi</em></div>
     </div>`;
@@ -9771,7 +9791,7 @@ const report = {
       $('rk-in').innerHTML = ic('plus') + rp(kasAmt()); $('rk-ed').hidden = OX().role !== 'admin';
       $('rk-lbl').textContent = 'Uang Kas (s/d ' + MONTHS[rm - 1].slice(0, 3) + ' ' + ry + ')';
       $('rk-amt').textContent = (bal < 0 ? '-' : '') + rp(Math.abs(bal)); $('rk-amt').classList.toggle('neg', bal < 0);
-      $('rk-hist').innerHTML = shown.length ? shown.map(r => `<div class="krow"><span class="badge ${r.jenis === 'Keluar' ? 'r' : 'g'}">${ic(r.jenis === 'Keluar' ? 'up' : 'down')}${r.jenis === 'Keluar' ? 'Keluar' : 'Masuk'}</span><div class="kd"><b>${rp(r.nominal)}</b><small>${esc(fmtDate(r.tanggal))}${r.ket ? '\n' + esc(r.ket) : ''}</small></div><button type="button" class="icon-btn"${isShut('Kas', r.tanggal) ? ' hidden' : ''} data-kdel="${esc(r.id)}" aria-label="Hapus">${ic('trash')}</button></div>`).join('')
+      $('rk-hist').innerHTML = shown.length ? shown.map(r => `<div class="krow"><span class="badge ${r.jenis === 'Keluar' ? 'r' : 'g'}">${ic(r.jenis === 'Keluar' ? 'up' : 'down')}${r.jenis === 'Keluar' ? 'Keluar' : 'Masuk'}</span><div class="kd"><b>${rp(r.nominal)}</b><small>${esc(fmtDate(r.tanggal))}</small>${r.ket ? `<small>${esc(r.ket)}</small>` : ''}</div><button type="button" class="icon-btn"${isShut('Kas', r.tanggal) ? ' hidden' : ''} data-kdel="${esc(r.id)}" aria-label="Hapus">${ic('trash')}</button></div>`).join('')
         + (rs.length > 8 ? `<button type="button" class="btn sm" data-ic="${kAll ? 'close' : 'down'}" id="rk-more">${kAll ? 'Ringkas' : 'Lihat semua (' + rs.length + ')'}</button>` : '')
         : `<div class="empty" style="padding:16px">${ic('inbox')}<div>Belum ada riwayat kas.</div></div>`;
     }
@@ -9840,7 +9860,7 @@ const report = {
         const tot = sum(l.filter(r => r.kategori !== (j === 'Pengeluaran' ? 'Deposit Daus' : 'Sewa Tempat TL')), 'nominal'); // shown in the list, but not part of Ringkasan
         return l.length ? `<tr class="g ${c}"><td colspan="2">${j}</td><td class="n">${num(tot)}</td></tr>` + l.map(r => r.v
           ? `<tr class="v"><td class="d">${r.src}</td><td class="k">${esc(r.kategori)}${RP_TL_ALWAYS.includes(r.kategori) ? '<span class="tlp">TL</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`
-          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isAutoL(r) ? '<span class="tlp">Otomatis</span>' : ''}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMany() ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}${r.ket ? '<small class="ds">' + esc(r.ket) + '</small>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
+          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isAutoL(r) ? srcPill(true, 'tlp') : ''}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMany() ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}${r.ket ? '<small class="ds">' + esc(r.ket) + '</small>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
       };
       $('rr-tb').innerHTML = grp('Pemasukan', 'in') + grp('Pengeluaran', 'out') || `<tr><td colspan="3"><div class="empty" style="padding:16px">${ic('inbox')}<div>Belum ada data bulan ini.</div></div></td></tr>`;
       $('rr-cnt').textContent = (rs.filter(r => !rpIsAuto(r)).length + vr.length) + ' catatan';
@@ -9883,7 +9903,7 @@ const report = {
       const v = R.ps, sp = R.sp, who = esc((v.pihak[v.penerima] || {}).nama || ''), prof = $('ps-sp').hidden ? '' : `<div class="w-c pd"><h3>Pembagian Profit<button type="button" class="btn" data-ic="edit" data-w="ps">Ubah</button></h3><table class="w-t mn"><tbody>${[['Laba kotor', sg2(R.gross)], [`Bonus ${who}<small>${pcTxt(v.bonus)}% dari Laundry</small>`, sg2(sp.bonus)], [`Dibagi ${v.pihak.length} pihak`, sg2(Math.round(sp.pool))]].concat(v.pihak.map((p, i) => [`${esc(p.nama)}<small>${pcTxt(p.persen)}%</small>`, sg2(sp.sh[i])]), [[`<b>Pembagian ${who}</b><small>Bonus ${sg2(sp.bonus)}, gaji ${rp(v.gaji)} dan bagian ${sg2(sp.sh[v.penerima] || 0)}</small>`, `<b class="${sp.wendy < 0 ? 'neg' : 'pos'}">${sg2(sp.wendy)}</b>`]]).map(x => `<tr><td>${x[0]}</td><td class="r">${x[1]}</td></tr>`).join('')}</tbody></table>${v.mulai ? `<div class="w-h">Berlaku sejak ${MONTHS[+v.mulai.slice(5, 7) - 1]} ${v.mulai.slice(0, 4)}.</div>` : ''}</div>`;
       const side = prof + (many ? `<div class="w-c pd"><h3>Per outlet</h3><table class="rtab"><tbody>${$('ro-tb').innerHTML}</tbody></table></div>` : ''), show = l.filter(r => !wtab || r.jenis === wtab).sort((a, b) => !!a.v - !!b.v || (a.v ? 0 : String(b.tanggal).localeCompare(String(a.tanggal)))), cols = [['Tanggal']].concat(many ? [['Outlet']] : [], [['Kategori'], ['Jenis'], ['Jumlah', 'r']]);
       wPut(P[1], ''); // the tabs stand above the list, inside its column
-      wPut(P[2], `<div class="${side ? 'w-r' : ''}"><div>${wTabs([['', 'Semua'], ['Pemasukan', 'Pemasukan'], ['Pengeluaran', 'Pengeluaran']], wtab, OX().role === 'admin' ? '<button type="button" class="btn" data-ic="adjust" data-w="cat">Atur kategori</button>' : '')}${wTable([show.length + ' catatan', `Pemasukan <b class="pos">${rp(R.pend)}</b>`, `Pengeluaran <b class="neg">${rp(R.peng)}</b>`], cols, show, r => { const tl = r.v ? RP_TL_ALWAYS.includes(r.kategori) : isTL(r), up = r.jenis === 'Pemasukan'; return `<tr${r.v ? '' : ` data-id="${esc(r.id)}" tabindex="0"`}>${[r.v ? 'Otomatis' : dayLabel(r.tanggal)].concat(many ? [r.v ? '' : esc(olName(olOf(r)))] : [], [`<b>${esc(r.kategori)}</b>${!r.v && isAutoL(r) ? ' <span class="badge n">Otomatis</span>' : ''}${tl ? ' <span class="badge n">TL</span>' : ''}${r.ket ? `<small>${esc(r.ket)}</small>` : ''}`, `<span class="badge ${up ? 'g' : 'r'}">${r.jenis}</span>`, `<b class="${up ? 'pos' : ''}">${rp(r.nominal)}</b>`]).map((x, i) => `<td class="${cols[i][1] || ''}">${x}</td>`).join('')}</tr>`; })}</div>${side ? `<div>${side}</div>` : ''}</div>`);
+      wPut(P[2], `<div class="${side ? 'w-r' : ''}"><div>${wTabs([['', 'Semua'], ['Pemasukan', 'Pemasukan'], ['Pengeluaran', 'Pengeluaran']], wtab, OX().role === 'admin' ? '<button type="button" class="btn" data-ic="adjust" data-w="cat">Atur kategori</button>' : '')}${wTable([show.length + ' catatan', `Pemasukan <b class="pos">${rp(R.pend)}</b>`, `Pengeluaran <b class="neg">${rp(R.peng)}</b>`], cols, show, r => { const tl = r.v ? RP_TL_ALWAYS.includes(r.kategori) : isTL(r), up = r.jenis === 'Pemasukan'; return `<tr${r.v ? '' : ` data-id="${esc(r.id)}" tabindex="0"`}>${[r.v ? '<span class="m-src">' + ic('zap') + 'Otomatis</span>' : dayLabel(r.tanggal)].concat(many ? [r.v ? '' : esc(olName(olOf(r)))] : [], [`<b>${esc(r.kategori)}</b>${!r.v && isAutoL(r) ? ' ' + srcPill(true) : ''}${tl ? ' <span class="badge n">TL</span>' : ''}${r.ket ? `<small class="ds">${esc(r.ket)}</small>` : ''}`, `<span class="badge ${up ? 'g' : 'r'}">${r.jenis}</span>`, `<b class="${up ? 'pos' : ''}">${rp(r.nominal)}</b>`]).map((x, i) => `<td class="${cols[i][1] || ''}">${x}</td>`).join('')}</tr>`; })}</div>${side ? `<div>${side}</div>` : ''}</div>`);
     }
     wd.addEventListener('click', e => {
       const at = q => e.target.closest(q); let b;
@@ -10080,7 +10100,7 @@ const report = {
         <div class="rkc-l" id="rkc-l"></div><div class="rkc-a"><div class="inp"><input id="rkc-i" maxlength="20" autocomplete="off" placeholder="Kategori baru" aria-label="Kategori baru"></div><button type="button" class="btn" id="rkc-a">${ic('plus')}Tambah kategori</button></div><p class="psd-e" id="rkc-e" role="alert" hidden></p>`;
       segSet('rkc-j', j);
       const say = m => { $('rkc-e').textContent = m || ''; $('rkc-e').hidden = !m; };
-      const drawC = () => { const au = RP_AUTO[j]; $('rkc-l').innerHTML = '<div class="rkc-h"><span>TL</span></div>' + rpSort([...new Set(W[j].concat(au))]).map(n => `<div class="rkc-r" data-r="${esc(n)}"><div><b>${esc(n)}</b>${au.includes(n) ? '<span class="rkc-p">Otomatis</span>' : ''}</div>${n === 'Sewa Tempat CAPGO' ? '<i></i>' : `<label class="rkc-s"><input type="checkbox" role="switch" data-tl="${esc(n)}" aria-label="Hitung ${esc(n)} di laporan TL"${TL[j].has(n) ? ' checked' : ''}${TL_LOCK.includes(n) ? ' disabled' : ''}><span></span></label>`}${RP_KEEP.includes(n) || au.includes(n) ? '' : `<button type="button" class="icon-btn" data-n="${esc(n)}" aria-label="Hapus kategori ${esc(n)}">${ic('trash')}</button>`}</div>`).join(''); };
+      const drawC = () => { const au = RP_AUTO[j]; $('rkc-l').innerHTML = '<div class="rkc-h"><span>TL</span></div>' + rpSort([...new Set(W[j].concat(au))]).map(n => `<div class="rkc-r" data-r="${esc(n)}"><div><b>${esc(n)}</b>${au.includes(n) ? srcPill(true, 'rkc-p') : ''}</div>${n === 'Sewa Tempat CAPGO' ? '<i></i>' : `<label class="rkc-s"><input type="checkbox" role="switch" data-tl="${esc(n)}" aria-label="Hitung ${esc(n)} di laporan TL"${TL[j].has(n) ? ' checked' : ''}${TL_LOCK.includes(n) ? ' disabled' : ''}><span></span></label>`}${RP_KEEP.includes(n) || au.includes(n) ? '' : `<button type="button" class="icon-btn" data-n="${esc(n)}" aria-label="Hapus kategori ${esc(n)}">${ic('trash')}</button>`}</div>`).join(''); };
       $('rkc-l').onchange = e => { const n = e.target.dataset.tl; if (n) TL[j][e.target.checked ? 'add' : 'delete'](n); };
       drawC();
       $('rkc-j').addEventListener('segchange', () => { j = segGet('rkc-j') || j; say(''); drawC(); });
