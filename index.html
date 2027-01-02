@@ -2843,13 +2843,14 @@ const tierOffAmt = base => (PCTX.tier && PCTX.cat === 'Member') ? Math.max(0, Ma
 const maxDiscPct = () => { if (!alertsOn()) return null; const v = String(S.settings.MaxDiscPct == null ? '' : S.settings.MaxDiscPct).trim(); return v === '' ? null : Number(v); };
 const isBoss = () => !!(S.user && S.user.role && S.user.role !== 'cashier'); // admin, manager, supervisor
 const voidAsk = () => !isBoss() && defOn(S.settings.VoidAskOn); // cancelling needs an approval from Back Office
+const reprintAsk = () => !isMgrUp() && defOn(S.settings.ReprintAskOn); // printing an old receipt again needs one too, also for a supervisor
 const isMgrUp = () => !!(S.user && (S.user.role === 'admin' || S.user.role === 'manager')); // may change a past day's Tutup Kasir
 const CUSTOM_MAX = 50000; // typed prices above this, added up, need Back Office (worker/src/pos.js has the same number)
 const needApprove = t => { const m = maxDiscPct(); return m !== null && !isBoss() && t.disc > Math.round(t.sub * m / 100); };
 /* Sends the request to Back Office and waits for the answer there. Resolves with an approval token, or '' when withdrawn, refused or too late. */
 async function askApproval(text, what) {
   const { id } = await rpc('askApproval', what);
-  return waitAnswer(id, text + (what.kind === 'reopen' ? ' Minta manager atau admin menjawab di Back Office.' : ' Minta supervisor, manager, atau admin menjawab di Back Office.'), 'approval');
+  return waitAnswer(id, text + (['reopen', 'reprint'].includes(what.kind) ? ' Minta manager atau admin menjawab di Back Office.' : ' Minta supervisor, manager, atau admin menjawab di Back Office.'), 'approval');
 }
 function waitAnswer(id, text, api, code) {
   return new Promise(res => {
@@ -3951,17 +3952,40 @@ async function shareReceipt(o, withText) {
   if ($('#imgWa', body)) $('#imgWa', body).onclick = () => { if (!o.phone) return toast('No. HP pelanggan belum ada', true); window.open(waLink(o.phone, cap), '_blank'); };
 }
 
-function showReceipt(o, extra) {
+/* An old receipt again: a reason first, then a yes from a manager or admin; the receipt comes back with Cetak for one print. */
+function askReprint(o) {
+  const b = openSheet(`<h3>Cetak ulang struk</h3>
+    <div class="small muted" style="margin-bottom:8px">${mt(esc(o.orderNo), esc(o.customer), money(o.total))}</div>
+    <div class="nm"><input id="rpNote" type="text" maxlength="120" placeholder="Contoh: struk hilang, kertas macet" autocomplete="off"><label class="fl" for="rpNote">Alasan</label></div>
+    <div class="btnrow"><button class="btn" id="rpNo" data-ic="back" type="button">Kembali</button><button class="btn primary" id="rpGo" data-ic="approve" type="button">Minta persetujuan</button></div>`, true);
+  const n = $('#rpNote', b), go = $('#rpGo', b);
+  $('#rpNo', b).onclick = () => showReceipt(o);
+  const run = async () => {
+    const reason = n.value.replace(/\s+/g, ' ').trim();
+    if (!reason) return fieldErr(n, 'Isi alasan');
+    if (go.disabled) return;
+    go.disabled = true;
+    try { if (await askApproval('Cetak ulang struk ' + o.orderNo + '. Alasan: ' + reason + '.', { kind: 'reprint', ref: o.orderNo, reason })) return showReceipt(o, null, true); } catch (e) { fail(e); }
+    go.disabled = false;
+  };
+  go.onclick = run;
+  n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+  setTimeout(() => { try { n.focus(); } catch (x) {} }, 80);
+}
+function showReceipt(o, extra, yes) { // yes: a reprint was approved
+  const ask = !extra && !yes && !o.offline && !o.pending && reprintAsk(); // an order that is not sent yet cannot be asked for
   const body = openSheet(`
     ${o.offline ? '<div class="offnote">Nomor sementara. Pesanan dikirim saat internet kembali.</div>' : ''}
     ${o.pending ? '<div class="offnote" id="rcPend">Menyimpan pesanan\u2026</div>' : ''}
     ${extra && extra.change > 0 ? `<div class="note">Kembalian: <b>${money(extra.change)}</b></div>` : ''}
     <div class="rc-wrap" id="rcWrap" data-ref="${esc(o.orderNo)}" style="width:${paperMM()}mm">${receiptHtml(o.pending ? Object.assign({}, o, { orderNo: '\u2026' }) : o)}</div>
-    <div class="btnrow"><button class="btn ic" id="rcPrint"${o.pending ? ' disabled title="Menyimpan pesanan"' : ''}>${tileIn('print', 'Cetak' + (extra && copiesFor(o) === 2 ? '\u00a02\u00d7' : '') + (extra && extra.loads > 1 ? ' +\u00a0' + (extra.loads - 1) + '\u00a0tag' : ''))}</button>${waOn() ? '<button class="btn wa" id="rcWa">' + tileIn('wa', 'WhatsApp') + '</button>' : ''}</div>
+    <div class="btnrow"><button class="btn ic${yes ? ' primary' : ''}" id="rcPrint"${o.pending ? ' disabled title="Menyimpan pesanan"' : ''}>${ask ? tileIn('approve', 'Cetak ulang') : tileIn('print', 'Cetak' + (extra && copiesFor(o) === 2 ? '\u00a02\u00d7' : '') + (extra && extra.loads > 1 ? ' +\u00a0' + (extra.loads - 1) + '\u00a0tag' : ''))}</button>${waOn() ? '<button class="btn wa" id="rcWa">' + tileIn('wa', 'WhatsApp') + '</button>' : ''}</div>
     <button class="btn block" id="rcImg" data-ic="image" type="button">Kirim struk sebagai gambar</button>
     <button class="btn primary block" id="rcDone" data-ic="Ready">Selesai</button>`);
   $('#rcImg', body).onclick = () => whenSaved(o).then(() => shareReceipt(o), () => {});
-  $('#rcPrint', body).onclick = () => extra ? printPaid(o, extra.loads) : whenSaved(o).then(() => printOrder(o), () => {}); // an old order printed again: one receipt
+  if (ask) $('#rcPrint', body).onclick = () => askReprint(o);
+  else if (yes) $('#rcPrint', body).onclick = () => { showReceipt(o); printOrder(o); }; // one yes, one print, from its own tap: the printers only start from one
+  else $('#rcPrint', body).onclick = () => extra ? printPaid(o, extra.loads) : whenSaved(o).then(() => printOrder(o), () => {}); // an old order printed again: one receipt
   if ($('#rcWa', body)) $('#rcWa', body).onclick = () => !o.phone ? toast('No. HP pelanggan belum ada', true) : o.pending ? whenSaved(o).then(() => toast('Pesanan tersimpan. Tekan WhatsApp lagi.'), () => {}) : window.open(waLink(o.phone, waText(o)), '_blank'); // popup must open from the tap itself
   $('#rcDone', body).onclick = () => { closeSheet(); if (document.body.dataset.tab === 'orders') loadOrders(); };
 }

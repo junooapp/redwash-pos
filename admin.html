@@ -2911,6 +2911,7 @@ const APV = { list: [], busy: false };
 function apvTxt(q) {
   if (q.kind === 'pin') return ['PIN baru untuk ' + q.by, ['Username ' + q.user, 'Kode ' + q.id.slice(-4).toUpperCase() + ' harus sama dengan di HP ' + q.by]];
   if (q.kind === 'reopen') return ['Buka lagi kasir hari ini', ['Ditutup ' + q.shut + ' oleh ' + q.name, 'selisih ' + (q.diff ? money(Math.abs(q.diff)) + (q.diff < 0 ? ' kurang' : ' lebih') : 'pas')]];
+  if (q.kind === 'reprint') return ['Cetak ulang struk', [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
   if (q.kind === 'topup') return ['Batalkan deposit ' + money(q.disc), [q.name, q.method]];
   if (q.kind === 'void') return ['Batalkan pesanan' + (q.disc ? ', uang kembali ' + money(q.disc) : ''), [q.order, q.name, 'total ' + money(q.was), 'alasan: ' + q.text]];
   if (q.free || q.custom) return [[q.free && 'Layanan Rp 0: ' + q.freeTxt, q.custom && 'Layanan custom ' + money(q.custom), q.disc > 0 && 'diskon ' + money(q.disc)].filter(Boolean).join(', dan '), [q.customTxt, q.name, 'total jadi ' + money(q.sub - q.disc)]];
@@ -6332,13 +6333,14 @@ const NOTIF = {
   discount: { name: 'Diskon atau layanan Rp 0', title: 'Diskon dan layanan Rp 0', lines: { by: ['Diminta oleh', 'Diminta Sari'], disc: ['Jumlah diskon', 'Diskon Rp 20.000'], free: ['Layanan Rp 0', 'Karpet'], pct: ['Diskon dalam persen', 'Diskon 20%'], before: ['Total sebelum diskon', 'Sebelum diskon Rp 100.000'], after: ['Total setelah diskon', 'Setelah diskon Rp 80.000'], limit: ['Batas diskon kasir', 'Batas 10%'], name: ['Nama pelanggan', 'Pelanggan Budi'] } },
   topup: { name: 'Batalkan deposit', lines: { by: ['Diminta oleh', 'Diminta Sari'], amt: ['Jumlah deposit', 'Rp 200.000'], method: ['Metode pembayaran', 'QRIS'], name: ['Nama pelanggan', 'Pelanggan Budi'] } },
   reopen: { name: 'Buka lagi kasir', lines: { by: ['Diminta oleh', 'Diminta Sari'], shut: ['Waktu tutup kasir', 'Ditutup 21:05 oleh Sari'], diff: ['Selisih kas', 'Selisih kas -Rp 5.000'] } },
+  reprint: { name: 'Cetak ulang struk', lines: { by: ['Diminta oleh', 'Diminta Sari'], no: ['Nomor pesanan', 'Nomor RW1-270102-K7QD'], why: ['Alasan', 'Alasan: Struk hilang'], total: ['Total', 'Rp 72.000'], name: ['Nama pelanggan', 'Pelanggan Vina'] } },
   pin: { name: 'PIN baru', lines: { who: ['Nama', 'Sari'], role: ['Peran', 'Kasir'] } },
   sum: { name: 'Ringkasan hari ini', lines: { all: ['Total Keseluruhan', 'Total Keseluruhan Rp 1.850.000'], unpaid: ['Belum Bayar/Hutang', 'Belum Bayar/Hutang Rp 240.000'], cash: ['Total Cash dan Non-Tunai', 'Total Cash Rp 1.100.000\nTotal Non-Tunai Rp 750.000'], diff: ['Selisih kas', 'Selisih kas -Rp 5.000'], orders: ['Jumlah pesanan', 'Pesanan 32'], methods: ['Setiap metode pembayaran', 'Cash Rp 1.100.000\nQRIS Rp 500.000\nTransfer Rp 250.000'], deposit: ['Total Deposit', 'Total Deposit Rp 200.000'], debt: ['Total Bayar Hutang', 'Total Bayar Hutang Rp 90.000'], discount: ['Total diskon', 'Total diskon Rp 35.000'], void: ['Pesanan batal', 'Pesanan batal 1'], picked: ['Pesanan diambil', 'Pesanan diambil 28'], shut: ['Waktu tutup kasir', 'Ditutup 21:05 oleh Sari'], note: ['Catatan tutup kasir', 'Catatan: Uang kembalian kurang'], week: ['Hari yang sama minggu lalu', 'Minggu lalu Rp 1.700.000'], month: ['Omset bulan ini', 'Omset bulan ini Rp 38.500.000 dari Rp 50.000.000'] } }
 };
 const SET_TABS = [
   ['toko', 'Toko & struk', ['Toko & struk', 'Logo struk', 'Tag tas', '1 struk saja', 'Pesan WhatsApp']],
   ['bayar', 'Pembayaran', ['Metode pembayaran', 'Hutang', 'Diskon kasir', 'Promo & kupon']],
-  ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Diskon, batal & selisih kas per kasir']],
+  ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Persetujuan cetak ulang', 'Diskon, batal & selisih kas per kasir']],
   ['member', 'Member & saldo', ['Saldo pelanggan', 'Poin', 'Tier member']],
   ['outlet', 'Outlet', ['Outlet', 'Harga per outlet', 'Promo per outlet']],
   ['bo', 'Back Office', ['Masuk dengan sidik jari', 'Notifikasi di Perangkat ini', 'Notifikasi semua perangkat', 'Isi notifikasi', 'Grafik jam sibuk', 'Perbandingan periode', 'Keuangan dan Absensi untuk manager', 'Pembagian Profit', 'Data uji']]
@@ -6466,6 +6468,8 @@ ${A.role === 'admin' ? `      <div class="card set-card b-wide"><h3>Notifikasi s
       </div>
 ` : ''}
       <div class="card set-card b-wide"><div class="set-h"><h3>Persetujuan batal${tip('Kasir menunggu persetujuan sebelum membatalkan pesanan.')}</h3><label class="sw"><input class="add-sw" id="sVkOn" type="checkbox"${featOn('VoidAskOn') ? ' checked' : ''} aria-label="Persetujuan batal"><span></span></label></div>
+      </div>
+      <div class="card set-card b-wide"><div class="set-h"><h3>Persetujuan cetak ulang${tip('Kasir dan supervisor menunggu persetujuan manager atau admin sebelum mencetak lagi struk dari Pesanan.')}</h3><label class="sw"><input class="add-sw" id="sRpOn" type="checkbox"${featOn('ReprintAskOn') ? ' checked' : ''} aria-label="Persetujuan cetak ulang"><span></span></label></div>
       </div>
 
       <div class="card set-card b-wide"><div class="set-h"><h3>Keuangan dan Absensi untuk manager</h3><label class="sw"><input class="add-sw" id="sOpOn" type="checkbox"${featOn('OpsOn') ? ' checked' : ''} aria-label="Keuangan dan Absensi untuk manager"><span></span></label></div>
@@ -6630,7 +6634,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
   bindSw('#sCnOn');
   bindSw('#sTsOn', '#sTsBox');
   $('#sTsN').onclick = e => { const b = e.target.closest('button'); if (b) $$('button', $('#sTsN')).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
-  bindSw('#sVkOn');
+  bindSw('#sVkOn'); bindSw('#sRpOn');
   bindSw('#sCrOn');
   ['#sOpOn', '#sPfOn', '#sOhOn', '#sOmOn'].forEach(q => { if ($(q)) bindSw(q); });
   if ($('#sTag')) { const t = $('#sTag'), dim = () => t.closest('.set-card').classList.toggle('is-off', t.value === 'none'); t.onchange = dim; dim(); } // Isi item di tag tas
@@ -6802,7 +6806,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
       TopSvcOn: String($('#sTsOn').checked), TopSvcN: $('#sTsN .on').dataset.n, CustNoteOn: String($('#sCnOn').checked),
       ...(NT ? { NotifBody: JSON.stringify(NT), NotifTitleOn: String($('#sNtOn').checked) } : {}),
       PeakGraphsOn: $('#sPkOn').checked ? 'true' : 'false',
-      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false', VoidAskOn: $('#sVkOn').checked ? 'true' : 'false',
+      CompareOn: $('#sCmOn').checked ? 'true' : 'false', CashierReportOn: $('#sCrOn').checked ? 'true' : 'false', VoidAskOn: $('#sVkOn').checked ? 'true' : 'false', ReprintAskOn: $('#sRpOn').checked ? 'true' : 'false',
       ...Object.fromEntries([['OpsOn', '#sOpOn'], ['ProfitOn', '#sPfOn'], ['OlPriceOn', '#sOhOn'], ['OlPromoOn', '#sOmOn']].filter(x => $(x[1])).map(x => [x[0], $(x[1]).checked ? 'true' : 'false'])),
       ...(oneCh ? { OneReceipt: oneL.map(c => c.id).join(',') } : {}),
       ...($('#sTag') ? { TagItemsOn: String($('#sTag').value === 'all'), TagOneItemOn: String($('#sTag').value === 'one') } : {})
