@@ -7649,6 +7649,8 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .item.sel::after,.item.sel+.item::after{display:none}
 .item .i-l{min-width:0;display:grid;gap:2px}
 .item .i-top{display:flex;align-items:center;gap:8px;min-width:0}
+#m-list .i-top{flex-wrap:wrap}
+@media(max-width:379px){#m-list .i-r .muted{display:none}} /* MDR: amount and both pills on one line; an amount is never cut */
 .item .i-top b{font-size:var(--fs-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .i-sub{font-size:var(--fs-xs);color:var(--mute);font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .i-r{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
@@ -9382,14 +9384,13 @@ const mdr = {
     return {tanggal: el('tanggal').value, nominal: n, metode: segGet('m-metode') || 'QRIS', potongan: getM(el('potongan'))};
   },
   item: r => ({
-    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>`,
-    sub: (isTopup(r) ? `<span class="badge n">Deposit</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : ''),
+    top: `<b>${rp(r.nominal)}</b><span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${ic(r.metode === 'QRIS' ? 'qr' : r.metode === 'Debit Bank BCA' ? 'card' : 'bank')}${esc(MSHORT[r.metode] || r.metode)}</span>` + (isTopup(r) ? `<span class="badge n">Deposit</span>` : String(r.id).startsWith('pay-') ? '<span class="badge n">Otomatis</span>' : ''),
     right: `<span class="muted" style="font-size:var(--fs-xs)">Pot.</span><strong>${rp(r.potongan)}</strong>`
   }),
   wtest: (r, k) => k === 'topup' ? isTopup(r) : !isTopup(r) && r.metode === k,
   wcols: [['Metode'], ['Asal'], ['Nominal', 'r'], ['MDR', 'r'], ['Setelah MDR', 'r']],
   wsums: rs => ['Nominal <b>' + rp(sum(rs, 'nominal')) + '</b>', 'MDR <b>' + rp(sum(rs, 'potongan')) + '</b>'],
-  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${esc(mShort(r.metode))}</span>`, isTopup(r) ? 'Deposit' : String(r.id).startsWith('pay-') ? 'Otomatis' : 'Dicatat sendiri', rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
+  wrow: r => [`<span class="badge ${r.metode === 'QRIS' ? 'b' : r.metode === 'Debit Bank BCA' ? 'mb' : 'mlain'}">${esc(mShort(r.metode))}</span>`, isTopup(r) ? 'Deposit' : String(r.id).startsWith('pay-') ? 'Otomatis' : 'Manual', rp(r.nominal), rp(r.potongan), `<b>${rp(r.nominal - r.potongan)}</b>`],
   wide(all, key, c) {
     const p = this.summary(all, key, c, true), tot = o => Object.values(o).reduce((a, v) => a + v, 0), t = today(), days = c.more ? p.days : p.days.slice(0, 5), rest = p.days.length - 5, now = key === t.slice(0, 7);
     const last = now ? t : p.days[0], pc = v => Math.round(v / (p.totN || 1) * 100) + '%', rate = (a, b) => `<small>${pctTxt(a / (b || 1))}%</small>`;
