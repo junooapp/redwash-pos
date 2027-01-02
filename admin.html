@@ -283,6 +283,12 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .pay-cnt{float:right;font-size:12px;font-weight:600;color:var(--muted)}
 .gr-acts{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-2)}
 .gr-warn{background:var(--warn-soft);color:var(--warn);border-radius:var(--r-md);padding:var(--s-2) var(--s-4);font-size:13px;font-weight:600;margin-bottom:var(--s-4)}
+.rc-two{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:var(--s-8);align-items:start}
+.rc-sw{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:48px;border-bottom:1px solid var(--line)}
+.rc-pv{padding:16px 14px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:#fff;color:#000;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.rc-pv hr{border:0;border-top:1px dashed #555;margin:6px 0}.rc-pv .c{text-align:center;white-space:pre-line}.rc-pv .l{display:flex;justify-content:space-between;gap:8px}.rc-pv .l>:last-child{text-align:right}
+.rc-pv .q{width:84px;height:84px;margin:8px auto 4px;display:block}
+@media (max-width:760px){.rc-two{grid-template-columns:minmax(0,1fr)}}
 .gr-prev{margin:0 0 var(--s-4);padding:var(--s-4);border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--fill);color:var(--ink);font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
 .gr-it{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:var(--s-2);align-items:start;border-top:1px solid var(--line)}
 .gr-it>.sw{margin-top:13px}
@@ -724,6 +730,9 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
 .urow{display:flex;align-items:center}
 
 /* Alerts Banner */
+#upBar{margin:var(--s-2) var(--s-4) 0;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5);background:var(--card);border:1px solid var(--line);border-radius:999px;font-weight:600}
+#upBar[hidden]{display:none}
+#upBar .btn,#upBar .btn:hover{width:auto;flex:none;margin:0;background:var(--ok-soft);border-color:transparent;color:var(--ok)}
 .alrt{
   display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;
   background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-rule);
@@ -2273,6 +2282,7 @@ if(navigator.standalone)document.documentElement.classList.add('own') // opened 
   </div>
 </aside>
 <div id="scrim"></div>
+<div id="upBar" role="status" hidden><span>Versi baru tersedia</span><button class="btn" data-ic="redo" type="button">Muat ulang</button></div>
 <div class="wrap" id="alertWrap" hidden style="padding-bottom:0;padding-top:8px"></div>
 <div class="wrap" id="apvWrap" hidden aria-live="polite"></div>
 <div class="wrap" id="view"></div>
@@ -2818,7 +2828,7 @@ async function boot() {
     $('#shop').textContent = A.settings.ShopName || '';
     $('#posLink').href = HOSTED ? './' : A.posUrl;
     syncNavFeatures(); readRoute(location.hash);
-    show(A.tab); checkApv(); if (!drawer.matches) stagger($$('#nav .sbhead,#nav button[data-v],#nav .sbg,#nav .sbfoot>*'));
+    show(A.tab); checkApv(); live(); if (!drawer.matches) stagger($$('#nav .sbhead,#nav button[data-v],#nav .sbg,#nav .sbfoot>*'));
   } catch (e) { fail(e); }
 }
 function show(v, quiet) { // quiet: redraw with fresh data, keep the scroll, no page-open animation
@@ -2905,7 +2915,7 @@ async function checkAlerts() {
     w.hidden = !h; w.innerHTML = h;
   } catch (e) { /* the banner is optional */ }
 }
-/* Cashier requests waiting for an answer. Asked every 8 s while the page is visible; drawn again only when the list changes, so the buttons stay still. */
+/* Cashier requests waiting for an answer. Asked when the server says so (live), once a minute, and every 10 s without that connection, while the page is visible; drawn again only when the list changes, so the buttons stay still. */
 const APV = { list: [], busy: false };
 /* Title and details of one request. */
 function apvTxt(q) {
@@ -2935,10 +2945,24 @@ const within = p => Promise.race([p, new Promise((ok, no) => setTimeout(() => no
 async function checkApv() {
   if (document.hidden || !A.pin || !$('#lock').hidden || APV.busy) return;
   APV.busy = true;
-  try { const l = await within(rpcRaw('approvals')); if ($('#lock').hidden) paintApv(l); } catch (e) { /* asked again in 8 s */ }
+  try { const l = await within(rpcRaw('approvals')); if ($('#lock').hidden) paintApv(l); } catch (e) { /* asked again soon */ }
   APV.busy = false;
+  if (APV.more) { APV.more = false; checkApv(); }
 }
-setInterval(checkApv, 8000);
+/* The live line: the server says only that a request is new, withdrawn or answered; the list itself is asked the normal way. */
+const LIVE = { ws: null, heard: 0, n: 0 };
+const liveOn = () => !!LIVE.ws && LIVE.ws.readyState === 1; // a cut line stays "closing" for a while before the browser reports it
+function live() {
+  if (LIVE.ws && (LIVE.ws.readyState > 1 || Date.now() - LIVE.heard > 15000)) { const old = LIVE.ws; LIVE.ws = null; old.close(); } // closing, or a ping stayed without an answer, as after a phone slept
+  if (LIVE.ws) { if (liveOn()) LIVE.ws.send('ping'); return; }
+  if (!API_URL || document.hidden || !A.pin || !$('#lock').hidden) return;
+  let ws; try { ws = new WebSocket(new URL('push', API_URL.replace(/^http/, 'ws'))); } catch (e) { return; }
+  LIVE.ws = ws; LIVE.heard = Date.now();
+  ws.onopen = () => { if (LIVE.ws === ws) { LIVE.heard = Date.now(); checkApv(); } }; // what came in before the line was there
+  ws.onmessage = e => { LIVE.heard = Date.now(); if (e.data !== '{"t":"apv"}') return; if (APV.busy) APV.more = true; else checkApv(); };
+}
+setInterval(() => { live(); if (!liveOn() || ++LIVE.n % 6 === 0) checkApv(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) live(); });
 let dayDrawn = ymd(new Date());
 const dayCheck = () => { const t = ymd(new Date()); if (t !== dayDrawn && !document.hidden && A.pin && $('#lock').hidden && (!['overview', 'tx', 'topups'].includes(A.tab) || rcRedraw())) dayDrawn = t; }; // a new day: draw a page with dates again (never Pengaturan, it may hold unsaved changes)
 setInterval(dayCheck, 30000); document.addEventListener('visibilitychange', dayCheck);
@@ -6338,7 +6362,7 @@ const NOTIF = {
   sum: { name: 'Ringkasan hari ini', lines: { all: ['Total Keseluruhan', 'Total Keseluruhan Rp 1.850.000'], unpaid: ['Belum Bayar/Hutang', 'Belum Bayar/Hutang Rp 240.000'], cash: ['Total Cash dan Non-Tunai', 'Total Cash Rp 1.100.000\nTotal Non-Tunai Rp 750.000'], diff: ['Selisih kas', 'Selisih kas -Rp 5.000'], orders: ['Jumlah pesanan', 'Pesanan 32'], methods: ['Setiap metode pembayaran', 'Cash Rp 1.100.000\nQRIS Rp 500.000\nTransfer Rp 250.000'], deposit: ['Total Deposit', 'Total Deposit Rp 200.000'], debt: ['Total Bayar Hutang', 'Total Bayar Hutang Rp 90.000'], discount: ['Total diskon', 'Total diskon Rp 35.000'], void: ['Pesanan batal', 'Pesanan batal 1'], picked: ['Pesanan diambil', 'Pesanan diambil 28'], shut: ['Waktu tutup kasir', 'Ditutup 21:05 oleh Sari'], note: ['Catatan tutup kasir', 'Catatan: Uang kembalian kurang'], week: ['Hari yang sama minggu lalu', 'Minggu lalu Rp 1.700.000'], month: ['Omset bulan ini', 'Omset bulan ini Rp 38.500.000 dari Rp 50.000.000'] } }
 };
 const SET_TABS = [
-  ['toko', 'Toko & struk', ['Toko & struk', 'Logo struk', 'Tag tas', '1 struk saja', 'Pesan WhatsApp']],
+  ['toko', 'Toko & struk', ['Toko & struk', 'Isi struk', 'Logo struk', 'Tag tas', '1 struk saja', 'Pesan WhatsApp']],
   ['bayar', 'Pembayaran', ['Metode pembayaran', 'Hutang', 'Diskon kasir', 'Promo & kupon']],
   ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Persetujuan cetak ulang', 'Diskon, batal & selisih kas per kasir']],
   ['member', 'Member & saldo', ['Saldo pelanggan', 'Poin', 'Tier member']],
@@ -6366,6 +6390,8 @@ function setTabs() {
   bar.onclick = e => { const b = e.target.closest('button'); if (b) setTabs.open(b.dataset.st); };
   setTabs.open(A.setTab);
 }
+/* Isi struk: what can be left out of the receipt (RcHide on the server, rcCut in the POS). */
+const RC_PARTS = [['outlet', 'Nama outlet'], ['addr', 'Alamat'], ['phone', 'No. HP toko'], ['tier', 'Member'], ['due', 'Estimasi selesai'], ['isi', 'Isi paket'], ['pay', 'Cara bayar'], ['saldo', 'Sisa saldo'], ['pts', 'Poin'], ['pcs', 'Jumlah pcs'], ['note', 'Catatan pesanan'], ['foot', 'Catatan bawah struk'], ['qr', 'Kode QR']];
 function vSettings() {
   const s = A.settings;
   $('#view').innerHTML = head('Pengaturan', '', lookOnly() ? '<span class="muted small">Hanya lihat</span>' : '') + `
@@ -6386,6 +6412,10 @@ function vSettings() {
         </div>
         <label class="field"><span>Kertas struk</span><select id="sPaper"><option value="58"${s.PaperMM !== '80' ? ' selected' : ''}>58 mm</option><option value="80"${s.PaperMM === '80' ? ' selected' : ''}>80 mm</option></select></label>
         <label class="field"><span>Kode negara WhatsApp</span><input placeholder=" " id="sCC" maxlength="4" value="${esc(s.CountryCode)}" inputmode="numeric"></label>
+      </div>
+      <div class="card set-card b-wide"><h3>Isi struk${tip('Berlaku di layar, di struk yang dicetak, dan di gambar struk. Pesan WhatsApp diatur sendiri. Nama toko, nomor, tanggal, pelanggan, item, Total, dan status bayar selalu tampil.')}</h3>
+        <div class="rc-two"><div id="rcSw">${RC_PARTS.map(([k, t]) => `<div class="rc-sw"><span>${t}</span><label class="sw"><input type="checkbox" data-rc="${k}"${String(s.RcHide || '').split(',').includes(k) ? '' : ' checked'} aria-label="${t}"><span></span></label></div>`).join('')}</div>
+        <div class="rc-pv" id="rcPv" aria-label="Contoh struk"></div></div>
       </div>
       <div class="card set-card"><div class="set-h"><h3>Hutang${tip('Pelanggan boleh membayar nanti. Jika dimatikan, hutang yang ada tetap bisa dibayar.')}</h3><label class="sw"><input id="sHuOn" type="checkbox"${hutangOn() ? ' checked' : ''} aria-label="Hutang"><span></span></label></div>
       </div>
@@ -6785,9 +6815,21 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
   $('#lgPick').onclick = () => $('#lgFile').click();
   $('#lgFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) lgFromFile(f); };
   if ($('#lgDel')) $('#lgDel').onclick = () => askConfirm('Hapus logo?', 'Logo tidak akan dicetak lagi di struk.', 'Hapus', true, () => lgSend(''), 'Dihapus').then(ok => { if (ok) lgDone(''); });
+  const rcHide = () => $$('#rcSw input').filter(x => !x.checked).map(x => x.dataset.rc).join(',');
+  const paintRc = () => { // a made-up order that has every part
+    const h = rcHide().split(','), on = k => !h.includes(k), l = (a, b) => `<div class="l"><span>${a}</span><span>${b}</span></div>`, c = t => t ? `<div class="c">${esc(t)}</div>` : '';
+    const ft = on('foot') ? footerWith(grS(), ymd(new Date())) : '';
+    $('#rcPv').innerHTML = c($('#sName').value) + (on('outlet') ? c('Outlet Contoh') : '') + (on('addr') ? c($('#sAddr').value) : '') + (on('phone') ? c($('#sPhone').value) : '') +
+      '<hr>' + l('No', 'RW1-CONTOH') + l('Tanggal', fmtD(ymd(new Date()))) + l('Pelanggan', '<b>Budi</b>') + (on('tier') ? l('Member', 'Gold') : '') + (on('due') ? l('Est. selesai', fmtD(ymd(new Date()))) : '') +
+      '<hr><div>Cuci Lipat 7Kg</div>' + l('1 x 45.000', '45.000') + (on('isi') ? '<div>- Cuci</div><div>- Kering</div>' : '') +
+      '<hr>' + l('<b>Total</b>', '<b>Rp 45.000</b>') + (on('pay') ? l('Bayar (QRIS)', 'Rp 45.000') : '') + (on('saldo') ? l('Sisa saldo', 'Rp 55.000') : '') + (on('pts') ? l('Poin didapat', '+4') + l('Sisa poin', '12') : '') +
+      '<div class="c" style="font-size:18px;font-weight:800">Lunas</div>' + (on('pcs') ? l('<b>Jumlah</b>', '<b>24 pcs</b>') : '') + (on('note') ? '<div>Catatan: pisahkan baju putih</div>' : '') + (ft ? '<hr>' + c(ft) : '') +
+      (on('qr') ? '<svg class="q" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM9 0h2v2H9zM12 3h1v3h-1zM9 5h2v3H9zM0 9h3v2H0zM5 8h3v3H5zM10 10h4v2h-4zM16 9h2v3h-2zM19 11h2v2h-2zM9 14h3v2H9zM13 15h2v4h-2zM17 14h3v2h-3zM9 18h2v3H9zM16 18h5v1h-5zM18 20h3v1h-3z" fill-rule="evenodd"/></svg><div class="c"><b>RW1-CONTOH</b></div>' : '');
+  };
+  ['#rcSw', '#sName', '#sAddr', '#sPhone', '#sFooter', '#sGrOn'].forEach(x => $(x).addEventListener(x === '#rcSw' || x === '#sGrOn' ? 'change' : 'input', paintRc)); paintRc();
   const payload = () => {
     const p = {
-      ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value.replace(/\u00a0/g, ''), Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
+      RcHide: rcHide(), ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value.replace(/\u00a0/g, ''), Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
       PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayList: JSON.stringify(PL.map(x => ({ name: x.name, on: x.on }))),
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
       WaOn: $('#sWaOn').checked ? 'true' : 'false', WaRemindOn: String($('#sWrOn').checked), WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
@@ -7029,6 +7071,21 @@ const PULL = { rest: 350, from: 24, far: 190, hold: 250 }; // ms without scrolli
       return r.ok && Date.parse(r.headers.get('last-modified')) > Date.parse(document.lastModified);
     } catch (e) { return false; }
   };
+  const canLoad = () => free() && !mdTyped;
+  const again = () => { try { sessionStorage.setItem('upNew', '1'); } catch (e) {} location.reload(); };
+
+  /* "Versi baru tersedia": looked for every 10 minutes and when the app comes back to the front. The line is added only at the top of the page and
+     5 s after the last tap, so no button moves under a finger. */
+  const bar = $('#upBar'); let seen = Date.now(), tapped = 0, up = false;
+  const look = async () => {
+    if (document.hidden || !bar.hidden) return;
+    if (!up && Date.now() - seen > 600000) { seen = Date.now(); up = await newer(); }
+    if (up && Date.now() - tapped > 5000 && pageSc().scrollTop <= 0 && canLoad()) bar.hidden = false;
+  };
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { tapped = Date.now(); }, { passive: true, capture: true }));
+  setInterval(look, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - seen > 60000) { seen = 0; look(); } });
+  $('button', bar).onclick = () => canLoad() ? again() : toast('Selesaikan dulu yang sedang diisi', true);
   /* Asks again only for what the open page shows, and draws it again only when something changed. Answers true when it worked. */
   const load = async () => {
     const tab = A.tab, g = RC.page;
@@ -7050,7 +7107,7 @@ const PULL = { rest: 350, from: 24, far: 190, hold: 250 }; // ms without scrolli
     busy = true; PULL.land = new Promise(r => setTimeout(r, 450)); el.className = 'on load'; move('land', OPEN); el.setAttribute('aria-label', 'Memuat');
     const [ok, up] = await Promise.all([load().catch(e => { if (me === run) fail(e); }), newer(), new Promise(r => setTimeout(r, 700))]);
     if (me !== run) return;
-    if (up && free() && !mdTyped) { try { sessionStorage.setItem('upNew', '1'); } catch (e) {} location.reload(); return; }
+    if (up && canLoad()) return again();
     if (ok) { el.className = 'on done'; el.setAttribute('aria-label', 'Sudah terbaru'); await new Promise(r => setTimeout(r, 1000)); }
     if (me === run) end('home');
   };

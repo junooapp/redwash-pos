@@ -818,6 +818,9 @@ input{text-overflow:ellipsis}
 .chg{font:700 18px/1.3 var(--font-display);color:var(--ok);margin-top:var(--s-1)}
 .note{background:var(--ok-soft);color:var(--ok);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:700}
 .offnote.bad{background:var(--bad-soft);color:var(--bad)}
+#upBar{margin:0 0 var(--s-4);display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5);background:var(--card);border:1px solid var(--line);border-radius:999px;font-weight:600}
+#upBar[hidden]{display:none}
+#upBar .btn,#upBar .btn:hover{width:auto;flex:none;margin:0;background:var(--ok-soft);border-color:transparent;color:var(--ok)}
 .offnote{background:var(--warn-soft);color:var(--warn);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);margin:var(--s-2) 0;text-align:center;font-weight:600;font-size:13px}
 .ptsrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2);padding:var(--s-2) var(--s-4);border-radius:var(--r-sm);background:var(--acc-soft);color:var(--ink)}
 .ptsrow .chip{flex:0 1 auto;min-width:0;white-space:normal}
@@ -973,6 +976,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
   html{overflow:visible!important}
   body{position:static!important;top:auto!important;padding:0!important;min-height:0!important} /* an open dialog pins the page; printing must not inherit it */
   .rc{min-width:0;width:100%}
+  .rcm{padding:10mm 0} /* blank paper for the glue: it makes thermal print fade */
 }
 
 /* Small Phone Tightening (<= 420px) */
@@ -1468,6 +1472,7 @@ details[open]::details-content{height:auto;opacity:1}
 <div id="app">
   <header><span class="hb"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M4 7h16M7.5 4.75h.01M10.5 4.75h.01"/><circle cx="12" cy="14.2" r="4.5"/><path d="M9.6 14.2c.9-1 1.8 1 2.7 0s1.8 1 2.7 0"/></svg><span class="hname"><b id="shopName">Red Wash Laundromat</b><span class="hsub"><button id="outletName" type="button" title="Pindah outlet" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><small id="todayTxt"></small></span></span><button class="netpill" id="netPill" type="button" hidden></button></span><span class="hright"><button class="kbtn" id="kasirPill" type="button" hidden><span class="kpill"></span></button></span></header>
   <main>
+  <div id="upBar" role="status" hidden><span>Versi baru tersedia</span><button class="btn" data-ic="redo" type="button">Muat ulang</button></div>
 
     <!-- NEW ORDER -->
     <section class="tab active" id="tab-new">
@@ -2356,7 +2361,7 @@ async function syncTick(force) {
   } catch (e) { /* offline or busy: try again next tick */ }
   finally { SYNC.busy = false; }
 }
-setInterval(() => { SYNC.n++; syncTick(SYNC.n % 38 === 0); updateNet(); }, 8000);   // check every 8 s; reload only on a change, plus a safety reload about every 5 minutes
+setInterval(() => { SYNC.n++; syncTick(SYNC.n % 30 === 0); updateNet(); }, 10000);   // check every 10 s; reload only on a change, plus a safety reload about every 5 minutes
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTick(true); });
 window.addEventListener('online', () => syncTick(true));
 
@@ -2860,22 +2865,26 @@ function waitAnswer(id, text, api, code) {
       '<div class="apwait">' + (code ? '<span>Kode ' + esc(code) + '</span>' : '') + '<span id="apSec">0:00</span></div>' +
       '<div class="btnrow"><button class="btn" id="apNo" data-ic="close" type="button">Batalkan permintaan</button></div></div>';
     document.body.appendChild(ov);
-    const no = $('#apNo', ov), t0 = Date.now(); let over = false;
+    const no = $('#apNo', ov), t0 = Date.now(); let over = false, asking = false, more = false, next = 0, line = null;
+    try { line = new WebSocket(new URL('push', API_URL.replace(/^http/, 'ws'))); line.onmessage = e => { if (e.data === '{"t":"apv"}') ask(); }; } catch (e) { /* asked every 2.5 s anyway */ } // the server says at once that something was answered
     const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('#apSec', ov).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 1000);
-    const stop = () => { over = true; clearInterval(tick); };
+    const stop = () => { over = true; clearInterval(tick); clearTimeout(next); if (line) line.close(); };
     const done = v => { stop(); leave(ov); ov.remove(); res(v); };
     const end = (title, msg) => { stop(); $('#apT', ov).textContent = title; $('#apTx', ov).textContent = msg; $('.apwait', ov).remove(); no.textContent = 'Tutup'; no.onclick = () => done(''); };
     no.onclick = () => { rpcQ(api + 'Cancel', id).catch(() => {}); done(''); };
     const ask = async () => {
       if (over) return;
+      if (asking) { more = true; return; } // the answer on its way can be older than this signal
+      asking = true; clearTimeout(next);
       let r = null; try { r = await rpcQ(api + 'State', id); } catch (e) { if (e.message === 'AUTH') return done(''); } // no connection: keep waiting
+      asking = false;
       if (over) return;
       if (r && r.st === 'ok') { toast('Disetujui ' + r.who); return done(id); }
       if (r && r.st === 'no') return end('Ditolak oleh ' + r.who, '');
       if (r && r.st === 'gone') return end('Tidak ada jawaban', 'Coba kirim lagi.');
-      setTimeout(ask, 2500);
+      next = setTimeout(ask, more ? 0 : 2500); more = false;
     };
-    setTimeout(ask, 2500); no.focus();
+    next = setTimeout(ask, 2500); no.focus();
   });
 }
 /* A saldo that is too small needs a second method: a promo for saldo only then does not count, so the price is worked out again. */
@@ -3699,6 +3708,19 @@ function showShop() { // shop name, and under it the outlet this login works in
   $('#shopName').textContent = S.settings.ShopName || 'Red Wash Laundromat';
   const o = $('#outletName'); o.firstElementChild.textContent = S.settings.OutletName ? 'Outlet ' + S.settings.OutletName : ''; o.hidden = !S.settings.OutletName; o.disabled = (S.settings.Outlets || []).length < 2;
 }
+/* Pengaturan, Isi struk: what is switched off is taken out of the settings and the order before any receipt is made (screen, printer, picture).
+   Always there: shop name, No, Tanggal, Pelanggan, the items, Total and what is still to be paid. */
+function rcCut(o) {
+  const h = new Set(String(S.settings.RcHide || '').split(',')), s = Object.assign({}, S.settings); o = Object.assign({}, o);
+  if (h.has('outlet')) s.OutletName = ''; if (h.has('addr')) s.Address = ''; if (h.has('phone')) s.Phone = '';
+  if (h.has('tier')) o.tier = null; if (h.has('due')) o.dueDate = '';
+  if (h.has('isi')) o.items = o.items.map(i => Object.assign({}, i, { includes: [], serviceId: '' }));
+  if (h.has('pay')) o.noPay = true;
+  if (h.has('saldo')) o.saldoLeft = null; if (h.has('pts')) o.pts = null;
+  const np = noteParts(o.notes); o.pcs = h.has('pcs') ? 0 : np.pcs; o.note = h.has('note') ? '' : np.text;
+  s.foot = h.has('foot') ? '' : footerWith(s, ymd(new Date())); s.qr = !h.has('qr');
+  return [s, o];
+}
 /* Receipt lines under the shop name: the outlet (when there are outlets), then its address. */
 function headLines(s) { return (s.OutletName ? ['Outlet ' + s.OutletName] : []).concat(addrLines(s.Address)); }
 function addrLines(a) {
@@ -3724,8 +3746,8 @@ const zeroTxt = z => 'Lunas (' + (z === 'Deposit' ? 'Saldo' : z) + ')'; // saved
 const zeroBy = o => o.total === 0 && o.status !== 'Void' && (o.items[0] || {}).zero ? zeroTxt(o.items[0].zero) : '';
 const partPaid = o => o.balance > 0 && o.balance < o.total; // nothing paid yet: Total already says it
 const paidRows = o => {
-  if (zeroBy(o)) return [[zeroBy(o), 0]];
-  if (!o.paid) return []; // nothing paid yet: Total and the status already say it
+  if (zeroBy(o)) return o.noPay ? [] : [[zeroBy(o), 0]];
+  if (!o.paid || o.noPay) return []; // nothing paid yet: Total and the status already say it
   const by = {}; (o.payments || (o.paid > 0 && o.method ? [{ method: o.method, amount: o.paid }] : [])).forEach(p => { by[p.method] = (by[p.method] || 0) + p.amount; });
   const ms = Object.keys(by).filter(m => by[m] > 0);
   if (ms.length > 1 && ms.reduce((a, m) => a + by[m], 0) === o.paid) return ms.map(m => ['Bayar (' + m + ')', by[m]]);
@@ -3739,7 +3761,7 @@ const ptsRows = o => {
     p.next ? [(all ? 'Poin' : num(p.next.pts) + ' poin') + ' berlaku s/d', fmtD(p.next.date).split(', ')[1]] : null].filter(Boolean);
 };
 function receiptHtml(o) {
-  const s = S.settings, mm = paperMM();
+  let s; [s, o] = rcCut(o); const mm = paperMM();
   const L = (a, b, c) => `<div class="rl${c ? ' ' + c : ''}"><span>${a}</span><span>${b}</span></div>`;
   const itemHtml = i => {
     const inc = includesOf(i);
@@ -3747,7 +3769,7 @@ function receiptHtml(o) {
       (i.off || i.free ? L('  ' + esc(promoLbl(i.promo)), i.free ? '' : '-' + num(i.off)) : '') +
       (inc.length ? inc.map(n => `<div class="isi">- ${esc(n)}</div>`).join('') : '');
   };
-  return `<div class="rc" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:29mm">
+  return `<div class="rc rcm" style="--fs:${mm === 80 ? '3.8mm' : '3.2mm'};--qr:29mm">
     ${logoOn() && s.Logo ? `<div class="c"><img class="logo" src="${esc(s.Logo)}" alt=""></div>` : ''}
     <div class="c">${esc(s.ShopName)}</div>
     ${headLines(s).map(l => `<div class="c">${esc(l)}</div>`).join('')}${s.Phone ? `<div class="c">${esc(ph4(s.Phone))}</div>` : ''}
@@ -3760,9 +3782,9 @@ function receiptHtml(o) {
     ${o.discount ? L('Subtotal', money(o.subtotal)) + L('Diskon', '-' + num(o.discount)) : ''}
     ${L('Total', money(o.total), 'b')}${paidRows(o).map(([a, n]) => L(esc(a), money(n))).join('')}${partPaid(o) ? L('Sisa bayar', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}${ptsRows(o).map(([a, b]) => L(a, b)).join('')}
     <div class="c b st">${o.status === 'Void' ? 'Dibatalkan' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'Lunas')}</div>
-    ${noteParts(o.notes).pcs ? `<div class="rl b"><span>Jumlah</span><span>${noteParts(o.notes).pcs} pcs</span></div>` : ''}${noteParts(o.notes).text ? `<div>Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
-    <hr><div class="c" style="white-space:pre-line">${esc(footerWith(s, ymd(new Date())))}</div>
-    <div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c b">${esc(o.orderNo)}</div></div>
+    ${o.pcs ? `<div class="rl b"><span>Jumlah</span><span>${o.pcs} pcs</span></div>` : ''}${o.note ? `<div>Catatan: ${esc(o.note)}</div>` : ''}
+    ${s.foot ? `<hr><div class="c" style="white-space:pre-line">${esc(s.foot)}</div>` : ''}
+    ${s.qr ? `<div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c b">${esc(o.orderNo)}</div></div>` : ''}
   </div>`;
 }
 /* Load tags 2..n: big LOAD k/n and name, then order no, date and the items (no prices); Belum Bayar only when unpaid. */
@@ -3800,7 +3822,7 @@ function tagNameFs(t) {
 }
 function tagsHtml(o, n) {
   let h = '';
-  for (let k = 2; k <= n; k++) h += `<div class="rc ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
+  for (let k = 2; k <= n; k++) h += `<div class="rc rcm ltag" style="--fs:${paperMM() === 80 ? '3.8mm' : '3.2mm'}">
     <div class="load">Load ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDT(o.createdAt))}</span></div>
     ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyId(i.qty))}</span></div>`).join('') : ''}
@@ -3884,7 +3906,7 @@ function waText(o) {
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function receiptCanvas(o) {
-  const s = S.settings, W = paperMM() === 80 ? 576 : 384, P = 16, K = 2, FS = W > 400 ? 24 : 21, LH = Math.round(FS * 1.35);
+  let s; [s, o] = rcCut(o); const W = paperMM() === 80 ? 576 : 384, P = 16, K = 2, FS = W > 400 ? 24 : 21, LH = Math.round(FS * 1.35);
   const font = '500 ' + FS + 'px Roboto,"Segoe UI",system-ui,sans-serif'; // same face as the on-screen receipt
   const m = document.createElement('canvas').getContext('2d'); m.font = font;
   const ops = []; let y = P;
@@ -3904,13 +3926,13 @@ async function receiptCanvas(o) {
   HR(); if (o.discount) { L('Subtotal', money(o.subtotal)); L('Diskon', '-' + num(o.discount)); }
   L('Total', money(o.total)); paidRows(o).forEach(([a, n]) => L(a, money(n))); if (partPaid(o)) L('Sisa bayar', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft)); ptsRows(o).forEach(([a, b]) => L(a, b));
   { const st = o.status === 'Void' ? 'Dibatalkan' : (o.balance > 0 ? owes(o) : 'Lunas'); y += 6; ops.push({ k: 'u', t: st, y, box: o.balance > 0 }); y += LH + 18; }
-   { const np = noteParts(o.notes); if (np.pcs) L('Jumlah', np.pcs + ' pcs'); if (np.text) T('Catatan: ' + np.text); }
-  HR(); footerWith(s, ymd(new Date())).split('\n').forEach(l => { if (l.trim()) C(l); });
+  if (o.pcs) L('Jumlah', o.pcs + ' pcs'); if (o.note) T('Catatan: ' + o.note);
+  if (s.foot) { HR(); s.foot.split('\n').forEach(l => { if (l.trim()) C(l); }); }
   y += 8;
-  const svg = qrSvg(qrPayload(o.orderNo)), q = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http:/' + '/www.w3.org/2000/svg" width="300" height="300" '))) : null;
+  const svg = s.qr ? qrSvg(qrPayload(o.orderNo)) : '', q = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http:/' + '/www.w3.org/2000/svg" width="300" height="300" '))) : null;
   const qs = Math.round(W * .52);
   if (q) { ops.push({ k: 'q', im: q, s: qs, y }); y += qs + 4; }
-  C(o.orderNo); y += P;
+  if (s.qr) C(o.orderNo); y += P;
   const cv = document.createElement('canvas'); cv.width = W * K; cv.height = Math.ceil(y) * K;
   const g = cv.getContext('2d'); g.scale(K, K); g.fillStyle = '#fff'; g.fillRect(0, 0, W, y); g.fillStyle = '#000'; g.font = font; g.textBaseline = 'top';
   ops.forEach(p => {
@@ -5155,6 +5177,7 @@ const onAndroid = () => /Android/.test(navigator.userAgent) || /Linux/.test(navi
    shortcut: measured on this one printer; make it a setting when another Ethernet printer prints off-centre. */
 const ethNarrow = () => ethOn() && paperMM() === 80;
 const paperCols = () => paperMM() !== 80 ? 32 : ethNarrow() ? 46 : 48;
+const GLUE = [0x1B, 0x4A, 80]; // 10 mm of extra blank paper above and under a receipt and a bag tag: glue makes thermal print fade
 const prInit = () => ethNarrow() ? [0x1B, 0x40, 0x1D, 0x57, 0x28, 0x02] : [0x1B, 0x40]; // reset; GS W: 46 x 12 = 552 dots wide, so centred parts follow
 function sendEth(bytes) {
   if (navigator.userActivation && !navigator.userActivation.isActive) { toast('Ketuk Cetak untuk mencetak struk', true); return false; }
@@ -5165,7 +5188,7 @@ function sendEth(bytes) {
 const statusLabel = o => o.status === 'Void' ? 'Dibatalkan' : (o.balance > 0 ? owes(o) : 'Lunas');
 /* Plain receipt text for the thermal printer. \x01 and \x02 mark where bold starts and ends (see encBold). */
 function receiptText(o) {
-  const s = S.settings, w = paperCols();
+  let s; [s, o] = rcCut(o); const w = paperCols();
   const ln = (a, b) => prPair(a, b, w);
   const ctr = t => ' '.repeat(Math.max(0, Math.floor((w - t.length) / 2))) + t;
   const hr = '-'.repeat(w), bold = t => '\x01' + t + '\x02', L = [ctr(s.ShopName || '')]; // bold where the preview is bold
@@ -5190,8 +5213,8 @@ function receiptText(o) {
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   ptsRows(o).forEach(([a, b]) => L.push(ln(a, b)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
-  { const np = noteParts(o.notes); if (np.pcs) L.push(bold(ln('Jumlah', np.pcs + ' pcs'))); if (np.text) L.push(...prBrk('Catatan: ' + np.text, w)); }
-  { const f = footerWith(s, ymd(new Date())); // a line longer than the paper is broken between words, so each part is centred
+  if (o.pcs) L.push(bold(ln('Jumlah', o.pcs + ' pcs'))); if (o.note) L.push(...prBrk('Catatan: ' + o.note, w));
+  { const f = s.foot; // a line longer than the paper is broken between words, so each part is centred
     if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => prBrk(l, w)).map(ctr)); }
   return plain(L.join('\n')).replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
 }
@@ -5269,24 +5292,24 @@ async function printOrder(o, loads, copies) {
       const stLine = ' '.repeat(Math.max(0, Math.floor((Math.floor(w / 2) - lab.length) / 2))) + lab + '\n';
       const qd = te.encode(qrPayload(o.orderNo));
       const sz = 8, k = qd.length + 3;
-      const logo = await logoBytes(), qr = qrBytes(qrPayload(o.orderNo));
+      const logo = await logoBytes(), showQr = rcCut(o)[0].qr, qr = showQr ? qrBytes(qrPayload(o.orderNo)) : null;
       // Extra bold lines go out as pictures on the Ethernet printer only: over Bluetooth they would be slow, so there the printer's own bold is used.
       const heavy = (t, px, own) => ethOn() && t ? [[0x1B, 0x61, 0x01], heavyText(t, px), [0x1B, 0x4A, 8, 0x1B, 0x61, 0x00]] : own;
       const parts = [
-        prInit(),
+        prInit(), GLUE,
         ...(logo ? [[0x1B, 0x61, 0x01], logo, [0x0A, 0x1B, 0x61, 0x00]] : []), // logo above the store name
         encBold(te, halves[0]),
         ...heavy(lab, 44, [[0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00]]),
         encBold(te, (halves[1] || '').replace(/^\n/, '')),
-        [0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
+        ...(!showQr ? [] : [[0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
         ...(qr ? [qr] : [[0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, sz,
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30,
          0x1D, 0x28, 0x6B, k & 255, k >> 8, 0x31, 0x50, 0x30], qd,
         [0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30]]),
         [0x1B, 0x4A, 24], // order number under the QR, as in the preview
-        ...heavy(qrPayload(o.orderNo), 26, [encBold(te, '\x01' + qrPayload(o.orderNo) + '\x02\n')]),
-        [0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
+        ...heavy(qrPayload(o.orderNo), 26, [encBold(te, '\x01' + qrPayload(o.orderNo) + '\x02\n')])]),
+        [0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, ...GLUE, 0x1D, 0x56, 0x42, 0x00]
       ];
       const join = () => { const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; parts.forEach(p => { out.set(p, at); at += p.length; }); return out; };
       const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
@@ -5295,13 +5318,13 @@ async function printOrder(o, loads, copies) {
       const asc = t => te.encode(plain(t).replace(/[^\x20-\x7E\n]/g, '?'));
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
-        parts.push([...prInit(), 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('Load ' + k + '/' + n + '\n'),
+        parts.push([...prInit(), ...GLUE, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('Load ' + k + '/' + n + '\n'),
           [0x1D, 0x21, o.customer.length <= w / 2 ? 0x11 : (o.customer.length <= w ? 0x01 : 0x00)], asc(String(o.customer).slice(0, w) + '\n'), // name on one row
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDT(o.createdAt))));
         const its = tagItems(o, k, n);
         if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyId(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' ' + owes(o) + ' \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
-        parts.push([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+        parts.push([0x0A, 0x0A, 0x0A, ...GLUE, 0x1D, 0x56, 0x42, 0x00]);
       }
       parts.unshift(...more);
       if (ethOn()) return sendEth(join());
@@ -5569,6 +5592,21 @@ const PULL = { rest: 350, from: 24, far: 190, hold: 250 }; // ms without scrolli
       return r.ok && Date.parse(r.headers.get('last-modified')) > Date.parse(document.lastModified);
     } catch (e) { return false; }
   };
+  const canLoad = () => free() && !clBusy() && !opTyped();
+  const again = () => { cartSave(); ssSet('upTab', document.body.dataset.tab); location.reload(); };
+
+  /* "Versi baru tersedia": looked for every 10 minutes and when the app comes back to the front. The line is added only at the top of the page and
+     5 s after the last tap, so no button moves under a finger. */
+  const bar = $('#upBar'); let seen = Date.now(), tapped = 0, up = false;
+  const look = async () => {
+    if (document.hidden || !bar.hidden) return;
+    if (!up && Date.now() - seen > 600000) { seen = Date.now(); up = await newer(); }
+    if (up && Date.now() - tapped > 5000 && scrollY <= 0 && canLoad()) bar.hidden = false;
+  };
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { tapped = Date.now(); }, { passive: true, capture: true }));
+  setInterval(look, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - seen > 60000) { seen = 0; look(); } });
+  $('button', bar).onclick = () => canLoad() ? again() : toast('Selesaikan dulu yang sedang diisi', true);
   let run = 0; // goes up when a pull starts, and when the cashier opens another page before it is done
   const go = async () => { // only the page on the screen
     const tab = document.body.dataset.tab, me = ++run;
@@ -5576,7 +5614,7 @@ const PULL = { rest: 350, from: 24, far: 190, hold: 250 }; // ms without scrolli
     const fresh = tab === 'orders' ? loadOrders(true) : reloadCatalog(true).then(() => true, e => { if (me === run) fail(e); });
     const [ok, up] = await Promise.all([fresh, newer(), new Promise(r => setTimeout(r, 700))]);
     if (me !== run) return;
-    if (up && free() && !clBusy() && !opTyped()) { cartSave(); ssSet('upTab', tab); location.reload(); return; }
+    if (up && canLoad()) return again();
     if (ok) { el.className = 'on done'; el.setAttribute('aria-label', 'Sudah terbaru'); await new Promise(r => setTimeout(r, 1000)); }
     if (me === run) end('home');
   };
