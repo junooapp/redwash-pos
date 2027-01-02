@@ -4933,7 +4933,7 @@ function tierBadge(t) {
 }
 async function vCustomers() {
   const C = A.cust;
-  C.mode = C.mode || 'all'; C.days = C.days || 30;
+  C.mode = C.mode || 'all'; C.days = C.days || 30; C.year ??= ymd(new Date()).slice(0, 4); // Wawasan opens on this year; '' = Semua tahun, chosen by hand
   syncRoute();
   if (C.sel) return vCustomer(C.sel);
   const top = pageSc().scrollTop; let at = C.back || (top > 0 && C.pg ? { n: C.pg.rows.length, top } : null); C.back = null; // back from a customer, or drawn again: the same place in the list
