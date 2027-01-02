@@ -7595,7 +7595,7 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .formcol .panel-b{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 16px}
 .formcol .panel-h{flex:none;padding:16px 16px;background:linear-gradient(145deg,var(--hero-a),var(--hero-b));color:var(--hero-ink)}
 .formcol .panel-h h2{color:var(--hero-ink);font-size:var(--fs-md)}
-.formcol .panel-h p{color:var(--hero-sub);font-size:var(--fs-xs);margin-top:2px}
+.formcol .panel-h p{color:var(--red);font-size:var(--fs-sm);font-weight:600;margin-top:2px}
 .formcol .panel-h .inp.ro.sm{background:var(--hero-chip);border-color:transparent;min-height:24px;width:48px;border-radius:var(--r-pill)}
 .formcol .panel-h .inp.ro.sm input{color:var(--hero-ink);font-size:var(--fs-2xs);font-weight:700}
 .formcol .panel-h .icon-btn{background:var(--hero-chip);border-color:transparent;color:var(--hero-ink);width:32px;height:32px}
@@ -8156,6 +8156,11 @@ function ask(title, msg, ok) {
 
 /* Unusual, but possible: ask once. What was already saved that way (o) is not asked again. */
 const BIG = 20e6;
+/* An old month is closed for a manager from the 6th of the next month; an admin can still change it. The server checks the same (ops.js). */
+const LOCKED = ['Report', 'MDR', 'Uwash', 'Sewa', 'Kas'];
+const isShut = (sheet, t) => OX().role !== 'admin' && LOCKED.includes(sheet) && /^\d{4}-\d{2}/.test(t || '') && today() >= ymd(new Date(+t.slice(0, 4), +t.slice(5, 7), 6));
+const shutMsg = t => MONTHS[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) + ' sudah dikunci. Hanya admin yang bisa mengubahnya.';
+const shut = (sheet, t) => isShut(sheet, t) && (toast(shutMsg(t), 'err'), true);
 function sure(v, o) {
   const l = [], amt = ['nominal', 'setoran', 'admin', 'potongan', 'kasbon'].filter(k => +v[k] >= BIG && !(o && +o[k] === +v[k]));
   if (v.tanggal > today() && !(o && o.tanggal === v.tanggal)) l.push('Tanggal ' + fmtDate(v.tanggal) + ' belum tiba.');
@@ -8626,7 +8631,7 @@ function makePage(d) {
     <div class="formcol" id="${p}-fc" hidden>
       <form class="panel" id="${p}-form" role="dialog" aria-modal="true" aria-labelledby="${p}-ft" tabindex="-1" autocomplete="off" novalidate>
         <div class="panel-h">
-          <div><div class="fh"><h2 id="${p}-ft"></h2><label class="fno">No.<input id="${p}-no" readonly tabindex="-1" aria-label="Nomor"></label></div><p id="${p}-fs"></p></div>
+          <div><div class="fh"><h2 id="${p}-ft"></h2><label class="fno">No.<input id="${p}-no" readonly tabindex="-1" aria-label="Nomor"></label></div><p id="${p}-fs" role="status"></p></div>
         </div>
         <div class="panel-b">${olMulti() ? fld('Outlet', olBox(p + '-outlet', olMine().map(o => ({v: o, l: olName(o)})))) : ''}${d.form(p)}</div>
         <div class="actions">
@@ -8688,11 +8693,12 @@ function makePage(d) {
     const r = sel && rows().find(x => x.id === sel);
     if (sel && !r) sel = null;
     const ed = !!sel;
-    el('edit').hidden = el('del').hidden = !ed;
+    const no = ed && isShut(d.sheet, r.tanggal);
+    el('edit').hidden = el('del').hidden = !ed || no; el('add').hidden = no; el('form').querySelector('.panel-b').inert = no;
     el('add').classList.toggle('pri', !ed);
     el('add').firstChild.textContent = ed ? 'Tambah baru' : 'Tambah ' + nb;
     el('ft').textContent = (ed ? 'Ubah ' : 'Tambah ') + nm;
-    el('fs').textContent = '';
+    el('fs').textContent = no ? shutMsg(r.tanggal) : '';
   }
   function reset() {
     sel = null; setOl();
@@ -8719,7 +8725,7 @@ function makePage(d) {
   });
   const undoWith = (op, row) => () => { write(d.sheet, op, row).catch(e => { toast('Gagal membatalkan. ' + (e.message || e), 'err'); renderAll(); }); renderAll(); toast('Dibatalkan'); };
   el('add').onclick = async () => {
-    const v = read(); if (!v || !await sure(v)) return; lastDate = v.tanggal; lastDay = today();
+    const v = read(); if (!v || shut(d.sheet, v.tanggal) || !await sure(v)) return; lastDate = v.tanggal; lastDay = today();
     const x = d.dup && d.dup(v, rows(), null);
     if (x) {
       if (!await ask('Data sudah ada', d.dupMsg(x) + ' Perbarui data yang ada?', 'Perbarui')) return;
@@ -8729,7 +8735,7 @@ function makePage(d) {
     runB(el('add'), () => write(d.sheet, 'add', row), 'Ditambahkan', 'Transaksi disimpan', undoWith('delete', row));
   };
   el('edit').onclick = async () => {
-    const v = read(), o = rows().find(x => x.id === sel); if (!v || !o || !await sure(v, o)) return;
+    const v = read(), o = rows().find(x => x.id === sel); if (!v || !o || shut(d.sheet, o.tanggal) || shut(d.sheet, v.tanggal) || !await sure(v, o)) return;
     const x = d.dup && d.dup(v, rows(), o.id); if (x) { toast(d.dupMsg(x), 'err'); return; }
     lastDate = v.tanggal; lastDay = today();
     runB(el('edit'), () => write(d.sheet, 'update', {id: o.id, no: String(o.tanggal).slice(0, 7) === v.tanggal.slice(0, 7) ? o.no : nextNo(v.tanggal), ...v}), 'Tersimpan', 'Transaksi disimpan', undoWith('update', o));
@@ -9558,7 +9564,7 @@ const report = {
 
     <section class="panel" id="rr-sp">
       <div class="panel-h"><h2 id="rr-ft">Catat</h2><button type="button" class="btn sm" data-ic="adjust" id="rr-kc" hidden>Atur kategori</button></div>
-      <div class="panel-b"><div class="rp-x">
+      <div class="panel-b"><div class="rp-x"><p class="psd-e" id="rr-lk" role="status" hidden></p>
         ${olMulti() ? `<div class="w-f"><span class="w-lb">Outlet</span>${olBox('rr-ol', olOpen().map(o => ({v: o.code, l: o.name})))}</div>` : ''}
         <div class="w-f"><span class="w-lb">Jenis</span>${segEl('rr-jenis', [{v: 'Pemasukan', l: 'Pemasukan', i: 'down'}, {v: 'Pengeluaran', l: 'Pengeluaran', i: 'up'}])}</div>
         <div class="w-f"><span class="w-lb">Tanggal</span>${datePillsHtml('rr-tgl', 'rr-dc')}</div>
@@ -9598,11 +9604,12 @@ const report = {
       $('rk-in').innerHTML = ic('plus') + rp(kasAmt()); $('rk-ed').hidden = OX().role !== 'admin';
       $('rk-lbl').textContent = 'Uang Kas (s/d ' + MONTHS[rm - 1].slice(0, 3) + ' ' + ry + ')';
       $('rk-amt').textContent = (bal < 0 ? '-' : '') + rp(Math.abs(bal)); $('rk-amt').classList.toggle('neg', bal < 0);
-      $('rk-hist').innerHTML = shown.length ? shown.map(r => `<div class="krow"><span class="badge ${r.jenis === 'Keluar' ? 'r' : 'g'}">${ic(r.jenis === 'Keluar' ? 'up' : 'down')}${r.jenis === 'Keluar' ? 'Keluar' : 'Masuk'}</span><div class="kd"><b>${rp(r.nominal)}</b><small>${esc(fmtDate(r.tanggal))}${r.ket ? '\n' + esc(r.ket) : ''}</small></div><button type="button" class="icon-btn" data-kdel="${esc(r.id)}" aria-label="Hapus">${ic('trash')}</button></div>`).join('')
+      $('rk-hist').innerHTML = shown.length ? shown.map(r => `<div class="krow"><span class="badge ${r.jenis === 'Keluar' ? 'r' : 'g'}">${ic(r.jenis === 'Keluar' ? 'up' : 'down')}${r.jenis === 'Keluar' ? 'Keluar' : 'Masuk'}</span><div class="kd"><b>${rp(r.nominal)}</b><small>${esc(fmtDate(r.tanggal))}${r.ket ? '\n' + esc(r.ket) : ''}</small></div><button type="button" class="icon-btn"${isShut('Kas', r.tanggal) ? ' hidden' : ''} data-kdel="${esc(r.id)}" aria-label="Hapus">${ic('trash')}</button></div>`).join('')
         + (rs.length > 8 ? `<button type="button" class="btn sm" data-ic="${kAll ? 'close' : 'down'}" id="rk-more">${kAll ? 'Ringkas' : 'Lihat semua (' + rs.length + ')'}</button>` : '')
         : `<div class="empty" style="padding:16px">${ic('inbox')}<div>Belum ada riwayat kas.</div></div>`;
     }
     const kasAdd = (b, jenis, nominal, ket, tanggal, done) => {
+      if (shut('Kas', tanggal)) return;
       const row = normRow({id: uid(), tanggal: tanggal || today(), jenis, nominal, ket, outlet: olMulti() ? olView()[0] : ''});
       softB(b, 'Kas', 'add', row, 'Tersimpan', (jenis === 'Keluar' ? 'Kas keluar ' : 'Kas masuk ') + rp(nominal), () => soft('Kas', 'delete', row, 'Dibatalkan'), done);
     };
@@ -9630,7 +9637,7 @@ const report = {
     $('rk-hist').onclick = e => {
       if (e.target.closest('#rk-more')) { kAll = !kAll; renderKas(); return; }
       const b = e.target.closest('[data-kdel]'), row = b && S.Kas.find(r => r.id === b.dataset.kdel);
-      if (row) soft('Kas', 'delete', row, 'Dihapus', () => soft('Kas', 'add', row, 'Dikembalikan'));
+      if (row && !shut('Kas', row.tanggal)) soft('Kas', 'delete', row, 'Dihapus', () => soft('Kas', 'add', row, 'Dikembalikan'));
     };
 
     const jenis = () => segGet('rr-jenis') || 'Pengeluaran';
@@ -9647,7 +9654,7 @@ const report = {
     $('rr-jenis').addEventListener('segchange', () => cats(''));
     function setEdit(r) {
       edit = r ? r.id : null;
-      addLbl(r ? r.jenis : jenis()); $('rr-cancel').hidden = $('rr-del').hidden = !r; $('rr-ft').textContent = r ? 'Ubah data' : 'Catat';
+      addLbl(r ? r.jenis : jenis()); $('rr-cancel').hidden = $('rr-del').hidden = !r; const no = !!r && isShut('Report', r.tanggal); $('rr-lk').hidden = !no; $('rr-lk').textContent = no ? shutMsg(r.tanggal) : ''; $('rr-add').hidden = no; if (no) $('rr-del').hidden = true; root.querySelectorAll('.rp-x>:not(#rr-lk,.rp-act)').forEach(x => { x.inert = no; }); $('rr-ft').textContent = r ? 'Ubah data' : 'Catat';
       if ($('rr-ol')) segSet('rr-ol', r ? olOf(r) : olDef());
       if (r) { $('rr-tgl').value = r.tanggal; syncRepDate(); segSet('rr-jenis', r.jenis); tlOn = isTL(r); cats(r.kategori); setM($('rr-nom'), r.nominal); $('rr-ket').value = r.ket || ''; $('rr-sp').scrollIntoView({block: 'start', behavior: 'smooth'}); }
       else { $('rr-nom').value = $('rr-ket').value = ''; tlOn = false; cats(''); if (home) pop.close(); }
@@ -9724,6 +9731,7 @@ const report = {
       if (!k) return bad($('rr-kat'), 'Pilih kategori');
       if (n <= 0) return bad($('rr-nom'), 'Nominal wajib diisi');
       const old = edit && S.Report.find(r => r.id === edit);
+      if (shut('Report', t) || (old && shut('Report', old.tanggal))) return;
       if (!await sure({tanggal: t, nominal: n}, old)) return;
       const row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || TL_LOCK.includes(k) || (!old && tlCat(jenis(), k)) ? 1 : tlDef(jenis(), k) ? -1 : 0, outlet: $('rr-ol') ? segGet('rr-ol') || (old ? olOf(old) : olFirst()) : '', ket: jenis() === 'Pengeluaran' ? kv('rr-ket') : ''});
       const done = () => { ry = +t.slice(0, 4); rm = +t.slice(5, 7); inspM = rm; picked = true; setEdit(null); };
