@@ -5125,6 +5125,8 @@ const sendBytes = bytes => sendQ = sendQ.catch(() => {}).then(async () => {
 /* Ethernet printer (Android): Chrome hands the bytes to the ReQue Ethernet app on this device, which prints them with no print screen.
    Chrome opens an app only just after a tap; false = too late, the cashier taps Cetak. */
 const ethOn = () => lsGet('ethPrinter') === '1';
+/* Large tablets ask for the desktop site, and Chrome then calls itself Linux without the word Android: the touch screen tells them from a computer. */
+const onAndroid = () => /Android/.test(navigator.userAgent) || /Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 0;
 /* Characters per line. The 80 mm Ethernet printer (Epson TM-T82X) leaves 3 mm more white on the left: 46 instead of 48 makes both margins the same.
    shortcut: measured on this one printer; make it a setting when another Ethernet printer prints off-centre. */
 const ethNarrow = () => ethOn() && paperMM() === 80;
@@ -5422,7 +5424,7 @@ function renderMore() {
       <div class="srow"><span class="set-ico" id="prIco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span>
         <div class="m"><b>Printer Bluetooth</b><small id="prState"></small></div>
         <button class="btn primary" id="prConnect" data-ic="link" type="button">Hubungkan</button><button class="btn" id="prDisc" data-ic="unlink" type="button">Putuskan</button></div>
-      ${/Android/.test(navigator.userAgent) ? `<div class="srow"><div class="m"><b>Printer Ethernet</b><small>Lewat aplikasi ReQue Ethernet</small></div>
+      ${onAndroid() ? `<div class="srow"><div class="m"><b>Printer Ethernet</b><small>Lewat aplikasi ReQue Ethernet</small></div>
         <button class="set-sw" id="sEth" type="button" role="switch" aria-checked="${ethOn()}" aria-label="Printer Ethernet"></button></div>` : ''}
       <div class="srow"><div class="m"><b>Cetak struk otomatis</b></div>
         <button class="set-sw" id="sAuto" type="button" role="switch" aria-checked="${autoPrintOn()}" aria-label="Cetak struk otomatis"></button></div>
