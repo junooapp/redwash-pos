@@ -4942,7 +4942,9 @@ async function vCustomers() {
       <select id="cDays">${[30, 60, 90].map(n => `<option value="${n}"${C.days === n ? ' selected' : ''}>${n}+ hari</option>`).join('')}</select>
       <span class="sp"></span><span class="muted small" id="qCount"></span>
     </div>
+    <div class="toolbar" id="cBarIns" hidden><select id="cYr" aria-label="Tahun">${insYears()}</select></div>
     <div class="card flush" id="cCard">${SK.rows(8)}</div>`;
+  $('#cYr').onchange = e => { C.year = e.target.value; loadInsights(); };
   $('#cQ').oninput = afterTyping(e => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); });
   $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
   $('#cSort').onchange = e => { const [k, dir] = e.target.value.split(':'); C.sort = { k, dir: +dir }; C.page = 0; paintCustomers(); };
@@ -4953,7 +4955,7 @@ async function vCustomers() {
   if ($('#cExp')) $('#cExp').onclick = exportCustomers;
   const draw = async () => {
     $$('#cMode button').forEach(b => b.classList.toggle('on', b.dataset.m === C.mode));
-    $('#cBarAll').hidden = C.mode !== 'all'; $('#cBarQuiet').hidden = C.mode !== 'quiet';
+    $('#cBarAll').hidden = C.mode !== 'all'; $('#cBarQuiet').hidden = C.mode !== 'quiet'; $('#cBarIns').hidden = C.mode !== 'insights';
     if (C.mode === 'quiet') return loadQuiet();
     if (C.mode === 'insights') return loadInsights();
     $('#cCard').innerHTML = SK.rows(8);
@@ -5243,14 +5245,16 @@ const debtOl = g => { const ol = [...new Set((g.orders || []).map(o => o.outlet)
 const debtMsg = g => fillTpl((A.settings && A.settings.WaDebt) || WA_DEBT_DEF, { ...debtOl(g), name: plainName(g.name), shop: shopName(), amount: money(g.unpaid), count: g.count, orders: (g.orders || []).map(o => o.orderNo).join(', ') });
 
 /* ---- Insights: top customers, new vs returning (computed server-side across all orders) ---- */
+const insYears = () => ['', ...[...new Set([A.cust.year, ...(A.cust.years || [])].filter(Boolean))].sort().reverse()].map(y => `<option value="${esc(y)}"${(A.cust.year || '') === y ? ' selected' : ''}>${esc(y) || 'Semua tahun'}</option>`).join('');
 async function loadInsights() {
-  const C = A.cust;
+  const C = A.cust, yr = C.year || '';
   $('#cCard').innerHTML = SK.rows(8);
   try {
-    const data = await rpc('customerInsights');
-    if (A.tab !== 'customers' || C.sel || C.mode !== 'insights') return;
+    const data = await rpc('customerInsights', yr);
+    if (A.tab !== 'customers' || C.sel || C.mode !== 'insights' || yr !== (C.year || '')) return;
+    C.years = data.years || []; $('#cYr').innerHTML = insYears();
     paintInsights(data);
-  } catch (e) { fail(e); $('#cCard').innerHTML = '<div class="empty">Gagal memuat wawasan</div>'; }
+  } catch (e) { if (yr !== (C.year || '') || !$('#cCard')) return; fail(e); $('#cCard').innerHTML = '<div class="empty">Gagal memuat wawasan</div>'; }
 }
 function paintInsights(data) {
   const top = (data && data.top) || [], ms = (data && data.months) || [];
@@ -5259,7 +5263,7 @@ function paintInsights(data) {
       ${top.map((c, i) => `<tr class="click" data-id="${esc(c.id)}"><td><b>${i + 1}. ${esc(c.name)}</b>${c.phone ? `<div class="muted small">${esc(ph4(c.phone))}</div>` : ''}</td><td class="num">${c.orders}</td><td class="num">${money(c.spent)}</td><td class="small">${c.lastVisit ? esc(fmtD(c.lastVisit).slice(5)) : '-'}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">Belum ada belanja</div>') +
     `<div style="padding:16px 16px 4px;border-top:1px solid var(--line)"><h2>Pelanggan baru vs kembali</h2>
-      <div class="small muted">Baru = pesanan pertama kali di bulan itu. Kembali = pernah pesan sebelumnya.</div></div>` +
+      <div class="small muted">${A.cust.year ? '' : '6 bulan terakhir. '}Baru = pesanan pertama kali di bulan itu. Kembali = pernah pesan sebelumnya.</div></div>` +
     (ms.length ? `<div class="tbl"><table><thead><tr><th>Bulan</th><th class="num">Baru</th><th class="num">Kembali</th><th class="num">Aktif</th><th class="num">Porsi kembali</th></tr></thead><tbody>
       ${ms.map(m => `<tr><td><b>${esc(monthLbl(m.month))}</b></td><td class="num">${m.nw}</td><td class="num">${m.rt}</td><td class="num">${m.nw + m.rt}</td><td class="num">${pctId(m.rt, m.nw + m.rt)}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">Belum ada pesanan</div>');
