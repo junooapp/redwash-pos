@@ -2336,7 +2336,7 @@ const dtOne = (s, more) => `<td class="small dt one" title="${esc(fmtDT(s))}">${
 const dtCell = (s, more) => `<td class="small dt">${esc(fmtD(s))}<span class="muted">${esc(String(s || '').slice(11, 16))}</span>${more || ''}</td>`; // table date: day on one line, time under it
 
 const A = {
-  pin: ssGet('apin'), tab: 'overview', settings: {}, services: [], promos: [], users: [], cust: { list: null, q: '', cat: '', sel: null, page: 0 },
+  pin: ssGet('apin'), tab: 'overview', settings: {}, services: [], promos: [], users: [], cust: { list: null, q: '', cat: '', sel: null, pg: null, back: null }, // pg: the customers shown so far; back: where the list was when a customer was opened
   range: { p: 'today', from: ymd(new Date()), to: ymd(new Date()) },
   rep: { p: 'month', from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), view: 'day', data: null },
   tx: { mode: 'orders', page: 0, rows: [], f: { from: ymd(new Date()).slice(0, 8) + '01', to: ymd(new Date()), status: '', pay: '', method: '', type: '', q: '' }, last: null },
@@ -2638,7 +2638,7 @@ function rcRedraw() {
 }
 /* The customer list as it is now, not the kept answer: for choosing, importing and exporting customers. */
 const freshCust = () => { RC.map.delete(curOutlet() + '|customerList|[]'); return rpc('customerList').then(l => (A.cust.list = l || [])); };
-const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
+const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customerPage: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
 function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (method === 'bootstrap' || method === 'getOrder') return rpcRaw.apply(null, [method].concat(args)); // reads that are never kept: no need to wipe the kept answers
@@ -2679,6 +2679,10 @@ async function payOnce(what, send) {
   const k = what.join('|'), id = PAYREF[k] = PAYREF[k] || 'PAY-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   const r = await send(id); delete PAYREF[k]; return r;
 }
+/* A question too heavy for the server gets no answer at all, which looks like a lost connection. The server still answering a small question,
+   and the same one failing twice, tells the two apart. Only for reading: a save is never sent again here. */
+const alive = () => fetch(new URL('health', API_URL), { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok, () => false);
+const muchTxt = () => 'Data terlalu banyak.' + (A.tab === 'customers' ? ' Coba cari nama atau No. HP.' : $('#view .rwrap') ? ' Pilih tanggal yang lebih pendek.' : '');
 function rpcRaw(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   const load = method === 'approvals' || RC.quiet ? () => {} : busy; // asked every 8 s, or a pull that shows its own ring: no progress bar
@@ -2689,6 +2693,7 @@ function rpcRaw(method) {
       load(-1);
       if (r && r.ok) return res(r.data);
       const m = (r && r.error) || 'Kesalahan tidak diketahui';
+      if (READS[method] && /exceeded its (cpu time|memory) limit/i.test(m)) return rej(new Error(muchTxt())); // the database says so itself
       if (m === 'AUTH') needPin();
       if (m.indexOf('LOCKED:') === 0) { needPin(m === 'LOCKED:admin' ? 'Akun terkunci. Minta admin membuka kunci.' : 'Terlalu banyak salah. Coba lagi dalam ' + m.slice(7) + ' menit.'); return rej(new Error('AUTH')); }
       rej(new Error(m));
@@ -2696,10 +2701,13 @@ function rpcRaw(method) {
     const bad = e => { load(-1); rej(new Error((e && e.message) || 'Tidak bisa terhubung. Periksa internet.')); };
     if (!HOSTED) { google.script.run.withSuccessHandler(ok).withFailureHandler(bad).adminApi(method, args, A.pin, curOutlet()); return; }
     // Hosted elsewhere: POST to the web app as text/plain, so the browser sends no CORS preflight.
-    fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', method: method, args: args, token: A.pin, outlet: curOutlet() }) })
-      .then(r => { if (!r.ok) throw new Error('Tidak bisa terhubung (' + r.status + '). Coba lagi sebentar lagi.'); return r.text(); })
-      .then(t => { let j; try { j = JSON.parse(t); } catch (x) { throw new Error('Tidak bisa terhubung. Coba lagi sebentar lagi.'); } ok(j); })
-      .catch(bad);
+    const ask = () => fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', method: method, args: args, token: A.pin, outlet: curOutlet() }) })
+      .then(r => { if (!r.ok) throw Object.assign(new Error('Tidak bisa terhubung (' + r.status + '). Coba lagi sebentar lagi.'), { known: r.status !== 503 }); return r.text(); })
+      .then(t => { try { return JSON.parse(t); } catch (x) { throw new Error('Tidak bisa terhubung. Coba lagi sebentar lagi.'); } });
+    ask().catch(async e => {
+      if (!READS[method] || e.known || !await alive()) throw e;
+      return ask().catch(async x => { throw !x.known && await alive() ? new Error(muchTxt()) : x; });
+    }).then(ok).catch(bad);
   });
 }
 
@@ -2755,7 +2763,7 @@ function needPin(msg) {
 function wipe() {
   stopPush();
   RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} closeModal(); document.body.classList.remove('sb-open');
-  A.tab = 'overview'; A.cust.list = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
+  A.tab = 'overview'; A.cust.list = A.cust.pg = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
   $('#view').innerHTML = ''; $('#alertWrap').hidden = true; paintApv([]); syncRoute(); // the next person starts at Ringkasan
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
 }
@@ -2862,7 +2870,7 @@ function countUp(l) {
 /* sidebar level 3: the open page's views (same state as the page's own tabs) */
 const drawer = matchMedia('(max-width:1024px)'); // the menu is a drawer here, not a bar
 const SUB_OPEN = new Set(); // the one open list; a page without a list leaves it as it is, so nothing moves under the pointer
-const SUBSET = { ops: k => { A.ops = k; }, tx: k => { A.tx.mode = k; A.tx.page = 0; }, customers: k => { A.cust.mode = k; A.cust.sel = null; } };
+const SUBSET = { ops: k => { A.ops = k; }, tx: k => { A.tx.mode = k; A.tx.page = 0; }, customers: k => { A.cust.mode = k; A.cust.sel = A.cust.back = null; } };
 /* Each page has its own address (#hutang, #pelanggan/quiet), so reload, Back and a saved link open the same page. */
 const ROUTE = { overview: 'ringkasan', ops: 'operasional', tx: 'transaksi', closings: 'tutup-kasir', customers: 'pelanggan', debts: 'hutang', topups: 'top-up', services: 'layanan', promos: 'promo', users: 'pengguna', audit: 'log', settings: 'pengaturan' };
 const pageBtn = v => { const b = $('#nav button[data-v="' + v + '"]'); return b && !b.classList.contains('feat-off') && !b.classList.contains('mgr-off') ? b : null; }; // null: switched off or not for this role
@@ -3048,10 +3056,10 @@ $('#nav').addEventListener('click', e => {
   const look = afterTyping(async () => {
     const q = $('#palQ').value.trim().toLowerCase(), my = ++seq;
     if (q.length < 2) { wait = 0; return paint(); }
-    const [cs, os] = await Promise.all([A.cust.list || rpc('customerList').catch(() => []), q.length > 3 && /\d/.test(q) ? rpc('orders', { from: '', to: '', status: '', pay: '', method: '', type: '', q }).then(r => r.rows, () => []) : []]);
+    const [cs, os] = await Promise.all([rpcRaw('customerPage', { q, n: 6 }).then(r => r.rows, () => []), q.length > 3 && /\d/.test(q) ? rpc('orders', { from: '', to: '', status: '', pay: '', method: '', type: '', q }).then(r => r.rows, () => []) : []]);
     if (my !== seq || $('#pal').hidden) return;
-    A.cust.list = A.cust.list || (cs.length ? cs : null); wait = 0;
-    far = cs.filter(c => has(c.name, q) || phoneHas(c.phone, q)).slice(0, 6).map(c => ({ v: 'customers', t: c.name, s: ph4(c.phone) || 'Pelanggan', go: () => { A.cust.sel = c.id; show('customers'); } }))
+    wait = 0;
+    far = cs.map(c => ({ v: 'customers', t: c.name, s: ph4(c.phone) || 'Pelanggan', go: () => { A.cust.sel = c.id; show('customers'); } }))
       .concat(os.filter(o => has(o.orderNo, q)).slice(0, 6).map(o => ({ v: 'tx', t: o.orderNo, s: o.customer + ', ' + money(o.total), go: () => orderDetail(o.orderNo) })));
     paint();
   });
@@ -4928,6 +4936,7 @@ async function vCustomers() {
   C.mode = C.mode || 'all'; C.days = C.days || 30;
   syncRoute();
   if (C.sel) return vCustomer(C.sel);
+  const top = pageSc().scrollTop; let at = C.back || (top > 0 && C.pg ? { n: C.pg.rows.length, top } : null); C.back = null; // back from a customer, or drawn again: the same place in the list
   $('#view').innerHTML = head('Pelanggan', '',
     (lookOnly() ? '' : '<button class="btn" data-ic="search" id="cDup">Cari duplikat</button>') + (isMgr() ? '' : ' <button class="btn" data-ic="up" id="cImp">Impor</button> <button class="btn" data-ic="load" id="cExp">Ekspor</button>') + ' <button class="btn primary" data-ic="plus" id="cAdd">Tambah pelanggan</button>') + `
     <div class="toolbar"><div class="seg vtabs" id="cMode" style="margin:0"><button data-m="all">Semua pelanggan</button><button data-m="quiet">Jarang datang</button><button data-m="insights">Wawasan</button></div></div>
@@ -4945,9 +4954,9 @@ async function vCustomers() {
     <div class="toolbar" id="cBarIns" hidden><select id="cYr" aria-label="Tahun">${insYears()}</select></div>
     <div class="card flush" id="cCard">${SK.rows(8)}</div>`;
   $('#cYr').onchange = e => { C.year = e.target.value; loadInsights(); };
-  $('#cQ').oninput = afterTyping(e => { C.q = e.target.value.trim(); C.page = 0; paintCustomers(); });
-  $('#cCat').onchange = e => { C.cat = e.target.value; C.page = 0; paintCustomers(); };
-  $('#cSort').onchange = e => { const [k, dir] = e.target.value.split(':'); C.sort = { k, dir: +dir }; C.page = 0; paintCustomers(); };
+  $('#cQ').oninput = afterTyping(e => { C.q = e.target.value.trim(); loadCustomers(); });
+  $('#cCat').onchange = e => { C.cat = e.target.value; loadCustomers(); };
+  $('#cSort').onchange = e => { const [k, dir] = e.target.value.split(':'); C.sort = { k, dir: +dir }; loadCustomers(); };
   $('#cDays').onchange = e => { C.days = Number(e.target.value) || 30; loadQuiet(); };
   if ($('#cDup')) $('#cDup').onclick = openDupes;
   $('#cAdd').onclick = addCustomer;
@@ -4959,36 +4968,18 @@ async function vCustomers() {
     if (C.mode === 'quiet') return loadQuiet();
     if (C.mode === 'insights') return loadInsights();
     $('#cCard').innerHTML = SK.rows(8);
-    try { C.list = await rpc('customerList'); } catch (e) { fail(e); $('#cCard').innerHTML = '<div class="empty">Gagal memuat pelanggan</div>'; return; }
-    if (A.tab === 'customers' && !C.sel && C.mode === 'all') paintCustomers();
+    const to = at; at = null;
+    if (await loadCustomers(to && to.n) && to) pageSc().scrollTo({ top: to.top, behavior: 'instant' });
   };
   $('#cMode').onclick = e => { const b = e.target.closest('button'); if (b) { C.mode = b.dataset.m; draw(); } };
   draw();
 }
 /* Semua pelanggan: sort by the Urutkan list, or by a column header on wide screens (narrow screens hide the header row).
-   key: [header text, value of a customer, first-click direction: 1 = A-Z or smallest first, -1 = biggest or newest first] */
-const CUS_SORT = {
-  name: ['Pelanggan', c => String(c.name || ''), 1],
-  deposit: ['Saldo', c => +c.deposit || 0, -1],
-  member: ['Member', c => c.category === 'Member' ? 1 : 0, -1],
-  points: ['Poin', c => c.category === 'Member' ? +c.points || 0 : -1, -1],
-  orders: ['Pesanan', c => +c.orders || 0, -1],
-  spent: ['Total belanja', c => +c.spent || 0, -1],
-  last: ['Kunjungan terakhir', c => String(c.lastVisit || c.createdAt || ''), -1],
-  joined: ['Bergabung', c => String(c.createdAt || ''), -1],
-  unpaid: ['Hutang', c => +c.unpaid || 0, -1]
-};
+   key: [header text, first-click direction: 1 = A-Z or smallest first, -1 = biggest or newest first]; the server sorts (CUS_SORT in office.js) */
+const CUS_SORT = { name: ['Pelanggan', 1], deposit: ['Saldo', -1], member: ['Member', -1], points: ['Poin', -1], orders: ['Pesanan', -1], spent: ['Total belanja', -1],
+  last: ['Kunjungan terakhir', -1], joined: ['Bergabung', -1], unpaid: ['Hutang', -1] };
 const CUS_SORT_OPTS = [['last', -1, 'Kunjungan terakhir'], ['joined', -1, 'Terbaru bergabung'], ['joined', 1, 'Terlama bergabung'], ['name', 1, 'Nama A–Z'], ['name', -1, 'Nama Z–A'], ['spent', -1, 'Total belanja terbanyak'], ['orders', -1, 'Pesanan terbanyak'],
   ['unpaid', -1, 'Hutang terbesar'], ['deposit', -1, 'Saldo terbesar'], ['member', -1, 'Member dulu'], ['points', -1, 'Poin terbanyak']];
-const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
-function sortCustomers(rows, S) {
-  const get = CUS_SORT[S.k][1];
-  return rows.sort((a, b) => {
-    if (S.k === 'name') return byName(a, b) * S.dir;
-    const x = get(a), y = get(b);
-    return (x < y ? -1 : x > y ? 1 : 0) * S.dir || byName(a, b); // ties: name A-Z, so one import batch keeps a steady order
-  });
-}
 const sortTh = (k, S, cls) => `<th${cls ? ` class="${cls}"` : ''}${S.k === k ? ` aria-sort="${S.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="th-sort" data-sk="${k}">${CUS_SORT[k][0]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></th>`;
 function sortOptions(S) {
   const opts = CUS_SORT_OPTS.filter(o => o[0] !== 'points' || loyaltyOn());
@@ -4996,36 +4987,57 @@ function sortOptions(S) {
   return opts.map(o => `<option value="${o[0]}:${o[1]}"${o[0] === S.k && o[1] === S.dir ? ' selected' : ''}>${o[2]}</option>`).join('');
 }
 const ptsVal = c => loyaltyOn() && c.category === 'Member' && c.points > 0 ? c.points * (Number(A.settings.LoyaltyValue) || 0) : 0; // what a Member's points are worth in rupiah
+const cusRow = c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(ph4(c.phone))}</div>` : ''}</td><td class="c-dp${c.deposit > 0 || ptsVal(c) > 0 ? '' : ' hd'}"><div class="pls">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}${ptsVal(c) > 0 ? '<span class="badge b-Sup" title="Nilai poin">Poin ' + money(ptsVal(c)) + '</span>' : ''}</div></td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
+     ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Total belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Kunjungan terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="small c-jn"><span class="lb">Bergabung</span>${c.createdAt ? esc(fmtD(c.createdAt).slice(5)) : '-'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`;
+/* The list comes in parts: the first 50, and 50 more when the end comes into view. The server searches, filters and sorts. */
+const CUS_N = 50; let cusSeq = 0;
+const cusAsk = (from, n) => { const C = A.cust, S = C.sort || (C.sort = { k: 'last', dir: -1 }), p = { q: C.q, cat: C.cat, k: S.k, dir: S.dir, from, n };
+  return from || C.q ? rpcRaw('customerPage', p) : rpc('customerPage', p); }; // only the start of the list is kept on this device, not every search
+const cusOpen = my => my === cusSeq && A.tab === 'customers' && !A.cust.sel && A.cust.mode === 'all' && !!$('#cCard');
+async function loadCustomers(n) { // the first n again, in one answer
+  const C = A.cust, my = ++cusSeq;
+  try { const r = await cusAsk(0, Math.max(CUS_N, n || 0)); if (!cusOpen(my)) return false; C.pg = r; paintCustomers(); return true; }
+  catch (e) { if (cusOpen(my)) { fail(e); $('#cCard').innerHTML = '<div class="empty">Gagal memuat pelanggan</div>'; } return false; }
+}
+async function moreCustomers() {
+  const C = A.cust, g = C.pg, my = cusSeq, b = $('#cMore'); if (!b || b.disabled || !g || g.rows.length >= g.total) return;
+  b.disabled = true; b.textContent = 'Memuat…';
+  try {
+    const r = await cusAsk(g.rows.length, CUS_N); if (!cusOpen(my)) return;
+    if (r.rev !== g.rev) return void await loadCustomers(g.rows.length + CUS_N); // something was saved meanwhile: rows can have moved, so all of it again
+    g.rows.push(...r.rows); $('#cCard tbody').insertAdjacentHTML('beforeend', r.rows.map(cusRow).join('')); cusEnd();
+  } catch (e) { if (cusOpen(my)) { fail(e); b.disabled = false; b.textContent = 'Muat lagi'; } } // tried again with the button, not by itself
+}
+const cusEye = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) moreCustomers(); }, { rootMargin: '600px' });
+function cusEnd() { // the line under the list
+  const g = A.cust.pg, e = $('#cEnd'); cusEye.disconnect(); if (!e) return;
+  e.innerHTML = `<span>${num(g.rows.length)} dari ${num(g.total)}</span>` + (g.rows.length < g.total ? '<button class="btn sm" id="cMore" data-ic="down" type="button">Muat lagi</button>' : '');
+  if ($('#cMore')) { $('#cMore').onclick = moreCustomers; cusEye.observe(e); }
+}
 function paintCustomers() {
-  const C = A.cust; if (!C.list || !$('#cCard')) return;
+  const C = A.cust, g = C.pg, S = C.sort; if (!g || !$('#cCard')) return;
   $('#cCard').onchange = memberSwitch;
-  const q = C.q.toLowerCase();
-  const S = C.sort || (C.sort = { k: 'last', dir: -1 });
-  const rows = sortCustomers(C.list.filter(c => (!C.cat || c.category === C.cat) && (!q || c.name.toLowerCase().indexOf(q) >= 0 || phoneHas(c.phone, q))), S);
   if ($('#cSort')) $('#cSort').innerHTML = sortOptions(S);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE)); C.page = Math.min(C.page, pages - 1);
-  const view = rows.slice(C.page * PAGE, C.page * PAGE + PAGE);
-  $('#cCount').textContent = rows.length + ' pelanggan';
+  $('#cCount').textContent = g.total + ' pelanggan';
   // Points not used yet, of every Member (not only the rows found): what the shop still has to give
-  const held = loyaltyOn() ? C.list.filter(c => c.category === 'Member' && c.points > 0) : [], pts = held.reduce((a, c) => a + c.points, 0);
+  const held = { length: loyaltyOn() ? g.held : 0 }, pts = g.pts;
   const sums = held.length ? `<div class="sums"><span>Semua poin belum dipakai <b>${num(pts)}</b></span><span>Senilai <b>${money(pts * (Number(A.settings.LoyaltyValue) || 0))}</b></span><span>Dimiliki <b>${num(held.length)} Member</b></span></div>` : '';
-  $('#cCard').innerHTML = rows.length ? sums + `<div class="tbl"><table class="rc cx-c${S.k === 'joined' ? ' by-jn' : ''}"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('joined', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
-    ${view.map(c => `<tr class="click${c.deposit > 0 && c.unpaid > 0 ? ' dpu' : ''}" data-id="${esc(c.id)}"><td class="c-nm"><b>${esc(c.name)}</b>${c.category === 'Member' ? tierBadge(tierOfA(c.tierNow, c.tier)) : ''}${c.phone ? `<div class="muted small">${esc(ph4(c.phone))}</div>` : ''}</td><td class="c-dp${c.deposit > 0 || ptsVal(c) > 0 ? '' : ' hd'}"><div class="pls">${c.deposit > 0 ? '<span class="badge b-Received" title="Saldo">Saldo ' + money(c.deposit) + '</span>' : ''}${ptsVal(c) > 0 ? '<span class="badge b-Sup" title="Nilai poin">Poin ' + money(ptsVal(c)) + '</span>' : ''}</div></td><td class="c-sw"><span class="lb">Member</span><label class="sw sm" title="Member"><input type="checkbox" data-cs="${esc(c.id)}"${c.category === 'Member' ? ' checked' : ''} aria-label="Member"><span></span></label></td>
-     ${loyaltyOn() ? `<td class="num c-pt${c.category === 'Member' ? '' : ' hd'}"><span class="lb">Poin</span>${c.category === 'Member' ? num(c.points || 0) : '<span class="muted">-</span>'}</td>` : ''}<td class="num c-od"><span class="lb">Pesanan</span>${c.orders}</td><td class="num c-sp"><span class="lb">Total belanja</span>${money(c.spent)}</td><td class="small c-lv"><span class="lb">Kunjungan terakhir</span>${c.lastVisit ? esc(fmtD(c.lastVisit)) : '<span class="muted">Belum ada pesanan</span>'}</td><td class="small c-jn"><span class="lb">Bergabung</span>${c.createdAt ? esc(fmtD(c.createdAt).slice(5)) : '-'}</td><td class="num c-up${c.unpaid > 0 ? ' neg' : ' hd'}"><span class="lb">Hutang</span>${c.unpaid > 0 ? money(c.unpaid) : '-'}</td></tr>`).join('')}
-    </tbody></table></div>` + (pages > 1 ? `<div class="pager pg"><span>${C.page * PAGE + 1}–${Math.min((C.page + 1) * PAGE, rows.length)} dari ${rows.length}</span>${pgNav(C.page, pages)}</div>` : '')
+  $('#cCard').innerHTML = g.total ? sums + `<div class="tbl"><table class="rc cx-c${S.k === 'joined' ? ' by-jn' : ''}"><thead><tr>${sortTh('name', S)}${sortTh('deposit', S)}${sortTh('member', S)}${loyaltyOn() ? sortTh('points', S, 'num') : ''}${sortTh('orders', S, 'num')}${sortTh('spent', S, 'num')}${sortTh('last', S)}${sortTh('joined', S)}${sortTh('unpaid', S, 'num')}</tr></thead><tbody>
+    ${g.rows.map(cusRow).join('')}
+    </tbody></table></div>` + (g.total > CUS_N ? '<div class="pager" id="cEnd"></div>' : '')
     : '<div class="empty">Pelanggan tidak ditemukan. Pelanggan tersimpan otomatis saat kasir membuat pesanan.</div>';
   $('#cCard').onclick = e => {
     if (e.target.closest('.sw')) return;
     const sk = e.target.closest('[data-sk]');
     if (sk) { // same header again reverses; a new header starts in its own direction
       const k = sk.dataset.sk;
-      C.sort = C.sort.k === k ? { k, dir: -C.sort.dir } : { k, dir: CUS_SORT[k][2] }; C.page = 0;
-      paintCustomers(); const again = $(`#cCard [data-sk="${k}"]`); if (again) again.focus();
+      C.sort = C.sort.k === k ? { k, dir: -C.sort.dir } : { k, dir: CUS_SORT[k][1] };
+      loadCustomers().then(ok => { const again = ok && $(`#cCard [data-sk="${k}"]`); if (again) again.focus({ preventScroll: true }); });
       return;
     }
-    const tr = e.target.closest('tr[data-id]'); if (tr) { C.sel = tr.dataset.id; vCustomers(); return; }
-    const pb = e.target.closest('.pgn [data-pg]'); if (pb) { C.page = +pb.dataset.pg; paintCustomers(); }
+    const tr = e.target.closest('tr[data-id]'); if (tr) { C.back = { n: g.rows.length, top: pageSc().scrollTop }; C.sel = tr.dataset.id; vCustomers(); }
   };
+  cusEnd();
 }
 async function memberSwitch(e) {
   const sw = e.target, id = sw && sw.dataset ? sw.dataset.cs : '';
@@ -5034,10 +5046,9 @@ async function memberSwitch(e) {
   sw.disabled = true;
   try {
     const u = await rpc('setCustomerCategory', id, want);
-    const row = (C.list || []).find(x => x.id === id); if (row) row.category = u.category;
-    try { C.list = await rpc('customerList'); } catch (e2) { /* keep the local change */ }
+    const g = C.pg, row = g && g.rows.find(x => x.id === id); if (row) row.category = u.category;
     toast((row ? row.name : 'Pelanggan') + ' sekarang ' + u.category);
-    paintCustomers();
+    if (g) loadCustomers(g.rows.length);
   } catch (err) { fail(err); sw.checked = !sw.checked; sw.disabled = false; }
 }
 async function vCustomer(id) {
@@ -5367,7 +5378,7 @@ function addCustomer() {
         birthday: ($('#nBM', m).value || $('#nBD', m).value) ? $('#nBM', m).value + '-' + $('#nBD', m).value : ''
       }), u => plainName(u.name) + ' ditambahkan');
     if (!ok) return;
-    A.cust.list = null; A.cust.page = 0; if (ok.on) closeModal();
+    A.cust.list = null; if (ok.on) closeModal();
     toast(ok.r.name + ' ditambahkan'); if (A.tab === 'customers' && !A.cust.sel) vCustomers();
   };
 }
@@ -5510,7 +5521,7 @@ function importCustomers() {
       throw e;
     } }, () => r.added + ' diimpor');
     if (!ok) { if ($('#iGo', m)) paint(); return; }
-    A.cust.list = null; A.cust.page = 0; RC.clear(); if (ok.on) closeModal();
+    A.cust.list = null; RC.clear(); if (ok.on) closeModal();
     toast(r.added + ' pelanggan diimpor' + (r.skipped ? ', ' + r.skipped + ' dilewati' : '')); if (A.tab === 'customers' && !A.cust.sel) vCustomers();
   };
 }
