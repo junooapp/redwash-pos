@@ -675,7 +675,7 @@ input.cl-note{height:48px;margin:var(--s-2) 0 0;background:var(--card)}
 .cl-more summary{list-style:none;cursor:pointer}
 .cl-rin{margin:0 0 var(--s-4)}
 .cl-more summary::-webkit-details-marker{display:none}
-.cl-more summary span,.cl-rh span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
+.cl-more summary span{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:500;font-size:14px}
 .cl-more summary svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;transition:transform var(--dur-micro) var(--ease)}
 .cl-more[open] summary svg{transform:rotate(180deg)}
 .cl-more .kv{padding:var(--s-2) 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -1148,11 +1148,9 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 :root .order .trk{font-weight:500}
 
 /* Tutup kasir: one large total, the others medium */
-.cl-rin{margin:var(--s-4) 0 0}
-:root .cl-rin summary b{font-size:16px;font-weight:700}
-:root .cl-rin summary b small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
-:root .cl-rin summary>span{font-size:16px;font-weight:700;color:var(--ink)}
-@media (min-width:768px) and (min-height:500px){.cl-rin{margin-top:0}}
+:root .cl-rin .cl-rh b{font-size:16px;font-weight:700}
+:root .cl-rin .cl-rh small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+@media (min-width:768px) and (min-height:500px){.cl-rin{margin:0}}
 :root .cl-rin .kv{font-size:14px}
 :root .cl-rin .kv.ind{color:var(--muted)}
 :root .cl-rin .kv.muted{font-size:12px}
@@ -4909,18 +4907,8 @@ function renderClosing() {
   else if (c.started) clStatus('open', 'clock', 'Kasir buka' + (c.startedAt ? ' sejak ' + esc(hm(c.startedAt)) : ''), clOrders(c));
   else clStatus('wait', 'clock', 'Belum ditutup', clOrders(c));
   const blind = countFirst(), sdo = (c.debt && c.debt.saldo) || 0;
-  const rinWas = $('.cl-rin'), rinOpen = rinWas ? rinWas.open : matchMedia('(min-width:768px) and (min-height:500px)').matches; // beside the count on a wide screen, folded under it on a phone
   $('#clBody').innerHTML = `
-    ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
-    ${editOpen ? `<div class="nm"><input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal"><label class="fl" for="clOpen">Kas awal</label></div>`
-      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
-    <div class="nm"><input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}><label class="fl" for="clCount">Kas dihitung</label></div>
-    ${blind ? '' : '<div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>'}
-    <div class="nm"><input placeholder=" " id="clNotes" maxlength="300" class="cl-note" type="text" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}><label class="fl" for="clNotes">Catatan (opsional)</label></div>
-    ${roPast ? `<div class="small muted" style="margin:var(--s-4) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang bisa mengubahnya.' : auto ? 'Ditutup otomatis, kas belum dihitung.' : 'Perlu persetujuan admin atau manager.'}</div>` : ''}
-    <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Simpan perubahan' : 'Tutup kasir' + (today ? '' : ' ' + fmtD(c.date))}</button>`}
-    ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak laporan')}</button>`}</div>
-    ${blind ? '' : `<details class="cl-more cl-rin"${rinOpen ? ' open' : ''}><summary><b>Rincian${c.closed ? `<small>${clOrders(c)}</small>` : ''}</b><span>${money(c.received)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+    ${blind ? '' : `<div class="cl-more cl-rin"><div class="cl-rh"><b>Rincian${c.closed ? `<small>${clOrders(c)}</small>` : ''}</b></div>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
       return Object.keys(sp.sale).filter(m => m === 'Cash' || sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         (saleTotal === c.received ? '' : `<div class="kv b"><span>Total Pesanan Baru</span><span>${money(saleTotal)}</span></div>`) +
@@ -4938,7 +4926,16 @@ function renderClosing() {
     <div class="kv b"><span>Total Non-Tunai</span><span>${money(c.received - (c.methods.Cash || 0))}</span></div>
     <div class="kv b main"><span>Total Keseluruhan</span><span>${money(c.received)}</span></div>
     ${c.saldo || sdo ? '<div class="small muted" style="padding-bottom:var(--s-2)">* Tidak termasuk dalam Total Keseluruhan</div>' : ''}
-    </details>`}`;
+    </div>`}
+    ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
+    ${editOpen ? `<div class="nm"><input id="clOpen" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" value="${esc(curFmt(c.opening))}" aria-label="Kas awal"><label class="fl" for="clOpen">Kas awal</label></div>`
+      : `<input id="clOpen" type="hidden" value="${esc(curFmt(c.opening))}">`}
+    <div class="nm"><input id="clCount" class="cl-money" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(money(0))}" aria-label="Kas dihitung" value="${c.counted === '' ? '' : esc(curFmt(c.counted))}"${roPast ? ' readonly' : ''}><label class="fl" for="clCount">Kas dihitung</label></div>
+    ${blind ? '' : '<div class="cl-diff" id="clDiffBox"><span>Selisih</span><b id="clDiff">\u2013</b></div>'}
+    <div class="nm"><input placeholder=" " id="clNotes" maxlength="300" class="cl-note" type="text" aria-label="Catatan" value="${esc(c.notes)}"${roPast ? ' readonly' : ''}><label class="fl" for="clNotes">Catatan (opsional)</label></div>
+    ${roPast ? `<div class="small muted" style="margin:var(--s-4) var(--s-h) 0">${!shut ? 'Hanya admin atau manager yang bisa mengubahnya.' : auto ? 'Ditutup otomatis, kas belum dihitung.' : 'Perlu persetujuan admin atau manager.'}</div>` : ''}
+    <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Simpan perubahan' : 'Tutup kasir' + (today ? '' : ' ' + fmtD(c.date))}</button>`}
+    ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak laporan')}</button>`}</div>`;
   histLoad();
   calcClosing();
   if (!roPast) {
