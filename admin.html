@@ -7960,9 +7960,17 @@ dialog .icon-btn,dialog .mo,dialog .mp-h select{border-radius:10px}
 dialog .mo.on{border-color:var(--btn);background:var(--btn);color:var(--acc-ink)}
 dialog .mo.on.has::after{background:var(--acc-ink)}
 dialog .psr{grid-template-columns:minmax(0,1fr) 72px auto}
-#kad,#psd,#rkc{width:min(100% - 24px,520px)}
+#kad,#psd,#rkc,#jad{width:min(100% - 24px,520px)}
 :is(#kad,#psd,#rkc) .psd-b{gap:8px;margin-bottom:16px}
-:is(#kad,#psd,#rkc) .actions{position:sticky;bottom:-16px;z-index:1;margin:0 -16px -16px;padding:16px 16px;border-top:1px solid var(--line);background:var(--surface)}
+:is(#kad,#psd,#rkc,#jad) .actions{position:sticky;bottom:-16px;z-index:1;margin:0 -16px -16px;padding:16px 16px;border-top:1px solid var(--line);background:var(--surface)}
+html:not(.wide) #wJad{display:none}
+.jd-open{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.jd-open>.ic{flex:none;width:20px;height:20px;color:var(--pine)}.jd-open span{flex:1;min-width:0}.jd-open b{display:block;font-size:15px}.jd-open small{display:block;color:var(--mute);font-size:13px}
+#jad{touch-action:pan-y}.jd-l{border-block:1px solid var(--line);margin-bottom:16px}.jd-l:empty{display:none}.jd-r{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.jd-r+.jd-r{border-top:1px solid var(--line)}
+.jd-r>b{flex:none;width:88px;font-size:15px;overflow-wrap:anywhere}.jd-r>b small{display:block;color:var(--mute);font-weight:500}.jd-r>span{flex:1;min-width:0;font-size:14px;line-height:1.5;color:var(--mute);font-variant-numeric:tabular-nums}.jd-r>span em{display:block;color:var(--warn);font-style:normal}.jd-r>.ic{flex:none;width:18px;height:18px;color:var(--mute)}
+.jd-d{display:grid;grid-template-columns:44px 62px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:56px}.jd-d+.jd-d{border-top:1px solid var(--line)}.jd-d b{font-size:14px}.jd-d .inp{min-height:44px!important;border-radius:14px!important}.jd-d .inp input{text-align:center;padding-inline:4px}
+.jd-d i{display:none;grid-column:3/-1;font-style:normal;color:var(--mute);font-size:14px}.jd-d:has(.rkc-s input:not(:checked)) :is(.inp){display:none}.jd-d:has(.rkc-s input:not(:checked)) i{display:block}
+.jd-t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 16px;font-size:14px}#jad .psd-b{gap:8px;margin:0 0 8px}#jad #jad-d{gap:0;margin:0}#jad .psd-e{margin-bottom:16px}
 @media (max-width:640px){.formcol .panel-h{padding-top:16px}dialog{padding-top:16px}:is(.formcol,dialog) .actions .btn{flex:1 1 40%;min-height:44px}.formcol .actions .btn[id$="-add"]:not(.pri){margin-right:0}}
 #m-sp,#rs-sp{background:none;border:0;border-radius:0;box-shadow:none}:is(#m-sp,#rs-sp)>.panel-h{padding:0}:is(#m-sp,#rs-sp)>.panel-b{padding:16px 0 0}
 @media (max-width:400px){main{padding-left:calc(8px + var(--sl));padding-right:calc(8px + var(--sr))}}
@@ -8116,7 +8124,7 @@ html.wide #psd .psd-b{gap:16px}
   <header class="top">
     <h1><span class="tic"><svg class="ic" id="ttl-ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="tt"><small class="bn">Red Wash Laundromat</small><span id="ttl-t">Absensi</span></span></h1>
     <button class="sync" id="sync" type="button" aria-live="polite"></button>
-    <div class="w-act"><button type="button" class="btn" data-ic="load" id="wExp" hidden>Ekspor PNG</button><button type="button" class="btn pri" data-ic="plus" id="wAdd"></button></div>
+    <div class="w-act"><button type="button" class="btn" data-ic="load" id="wExp" hidden>Ekspor PNG</button><button type="button" class="btn" data-ic="cal" id="wJad" hidden>Jadwal kerja</button><button type="button" class="btn pri" data-ic="plus" id="wAdd"></button></div>
   </header>
   <div class="banner" id="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span id="banner-t"></span><button type="button" id="banner-r">Coba lagi</button></div>
   <main id="main"></main>
@@ -8129,6 +8137,7 @@ html.wide #psd .psd-b{gap:16px}
 <dialog id="mdlg"><div class="mp-h"><button type="button" class="icon-btn" id="mdlg-p" aria-label="Tahun sebelumnya"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><select id="mdlg-y" aria-label="Tahun"></select><button type="button" class="icon-btn" id="mdlg-n" aria-label="Tahun berikutnya"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div><div class="mp-g" id="mdlg-g"></div><div class="actions"><button class="btn" data-ic="cal" id="mdlg-t" type="button">Bulan ini</button><button class="btn pri" data-ic="close" id="mdlg-x" type="button">Tutup</button></div></dialog>
 <dialog id="rpv"><h3 id="rpv-t">Laporan</h3><div class="rpv-g"><figure class="rpv-f"><img id="rpv-i" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan keseluruhan"><figcaption>Laporan Keseluruhan</figcaption><div class="rpv-b"><a class="btn sm" data-ic="load" id="rpv-d" role="button">Unduh Laporan 1</a><button class="btn sm wa" data-ic="wa" id="rpv-s" type="button">WhatsApp</button></div></figure><figure class="rpv-f"><img id="rpv-i2" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Laporan TL"><figcaption>Laporan TL (Tongling)</figcaption><div class="rpv-b"><a class="btn sm" data-ic="load" id="rpv-d2" role="button">Unduh Laporan 2</a><button class="btn sm wa" data-ic="wa" id="rpv-s2" type="button">WhatsApp</button></div></figure></div><p id="rpv-msg" role="status" hidden></p><div class="actions"><button class="btn" data-ic="close" id="rpv-x" type="button">Tutup</button><button class="btn pri" data-ic="load" id="rpv-da" type="button">Download Semua</button></div></dialog>
 <dialog id="rkc" aria-labelledby="rkc-t"><h3 id="rkc-t">Atur kategori</h3><p>Kategori yang dihapus hanya hilang dari pilihan. Data lama tetap ada dan tetap dihitung.</p><div class="psd-b" id="rkc-b"></div><div class="actions"><button class="btn" data-ic="close" id="rkc-n" type="button">Batal</button><button class="btn pri" data-ic="save" id="rkc-y" type="button">Simpan kategori</button></div></dialog>
+<dialog id="jad" aria-labelledby="jad-t"></dialog>
 <dialog id="kad" aria-labelledby="kad-t"><h3 id="kad-t">Ubah jumlah kas</h3><p>Dipakai oleh tombol kas dan catatan kas otomatis di akhir bulan. Kas yang sudah tercatat tidak berubah.</p><div class="psd-b" id="kad-b"></div><div class="actions"><button class="btn" data-ic="close" id="kad-n" type="button">Batal</button><button class="btn pri" data-ic="save" id="kad-y" type="button">Simpan jumlah kas</button></div></dialog>
 <dialog id="psd" aria-labelledby="psd-t"><h3 id="psd-t">Ubah Pembagian Profit</h3><p>Angka baru berlaku mulai bulan yang dipilih. Bulan sebelumnya tetap memakai angka lama.</p><div class="psd-b" id="psd-b"></div><div class="actions"><button class="btn" data-ic="close" id="psd-n" type="button">Batal</button><button class="btn pri" data-ic="save" id="psd-y" type="button">Simpan pembagian</button></div></dialog>
 <dialog id="ydlg"><h3>Pilih tahun</h3><div class="mp-g" id="ydlg-g"></div><div class="actions"><button class="btn" data-ic="cal" id="ydlg-t" type="button">Tahun ini</button><button class="btn pri" data-ic="close" id="ydlg-x" type="button">Tutup</button></div></dialog>
@@ -8238,11 +8247,11 @@ function ask(title, msg, ok) {
 
 /* Unusual, but possible: ask once. What was already saved that way (o) is not asked again. */
 const BIG = 20e6;
-/* An old month is closed for a manager from the 6th of the next month; an admin can still change it. The server checks the same (ops.js). */
+/* An old month is closed for a manager from the 6th of the next month; an admin can still change it. Absensi: a manager changes only the current month. The server checks the same (ops.js). */
 const LOCKED = ['Report', 'MDR', 'Uwash', 'Sewa', 'Kas'];
-const isShut = (sheet, t) => OX().role !== 'admin' && LOCKED.includes(sheet) && /^\d{4}-\d{2}/.test(t || '') && today() >= ymd(new Date(+t.slice(0, 4), +t.slice(5, 7), 6));
-const shutMsg = t => MONTHS[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) + ' sudah dikunci. Hanya admin yang bisa mengubahnya.';
-const shut = (sheet, t) => isShut(sheet, t) && (toast(shutMsg(t), 'err'), true);
+const isShut = (sheet, t) => OX().role !== 'admin' && /^\d{4}-\d{2}/.test(t || '') && (sheet === 'Absensi' ? t.slice(0, 7) !== today().slice(0, 7) : LOCKED.includes(sheet) && today() >= ymd(new Date(+t.slice(0, 4), +t.slice(5, 7), 6)));
+const shutMsg = (t, sheet) => sheet === 'Absensi' ? 'Manager hanya bisa mengubah absensi bulan ini.' : MONTHS[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) + ' sudah dikunci. Hanya admin yang bisa mengubahnya.';
+const shut = (sheet, t) => isShut(sheet, t) && (toast(shutMsg(t, sheet), 'err'), true);
 function sure(v, o) {
   const l = [], amt = ['nominal', 'setoran', 'admin', 'potongan', 'kasbon'].filter(k => +v[k] >= BIG && !(o && +o[k] === +v[k]));
   if (v.tanggal > today() && !(o && o.tanggal === v.tanggal)) l.push('Tanggal ' + fmtDate(v.tanggal) + ' belum tiba.');
@@ -8381,9 +8390,9 @@ document.addEventListener('input', e => {
 });
 
 /* ================= data ================= */
-const SHEETS = ['Absensi', 'MDR', 'Uwash', 'Sewa', 'Kas', 'Report', 'Profit'], SOFT = ['Kas', 'Report', 'Profit'];
+const SHEETS = ['Absensi', 'Jadwal', 'MDR', 'Uwash', 'Sewa', 'Kas', 'Report', 'Profit'], SOFT = ['Jadwal', 'Kas', 'Report', 'Profit'];
 const NUM = ['no', 'menit', 'kasbon', 'nominal', 'potongan', 'admin', 'setoran', 'tl', 'bonus', 'gaji', 'penerima', 'lain'];
-const S = {Absensi: [], MDR: [], Uwash: [], Sewa: [], Kas: [], Report: [], Profit: []};
+const S = {Absensi: [], Jadwal: [], MDR: [], Uwash: [], Sewa: [], Kas: [], Report: [], Profit: []};
 /* Outlets come from the back office. A row with no outlet belongs to the first outlet; with one outlet or none, no outlet shows anywhere. */
 const OX = () => { try { return (parent !== window && parent.opsCtx && parent.opsCtx()) || {}; } catch (e) { return {}; } };
 const olAll = () => OX().outlets || [];
@@ -8396,7 +8405,10 @@ const olView = () => { const c = OX().cur; return c ? [c] : olMine(); }; // what
 const olOpen = () => olAll().filter(o => o.active !== false && olMine().includes(o.code)); // where this person can enter something
 const olMany = () => olMulti() && olView().length > 1; // more than one outlet on the page
 const olWhole = () => !olMulti() || olView().length === olAll().length; // the whole shop: what the partners and the exported pictures are about
-const olRows = k => { if (!olMulti()) return S[k]; const v = olView(), f = olFirst(); return S[k].filter(r => v.includes(String(r.outlet || '').trim().toUpperCase() || f)); }; // the rows of the outlets on the page
+/* The server keeps one Laundry row per month and outlet, renewed after Tutup kasir (ops.js). A typed Laundry of that month wins: the automatic one is then left out. */
+const isAutoL = r => String(r.id).startsWith('auto-laundry-');
+const rpUsed = l => { if (!l.some(isAutoL)) return l; const k = r => String(r.tanggal).slice(0, 7) + olOf(r), own = new Set(l.filter(r => isLaundry(r) && !isAutoL(r)).map(k)); return l.filter(r => !isAutoL(r) || !own.has(k(r))); };
+const olRows = k => { const l = k === 'Report' ? rpUsed(S[k]) : S[k]; if (!olMulti()) return l; const v = olView(), f = olFirst(); return l.filter(r => v.includes(String(r.outlet || '').trim().toUpperCase() || f)); }; // the rows of the outlets on the page
 const olPick = list => { const c = OX().cur; return list.includes(c) ? c : list[0] || ''; };
 const CK = 'catatan-toko-v2';
 const toNum = v => {
@@ -8681,7 +8693,7 @@ const wMini = (t, head, rows, tot, foot) => `<div><h3>${t}</h3><table class="w-t
 /* cols: [title, 'r' when a number]; row(r) gives one cell per column */
 const wTable = (sums, cols, rs, row, pager, asc) => `<div class="w-c"><div class="w-s">${sums.map(s => `<span>${s}</span>`).join('')}</div>${rs.length ? `<div class="w-x"><table class="w-t"><thead><tr>${cols.map(([t, r], i) => i || asc == null ? `<th class="${r || ''}">${t}</th>` : `<th aria-sort="${asc ? 'ascending' : 'descending'}"><button type="button" class="w-l" data-w="sort" title="${asc ? 'Terlama dulu' : 'Terbaru dulu'}">${t}${ic(asc ? 'sorta' : 'sortd')}</button></th>`).join('')}</tr></thead><tbody>${rs.map(row).join('')}</tbody></table></div>${pager || ''}` : loading ? '<div class="skel"></div><div class="skel"></div>' : `<div class="empty">${ic('inbox')}<div>Tidak ada data pada periode ini</div></div>`}</div>`;
 const wAddL = {absensi: 'Tambah absensi', mdr: 'Tambah MDR', uwash: 'Tambah top-up', sewa: 'Tambah sewa', report: 'Tambah catatan'};
-const wideTop = () => { $('wAdd').textContent = wAddL[cur]; $('wExp').hidden = cur !== 'report' || !olWhole(); };
+const wideTop = () => { $('wAdd').textContent = wAddL[cur]; $('wJad').hidden = cur !== 'absensi'; $('wExp').hidden = cur !== 'report' || !olWhole(); };
 const wideSet = () => { const c = document.documentElement.classList, on = WIDE.matches; if (c.contains('wide') === on) return; c.toggle('wide', on); if (cur) { closeSheet(); DEFS.forEach(d => d.api.wide()); renderAll(); syncCol(); } };
 const wideMid = () => { try { const d = parent.document.documentElement, t = document.documentElement.style; t.setProperty('--fx', (innerWidth - d.clientWidth) / 2 + 'px'); t.setProperty('--fy', (innerHeight - d.clientHeight) / 2 + 'px'); } catch (e) {} };
 addEventListener('resize', () => { wideSet(); wideMid(); });
@@ -8780,7 +8792,7 @@ function makePage(d) {
     el('add').classList.toggle('pri', !ed);
     el('add').firstChild.textContent = ed ? 'Tambah baru' : 'Tambah ' + nb;
     el('ft').textContent = (ed ? 'Ubah ' : 'Tambah ') + nm;
-    el('fs').textContent = no ? shutMsg(r.tanggal) : '';
+    el('fs').textContent = no ? shutMsg(r.tanggal, d.sheet) : '';
   }
   function reset() {
     sel = null; setOl();
@@ -8832,7 +8844,7 @@ function makePage(d) {
     if (items.length) renderChips(el('qc'), items.map(q => ({l: q.label, i: q.i, on: q.on, fn: () => q.ex ? select(q.ex.id) : quickAdd(q)})));
   }
   function remove(id) {
-    const r = rows().find(x => x.id === id); if (!r) return;
+    const r = rows().find(x => x.id === id); if (!r || shut(d.sheet, r.tanggal)) return;
     run(() => write(d.sheet, 'delete', {id}), 'Data dihapus', undoWith('add', r), id !== sel);
   }
   el('del').onclick = () => { const r = sel && rows().find(x => x.id === sel); if (r) runB(el('del'), () => write(d.sheet, 'delete', {id: r.id}), 'Dihapus', 'Data dihapus', undoWith('add', r)); };
@@ -8983,11 +8995,25 @@ const avgHM = arr => {
 
 /* ---- 1. Absensi (Informative Bento Redesign) ---- */
 const usualTimes = (rows, n) => { const u = rank(rows.filter(r => r.nama === n && r.masuk && r.pulang).slice(-30).map(r => r.masuk + '|' + r.pulang))[0]; return u ? u.split('|') : null; };
-const SHIFT_KEY = CK + '-shift';
-const shiftAll = () => { try { return JSON.parse(localStorage.getItem(SHIFT_KEY) || '{}') || {}; } catch (e) { return {}; } };
-const shiftGet = n => { const t = shiftAll()[String(n || '').trim().toLowerCase()]; return Array.isArray(t) && t.length === 2 ? t : null; };
-const shiftSet = (n, a, b) => { const o = shiftAll(), k = String(n).trim().toLowerCase(); if (a && b) o[k] = [a, b]; else delete o[k]; try { localStorage.setItem(SHIFT_KEY, JSON.stringify(o)); } catch (e) {} };
-const startTimes = (rows, n) => shiftGet(n) || usualTimes(rows, n);
+/* Jadwal kerja: one row per person and outlet; jam = the hours of Monday to Sunday, "07:00-16:00" or empty for a day off. The server fills Absensi from it every night (autoAbsen in ops.js). */
+const DAYS7 = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'], lowN = n => String(n || '').trim().toLowerCase();
+const wdOf = t => (new Date(t + 'T00:00').getDay() + 6) % 7;
+const jadOf = (n, o) => S.Jadwal.find(j => lowN(j.nama) === lowN(n) && olOf(j) === o);
+const jadDay = (j, t) => { const d = String(j.jam).split(',')[wdOf(t)]; return d ? d.split('-') : null; };
+const jadOn = (n, t, o) => { const j = t && jadOf(n, o); return j ? jadDay(j, t) : null; };
+/* the minutes somebody should work that day: their schedule at these outlets, or 8 hours without one */
+const needOf = (n, t, os) => { const l = os.map(o => jadOf(n, o)).filter(Boolean); return l.length ? sum(l.map(j => ({m: diffMin(...(jadDay(j, t) || [])) || 0})), 'm') : 480; };
+const isShort = r => r.menit < needOf(r.nama, r.tanggal, [olOf(r)]);
+const shortDay = (n, o, t) => o.dm[t] < needOf(n, t, [...o.ol[t]]);
+/* filled by the server and not changed since: its id holds the hours it was made with */
+const autoBadge = r => String(r.id).startsWith(`auto-${r.tanggal}-${r.masuk}-${r.pulang}-`) && !r.kasbon ? '<span class="badge n">Otomatis</span>' : '';
+/* "Min–Rab 07:00–16:00", "Kam–Sab 07:00–12:00": days next to each other with the same hours on one line */
+const jadTxt = jam => {
+  const d = String(jam).split(','), h = x => x ? x.replace('-', '–') : 'libur', st = d.findIndex((x, i) => x !== d[(i + 6) % 7]), l = [];
+  if (st < 0) return ['Setiap hari ' + h(d[0])];
+  for (let k = 0; k < 7;) { const i = (st + k) % 7; let n = 1; while (k + n < 7 && d[(i + n) % 7] === d[i]) n++; l.push({mon: i + n > 7 || !i, t: DAYS7[i].slice(0, 3) + (n > 1 ? '–' + DAYS7[(i + n - 1) % 7].slice(0, 3) : '') + ' ' + h(d[i])}); k += n; }
+  return l.sort((x, y) => y.mon - x.mon).map(x => x.t);
+};
 let absEmpFilter = '', absCalDay = 0, absCalKey = '';
 const absAcc = {sum: false};
 
@@ -9001,19 +9027,57 @@ const staffOpts = (s, v, keep) => {
 };
 function staffIn() { fire($('a-nama')); renderAll(); } // called by the Back Office when the list is in
 
+/* The dialog Jadwal kerja: the list, and in its place the form of one schedule */
+const jadHere = () => S.Jadwal.filter(j => !olMulti() || olView().includes(olOf(j))).sort((a, b) => a.nama.localeCompare(b.nama, 'id') || olOf(a).localeCompare(olOf(b)));
+const jadFree = u => u.outlets.filter(o => !jadOf(u.name, o) && (!olMulti() || olOpen().some(x => x.code === o))); // their outlets without a schedule
+function jadList() {
+  const d = $('jad'), l = jadHere(), free = staff().some(u => jadFree(u).length), off = j => OX().staff && !(staffOf(j.nama) || {outlets: []}).outlets.includes(olOf(j));
+  d.innerHTML = `<h3 id="jad-t">Jadwal kerja</h3><p>${l.length ? 'Absensi diisi otomatis setiap malam menurut jadwal ini. Perubahan berlaku mulai besok.' : 'Belum ada jadwal. Dengan jadwal, absensi diisi otomatis setiap malam, mulai besok.'}${free || !OX().staff ? '' : ' Pegawai baru ditambah di Pengguna sebagai kasir.'}</p>
+    <div class="jd-l" id="jad-l">${l.map(j => `<button type="button" class="jd-r" data-j="${esc(j.id)}"><b>${esc(j.nama)}${olMany() ? `<small>${esc(olName(olOf(j)))}</small>` : ''}</b><span>${jadTxt(j.jam).map(esc).join('<br>')}${off(j) ? '<em>Tidak diisi, bukan kasir di Pengguna</em>' : ''}</span>${ic('pencil')}</button>`).join('')}</div>
+    <div class="actions"><button class="btn" data-ic="close" id="jad-x" type="button">Tutup</button>${free ? '<button class="btn pri" data-ic="plus" id="jad-a" type="button">Tambah jadwal</button>' : ''}</div>`;
+  $('jad-x').onclick = () => d.close(); if (free) $('jad-a').onclick = () => jadForm();
+  $('jad-l').onclick = e => { const b = e.target.closest('[data-j]'), j = b && S.Jadwal.find(x => x.id === b.dataset.j); if (j) jadForm(j); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+}
+function jadForm(j) {
+  const d = $('jad'), names = staff().filter(u => jadFree(u).length).map(u => u.name);
+  d.innerHTML = `<h3 id="jad-t">${j ? 'Ubah jadwal ' + esc(j.nama) : 'Tambah jadwal'}</h3><p>${j && olMulti() ? esc(olName(olOf(j))) + '. ' : ''}Hari tanpa jam kerja tidak diisi.</p>
+    ${j ? '' : `<div class="psd-b">${fld('Pegawai', `<div class="inp"><select id="jad-n" aria-label="Pegawai"><option value="">Pilih pegawai</option>${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>`)}${olMulti() ? fld('Outlet', '<div class="inp"><select id="jad-ol" aria-label="Outlet"></select></div>') : ''}</div>`}
+    <div class="psd-b" id="jad-d">${DAYS7.map(n => `<div class="jd-d"><label class="rkc-s"><input type="checkbox" role="switch" aria-label="${n} masuk"><span></span></label><b>${n}</b><div class="inp"><input type="time" aria-label="${n}, jam masuk"></div><div class="inp"><input type="time" aria-label="${n}, jam pulang"></div><i>Libur</i></div>`).join('')}</div>
+    <div class="jd-t"><button type="button" class="btn sm" id="jad-s">Samakan semua hari</button><b id="jad-w"></b></div><p class="psd-e" id="jad-e" role="alert" hidden></p>
+    <div class="actions">${j ? '<button class="btn dan" data-ic="trash" id="jad-h" type="button">Hapus</button>' : ''}<button class="btn" data-ic="close" id="jad-x" type="button">Batal</button><button class="btn pri" data-ic="save" id="jad-y" type="button">Simpan jadwal</button></div>`;
+  d.scrollTop = 0; d.onclick = null; // a tap beside the form does not throw away what was typed
+  const R7 = [...$('jad-d').children].map(x => x.querySelectorAll('input')), say = m => { $('jad-e').textContent = m || ''; $('jad-e').hidden = !m; };
+  const tot = () => { $('jad-w').textContent = num(Math.round(sum(R7.map(r => ({m: r[0].checked && diffMin(r[1].value, r[2].value) || 0})), 'm') / 6) / 10) + ' jam per minggu'; };
+  const put = l => { R7.forEach((r, i) => { const t = l[i] && l[i].split('-'); r[0].checked = !!t; if (t) { r[1].value = t[0]; r[2].value = t[1]; } }); tot(); };
+  const list = () => { jadList(); d.scrollTop = 0; };
+  put(j ? String(j.jam).split(',') : Array(7).fill('08:00-17:00'));
+  $('jad-d').oninput = () => { say(''); tot(); };
+  if (!j) $('jad-n').onchange = () => { // starts from the hours this person usually worked on each weekday
+    const n = $('jad-n').value, u = staffOf(n), rs = S.Absensi.filter(r => lowN(r.nama) === lowN(n)).sort((a, b) => a.tanggal.localeCompare(b.tanggal)), all = usualTimes(rs, n);
+    say(''); if (!u) return;
+    if (olMulti()) $('jad-ol').innerHTML = jadFree(u).map(o => `<option value="${esc(o)}">${esc(olName(o))}</option>`).join('');
+    put(DAYS7.map((_, i) => (usualTimes(rs.filter(r => wdOf(r.tanggal) === i).slice(-8), n) || all || ['08:00', '17:00']).join('-')));
+  };
+  $('jad-s').onclick = () => { const r = R7.find(x => x[0].checked && x[1].value && x[2].value); if (!r) return say('Isi jam satu hari dulu.'); put(Array(7).fill(r[1].value + '-' + r[2].value)); say(''); };
+  $('jad-x').onclick = list;
+  const fin = t => on => { if (on) list(); renderAll(); toast(t); }, err = e => say('Gagal menyimpan. ' + (e.message || e));
+  if (j) $('jad-h').onclick = async () => { if (await ask('Hapus jadwal ' + j.nama + '?', 'Mulai besok absensinya tidak diisi otomatis lagi. Absensi yang sudah ada tidak berubah.', 'Hapus jadwal')) saving($('jad-h'), () => write('Jadwal', 'delete', {id: j.id}), 'Dihapus', fin('Jadwal dihapus'), err); };
+  $('jad-y').onclick = () => {
+    const nama = j ? j.nama : $('jad-n').value, u = staffOf(nama), i = R7.findIndex(r => r[0].checked && !diffMin(r[1].value, r[2].value));
+    if (!nama) return say('Pilih pegawai dulu.');
+    if (i >= 0) return say('Jam masuk dan pulang hari ' + DAYS7[i] + ' belum benar.');
+    if (!R7.some(r => r[0].checked)) return say('Isi jam kerja paling sedikit satu hari.');
+    const row = {id: j ? j.id : uid(), nama, jam: R7.map(r => r[0].checked ? r[1].value + '-' + r[2].value : '').join(','), outlet: j ? olOf(j) : olMulti() ? $('jad-ol').value : jadFree(u)[0]};
+    saving($('jad-y'), () => write('Jadwal', j ? 'update' : 'add', row), 'Tersimpan', fin('Jadwal disimpan'), err);
+  };
+}
+
 const absensi = {
   id: 'absensi', p: 'a', sheet: 'Absensi', title: 'Absensi', icon: 'clock', sumTitle: 'Pegawai', focus: 'nama',
   dup: (v, rows, id) => rows.find(r => r.id !== id && r.tanggal === v.tanggal && olOf(r) === olOf(v) && String(r.nama).trim().toLowerCase() === v.nama.toLowerCase()),
   dupMsg: r => `${r.nama} sudah ada di ${fmtDate(r.tanggal)}.`,
   day: rs => `${rs.length} orang, ${fmtDur(sum(rs, 'menit'))}`,
-  quick: rows => {
-    const t = today(), recent = rows.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal)).slice(-80);
-    return rank(recent.map(r => r.nama)).filter(n => staffOf(n) && (!olMulti() || staffOf(n).outlets.includes(olView()[0]))).slice(0, 6).map(n => {
-      const u = startTimes(rows, n); if (!u) return null;
-      const nl = String(n).trim().toLowerCase(), ex = rows.find(r => r.tanggal === t && String(r.nama).trim().toLowerCase() === nl);
-      return {label: `${n} ${u[0]}–${u[1]}`, i: ex ? 'check' : 'plus', on: !!ex, ex, row: {nama: n, masuk: u[0], pulang: u[1], menit: diffMin(u[0], u[1]), kasbon: 0}};
-    }).filter(Boolean);
-  },
   form: p => `
     ${dateFld(p)}
     ${fld('Pegawai', `<div class="inp"><select id="${p}-nama" aria-label="Pegawai"></select></div><div class="chips x" id="${p}-nc"></div>`)}
@@ -9027,6 +9091,9 @@ const absensi = {
     const upd = () => this.refresh(c);
     ['nama', 'tanggal', 'masuk', 'pulang', 'kasbon'].forEach(n => el(n).addEventListener('input', upd));
     el('nama').addEventListener('change', () => this.pick(c));
+    el('tanggal').addEventListener('input', () => { if (c.auto === el('masuk').value + '-' + el('pulang').value) this.pick(c); }); // other weekday, other hours; hours typed by hand stay
+    $('a-qk').insertAdjacentHTML('beforebegin', `<button type="button" class="jd-open" id="jad-o">${ic('calendar')}<span><b>Jadwal kerja</b><small></small></span>${ic('right')}</button>`);
+    $('jad-o').onclick = $('wJad').onclick = () => { jadList(); $('jad').showModal(); };
     const onAbsClick = e => {
       const accBtn = e.target.closest('[data-acc]');
       if (accBtn) {
@@ -9053,14 +9120,16 @@ const absensi = {
   pick(c) {
     const {el} = c, n = el('nama').value, u = staffOf(n), o = el('outlet');
     if (u && o && !u.outlets.includes(o.value)) { const to = u.outlets.find(x => [...o.options].some(y => y.value === x)); if (to) o.value = to; }
-    const t = n && !c.editing() && startTimes(S.Absensi, n);
-    if (t) { el('masuk').value = t[0]; el('pulang').value = t[1]; }
+    const t = n && !c.editing() && (jadOn(n, el('tanggal').value, olOf({outlet: o && o.value})) || usualTimes(S.Absensi, n));
+    if (t) { el('masuk').value = t[0]; el('pulang').value = t[1]; c.auto = t.join('-'); }
     fire(el('nama'));
   },
   refresh(c) {
     const {el} = c, rows = S.Absensi, old = c.editing() && rows.find(r => r.id === c.editing()); // a person can work at more than one outlet: all their records
     staffOpts(el('nama'), el('nama').value, old && old.nama);
-    const nama = el('nama').value;
+    const nama = el('nama').value, jn = jadHere().length;
+    $('jad-o').querySelector('small').textContent = jn ? jn + ' pegawai, absensi terisi otomatis' : 'Isi jadwal, absensi terisi otomatis';
+    if ($('jad').open && $('jad-l')) jadList(); // somebody else changed a schedule
     const last = new Map(), cnt = new Map(), mth = (el('tanggal').value || today()).slice(0, 7);
     rows.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || ((+a.no || 0) - (+b.no || 0))).forEach((r, k) => { if (r.nama) last.set(r.nama, k); });
     rows.forEach(r => { if (r.nama && String(r.tanggal).slice(0, 7) === mth) cnt.set(r.nama, (cnt.get(r.nama) || 0) + 1); });
@@ -9070,19 +9139,17 @@ const absensi = {
     renderChips(el('nc'), pick.map(n => ({l: n, i: n === top ? 'spark' : 'user', on: n === nama, fn: () => { el('nama').value = n; absensi.pick(c); }})));
     const setT = (a, b) => () => { if (a) el('masuk').value = a; if (b) el('pulang').value = b; fire(el('masuk')); fire(el('pulang')); };
     const items = [];
-    const tp = nama ? shiftGet(nama) : null, u0 = usualTimes(rows, nama), u = u0 && !(tp && u0[0] === tp[0] && u0[1] === tp[1]) ? u0 : null, shown = [tp, u].filter(Boolean);
+    const tgl = el('tanggal').value, at = olOf({outlet: el('outlet') && el('outlet').value}), tp = nama ? jadOn(nama, tgl, at) : null, u0 = usualTimes(rows, nama), u = u0 && !(tp && u0[0] === tp[0] && u0[1] === tp[1]) ? u0 : null, shown = [tp, u].filter(Boolean);
     if (tp) items.push({l: `Jadwal ${tp[0]}–${tp[1]}`, i: 'clock', sug: true, on: el('masuk').value === tp[0] && el('pulang').value === tp[1], fn: setT(tp[0], tp[1])});
     if (u) items.push({l: `Biasa ${u[0]}–${u[1]}`, i: 'spark', sug: true, fn: setT(u[0], u[1])});
     items.push({l: 'Masuk sekarang', i: 'zap', fn: () => { el('masuk').value = nowHM(); fire(el('masuk')); }});
     items.push({l: 'Pulang sekarang', i: 'zap', fn: () => { el('pulang').value = nowHM(); fire(el('pulang')); }});
     [['08:00', '16:00'], ['08:00', '17:00'], ['09:00', '17:00']].forEach(([a, b]) => { if (!shown.some(x => x[0] === a && x[1] === b)) items.push({l: `${a}–${b}`, on: el('masuk').value === a && el('pulang').value === b, fn: setT(a, b)}); });
-    const mi = el('masuk').value, pu = el('pulang').value;
-    if (nama && diffMin(mi, pu) != null && !(tp && tp[0] === mi && tp[1] === pu)) items.push({l: 'Simpan jadwal ' + nama, i: 'plus', fn: () => { shiftSet(nama, mi, pu); toast('Jadwal ' + nama + ' ' + mi + '–' + pu + ' disimpan'); absensi.refresh(c); }});
-    if (tp) items.push({l: 'Hapus jadwal', i: 'x', fn: () => { shiftSet(nama); toast('Jadwal ' + nama + ' dihapus'); absensi.refresh(c); }});
     renderChips(el('tc'), items);
     const m = diffMin(el('masuk').value, el('pulang').value), dur = el('dur');
-    dur.className = 'badge ' + (m == null ? 'n' : m < 480 ? 'y' : 'g');
-    dur.innerHTML = m == null ? 'Isi jam' : `${ic(m < 480 ? 'alert' : 'check')}${fmtDur(m)}${m < 480 ? ', kurang 8 jam' : ''}`;
+    const less = m != null && m < (nama && tgl ? needOf(nama, tgl, [at]) : 480);
+    dur.className = 'badge ' + (m == null ? 'n' : less ? 'y' : 'g');
+    dur.innerHTML = m == null ? 'Isi jam' : `${ic(less ? 'alert' : 'check')}${fmtDur(m)}${less ? jadOf(nama, at) ? ', kurang dari jadwal' : ', kurang 8 jam' : ''}`;
     const k = getM(el('kasbon'));
     $('a-kasbon-w').classList.toggle('alert', k > 0); $('a-kb').hidden = !(k > 0);
     const kv = rank(rows.map(r => r.kasbon).filter(Boolean)).slice(0, 2);
@@ -9100,29 +9167,29 @@ const absensi = {
     return {nama, tanggal: el('tanggal').value, masuk: el('masuk').value, pulang: el('pulang').value, menit: m, kasbon: getM(el('kasbon'))};
   },
   item: r => ({
-    top: `<b>${esc(r.nama)}</b>` + (r.kasbon ? `<span class="badge r">${ic('wallet')}${short(r.kasbon)}</span>` : ''),
+    top: `<b>${esc(r.nama)}</b>` + autoBadge(r) + (r.kasbon ? `<span class="badge r">${ic('wallet')}${short(r.kasbon)}</span>` : ''),
     sub: `${r.masuk}–${r.pulang}`,
-    right: `<span class="badge ${r.menit < 480 ? 'y' : 'g'}">${ic(r.menit < 480 ? 'alert' : 'check')}${fmtDur(r.menit)}</span>`
+    right: (b => `<span class="badge ${b ? 'y' : 'g'}">${ic(b ? 'alert' : 'check')}${fmtDur(r.menit)}</span>`)(isShort(r))
   }),
   summary(rs, key) {
     const by = {};
     rs.forEach(r => {
-      const o = by[r.nama] || (by[r.nama] = {d: new Set(), k: 0, m: 0, ot: 0, dm: {}});
-      o.d.add(r.tanggal);
+      const o = by[r.nama] || (by[r.nama] = {d: new Set(), k: 0, m: 0, ot: 0, dm: {}, ol: {}});
+      o.d.add(r.tanggal); (o.ol[r.tanggal] = o.ol[r.tanggal] || new Set()).add(olOf(r));
       o.dm[r.tanggal] = (o.dm[r.tanggal] || 0) + (r.menit || 0);
       o.k += r.kasbon || 0; o.m += r.menit || 0; o.ot += Math.max(0, (r.menit || 0) - 540);
     });
     const ks = Object.keys(by).sort();
     if (!ks.length) return `<div class="empty" style="padding:16px">${ic('inbox')}<div>Belum ada absensi di bulan ini.</div></div>`;
     if (absEmpFilter && !by[absEmpFilter]) absEmpFilter = '';
-    ks.forEach(n => { by[n].short = Object.values(by[n].dm).filter(v => v < 480).length; });
+    ks.forEach(n => { by[n].short = Object.keys(by[n].dm).filter(t => shortDay(n, by[n], t)).length; });
     return `${absEmpFilter ? `<div class="emp-filter-bar"><span>Filter kalender: ${esc(absEmpFilter)}</span><button type="button" data-emp-clr>Hapus filter</button></div>` : ''}
       <div class="emp-grid">${ks.map(n => {
         const o = by[n], on = absEmpFilter === n;
         const r3 = o.ot
           ? `<div class="emp-row"><span>Lembur</span><b class="ot">+${fmtH(o.ot)}</b></div>`
           : o.short
-            ? `<div class="emp-row"><span>Kurang 8j</span><b class="wrn">${o.short}×</b></div>`
+            ? `<div class="emp-row"><span>Kurang jam</span><b class="wrn">${o.short}×</b></div>`
             : `<div class="emp-row"><span>Lembur</span><b class="ok">0j</b></div>`;
         return `<button type="button" class="emp-b${on ? ' on' : ''}" data-emp="${esc(n)}" aria-pressed="${on}">
           <div class="emp-top"><b title="${esc(n)}">${esc(n)}</b><strong>${o.d.size} hr</strong></div>
@@ -9138,19 +9205,19 @@ const absensi = {
   wtest: (r, k) => r.nama === k,
   wcols: [['Pegawai'], ['Masuk', 'r'], ['Pulang', 'r'], ['Jam kerja', 'r'], ['Lembur', 'r'], ['Kasbon', 'r']],
   wsums: rs => ['Jam kerja <b>' + fmtH(sum(rs, 'menit')) + '</b>', `Kasbon <b class="${sum(rs, 'kasbon') ? 'neg' : ''}">` + rp(sum(rs, 'kasbon')) + '</b>'],
-  wrow: r => [`<b>${esc(r.nama)}</b>`, r.masuk, r.pulang, `<span class="badge ${r.menit < 480 ? 'y' : 'g'}">${fmtDur(r.menit)}</span>`, r.menit > 540 ? '+' + fmtDur(r.menit - 540) : '-', r.kasbon ? `<span class="neg">${rp(r.kasbon)}</span>` : '-'],
+  wrow: r => [`<b>${esc(r.nama)}</b> ` + autoBadge(r), r.masuk, r.pulang, `<span class="badge ${isShort(r) ? 'y' : 'g'}">${fmtDur(r.menit)}</span>`, r.menit > 540 ? '+' + fmtDur(r.menit - 540) : '-', r.kasbon ? `<span class="neg">${rp(r.kasbon)}</span>` : '-'],
   wide(rs, key, c) {
     const p = this.mid(rs, key, c, true); if (!p) return {nums: [['Kehadiran', '-'], ['Total jam kerja', '0j'], ['Total lembur', '0j'], ['Total kasbon', rp(0)]], tabs: [], tab: ''};
     const {ks, by} = p, ot = v => v ? '+' + fmtH(v) : '0j';
     return {tab: absEmpFilter, tabs: ks.map(n => [n, n]),
       nums: [['Kehadiran', p.last ? p.rate + '%' : p.present + ' hr', p.last ? `${p.present} dari ${p.slots} hari kerja` : ''], ['Total jam kerja', fmtH(p.totM), `Rata-rata ${p.avgShift} per hari`], ['Total lembur', ot(p.totOt), p.topOt ? 'Terbanyak ' + esc(p.topOt) : 'Tidak ada lembur'], ['Total kasbon', rp(p.totK), p.kasbonCnt ? p.kasbonCnt + ' orang' : 'Tidak ada kasbon', p.totK ? 'neg' : ''], ['Rata-rata shift', p.avgIn + '–' + p.avgOut, `Tidak masuk ${p.offDays} hari`]],
-      card: `<div class="w-c pd w-g2"><div><h3>Kalender kehadiran${absEmpFilter ? ', ' + esc(absEmpFilter) : ''}</h3>${p.calGrid}</div>${wMini('Per pegawai', ['Pegawai', 'Hari', 'Jam kerja', 'Lembur', 'Kurang 8j', 'Kasbon'], ks.map(n => [`<button type="button" class="w-l${n === absEmpFilter ? ' on' : ''}" data-tab="${n === absEmpFilter ? '' : esc(n)}">${esc(n)}</button>`, by[n].d.size, fmtH(by[n].m), ot(by[n].ot), by[n].short ? by[n].short + '×' : '-', rp(by[n].k)]).concat([['Total', p.present, fmtH(p.totM), ot(p.totOt), sum(ks.map(n => by[n]), 'short') + '×', rp(p.totK)]]), true, `<div class="rb-notes" style="margin-top:16px">${p.notes.join('')}</div>`)}</div>`};
+      card: `<div class="w-c pd w-g2"><div><h3>Kalender kehadiran${absEmpFilter ? ', ' + esc(absEmpFilter) : ''}</h3>${p.calGrid}</div>${wMini('Per pegawai', ['Pegawai', 'Hari', 'Jam kerja', 'Lembur', 'Kurang jam', 'Kasbon'], ks.map(n => [`<button type="button" class="w-l${n === absEmpFilter ? ' on' : ''}" data-tab="${n === absEmpFilter ? '' : esc(n)}">${esc(n)}</button>`, by[n].d.size, fmtH(by[n].m), ot(by[n].ot), by[n].short ? by[n].short + '×' : '-', rp(by[n].k)]).concat([['Total', p.present, fmtH(p.totM), ot(p.totOt), sum(ks.map(n => by[n]), 'short') + '×', rp(p.totK)]]), true, `<div class="rb-notes" style="margin-top:16px">${p.notes.join('')}</div>`)}</div>`};
   },
   mid(rs, key, c, parts) {
     const by = {};
     rs.forEach(r => {
-      const o = by[r.nama] || (by[r.nama] = {d: new Set(), k: 0, m: 0, ot: 0, dm: {}});
-      o.d.add(r.tanggal);
+      const o = by[r.nama] || (by[r.nama] = {d: new Set(), k: 0, m: 0, ot: 0, dm: {}, ol: {}});
+      o.d.add(r.tanggal); (o.ol[r.tanggal] = o.ol[r.tanggal] || new Set()).add(olOf(r));
       o.dm[r.tanggal] = (o.dm[r.tanggal] || 0) + (r.menit || 0);
       o.k += r.kasbon || 0; o.m += r.menit || 0; o.ot += Math.max(0, (r.menit || 0) - 540);
     });
@@ -9166,7 +9233,7 @@ const absensi = {
       const o = by[n];
       totM += o.m; totOt += o.ot; totK += o.k; if (o.k > 0) kasbonCnt++;
       o.full = 0; o.short = 0;
-      Object.values(o.dm).forEach(v => { if (v >= 480) { fullDays++; o.full++; } else { shortDays++; o.short++; } });
+      Object.keys(o.dm).forEach(t => { if (!shortDay(n, o, t)) { fullDays++; o.full++; } else { shortDays++; o.short++; } });
       o.off = Math.max(0, last - o.d.size);
       if (same && !o.dm[tdKey]) absentToday.push(n);
     });
@@ -9181,7 +9248,7 @@ const absensi = {
 
     const notes = [];
     notes.push(`<div class="rb-note ok"><span>Paling rajin</span><b>${esc(topEmp)}, ${by[topEmp].d.size} hari (${fmtH(by[topEmp].m)})</b></div>`);
-    if (watchEmp) notes.push(`<div class="rb-note warn"><span>Kurang 8 jam terbanyak</span><b>${esc(watchEmp)}, ${by[watchEmp].short}×</b></div>`);
+    if (watchEmp) notes.push(`<div class="rb-note warn"><span>Kurang jam terbanyak</span><b>${esc(watchEmp)}, ${by[watchEmp].short}×</b></div>`);
     if (same) notes.push(`<div class="rb-note${absentToday.length ? ' warn' : ' ok'}"><span>Status hari ini</span><b>${absentToday.length ? 'Belum absen: ' + esc(absentToday.join(', ')) : 'Semua sudah absen'}</b></div>`);
 
     const summaryBody = `<div class="bento">
@@ -9190,7 +9257,7 @@ const absensi = {
           <div><small>${ic('calendar')}Kehadiran ${MONTHS[Mo - 1]}</small><strong>${last ? rate + '%' : present + ' hr'}</strong><em>${last ? `${present} dari ${slots} hari kerja` : `${ks.length} pegawai aktif`}</em></div>
           <span class="hero-pill">${ks.length} pegawai</span>
         </div>
-        ${last ? `<div class="rb-pills"><div class="rb-pill"><small>Penuh ≥8j</small><b>${fullDays} hr</b></div><div class="rb-pill"><small>Kurang 8j</small><b>${shortDays} hr</b></div><div class="rb-pill"><small>Tidak masuk</small><b>${offDays} hr</b></div></div>` : ''}
+        ${last ? `<div class="rb-pills"><div class="rb-pill"><small>Penuh</small><b>${fullDays} hr</b></div><div class="rb-pill"><small>Kurang jam</small><b>${shortDays} hr</b></div><div class="rb-pill"><small>Tidak masuk</small><b>${offDays} hr</b></div></div>` : ''}
       </div>
       <div class="btile card">
         <small>${ic('clock')}Total jam kerja</small>
@@ -9221,7 +9288,7 @@ const absensi = {
       const dd = i + 1, dk = key + '-' + pad2(dd), fut = dd > last, isTd = dd === td, isSel = dd === absCalDay;
       if (absEmpFilter) {
         const v = by[absEmpFilter].dm[dk];
-        const st = fut ? 'fut' : v === undefined ? 'no' : v >= 480 ? 'ok' : 'mid';
+        const st = fut ? 'fut' : v === undefined ? 'no' : shortDay(absEmpFilter, by[absEmpFilter], dk) ? 'mid' : 'ok';
         const lb = fut ? '' : v === undefined ? 'Libur' : (v / 60).toFixed(v % 60 ? 1 : 0).replace('.', ',') + 'j';
         return `<button type="button" class="cal-c ${st}${isTd ? ' td' : ''}${isSel ? ' sel' : ''}" data-day="${dd}" aria-pressed="${isSel}"><span>${dd}</span>${lb ? `<small>${lb}</small>` : ''}</button>`;
       }
@@ -9237,7 +9304,7 @@ const absensi = {
         const match = dayRs.filter(r => r.nama === n), v = by[n].dm[dk];
         if (!match.length) return `<div class="cal-day-r"><b>${esc(n)}</b><span>${absCalDay > last ? 'Belum tiba' : 'Tidak masuk'}</span></div>`;
         const shift = match.map(r => `${r.masuk}–${r.pulang}`).join(', '), kb = sum(match, 'kasbon');
-        return `<div class="cal-day-r"><b>${esc(n)}${kb ? ` <span class="badge r">Kasbon ${short(kb)}</span>` : ''}</b><span>${shift} <strong style="color:${v < 480 ? 'var(--warn)' : 'var(--ok)'}">${fmtDur(v)}</strong></span></div>`;
+        return `<div class="cal-day-r"><b>${esc(n)}${kb ? ` <span class="badge r">Kasbon ${short(kb)}</span>` : ''}</b><span>${shift} <strong style="color:${shortDay(n, by[n], dk) ? 'var(--warn)' : 'var(--ok)'}">${fmtDur(v)}</strong></span></div>`;
       }).join('')}</div></div>`;
     }
     const calGrid = `<div class="cal">
@@ -9531,7 +9598,7 @@ const rpCats = j => (OX().cats || []).filter(c => c.j === j), rpMore = (j, base)
 const rpForm = j => { const base = j === 'Pemasukan' ? RP_IN_FORM : RP_OUT_FORM.filter(k => k !== 'Uwash'), off = rpCats(j).filter(c => c.off).map(c => c.n); return base.concat(rpMore(j, base)).filter(n => !off.includes(n)); };
 const RP_KEEP = ['Laundry', 'Kas']; // the app itself writes or reads these
 const RP_TL_ALWAYS = ['Kas', 'Sewa Tempat TL', 'PDAM', 'Uwash', 'Internet', 'POS'];
-const RP_AUTO = {Pemasukan: RP_SEWA_AUTO, Pengeluaran: ['Kas', 'Uwash']}; // filled by the app itself
+const RP_AUTO = {Pemasukan: RP_SEWA_AUTO.concat('Laundry'), Pengeluaran: ['Kas', 'Uwash']}; // filled by the app itself
 const TL_LOCK = ['Kas', 'Uwash', 'Sewa Tempat TL']; // filled by the app and always part of TL
 const tlDef = (j, k) => RP_TL_ALWAYS.includes(k) || (j === 'Pengeluaran' && k === 'Deposit Daus');
 const tlCat = (j, k) => { const c = rpCats(j).find(c => c.n === k); return TL_LOCK.includes(k) || (c && c.tl !== undefined ? !!c.tl : tlDef(j, k)); }; // the TL switch in Atur kategori: for new entries only
@@ -9753,7 +9820,7 @@ const report = {
     $('rr-jenis').addEventListener('segchange', () => cats(''));
     function setEdit(r) {
       edit = r ? r.id : null;
-      addLbl(r ? r.jenis : jenis()); $('rr-cancel').hidden = $('rr-del').hidden = !r; const no = !!r && isShut('Report', r.tanggal); $('rr-lk').hidden = !no; $('rr-lk').textContent = no ? shutMsg(r.tanggal) : ''; $('rr-add').hidden = no; if (no) $('rr-del').hidden = true; root.querySelectorAll('.rp-x>:not(#rr-lk,.rp-act)').forEach(x => { x.inert = no; }); $('rr-ft').textContent = r ? 'Ubah data' : 'Catat';
+      addLbl(r ? r.jenis : jenis()); $('rr-cancel').hidden = $('rr-del').hidden = !r; const au = !!r && isAutoL(r), no = au || !!r && isShut('Report', r.tanggal); $('rr-lk').hidden = !no; $('rr-lk').textContent = au ? 'Diisi otomatis setelah Tutup kasir. Untuk memakai angka lain, tambah catatan Laundry sendiri.' : no ? shutMsg(r.tanggal) : ''; $('rr-add').hidden = no; if (no) $('rr-del').hidden = true; root.querySelectorAll('.rp-x>:not(#rr-lk,.rp-act)').forEach(x => { x.inert = no; }); $('rr-ft').textContent = r ? 'Ubah data' : 'Catat';
       if ($('rr-ol')) segSet('rr-ol', r ? olOf(r) : olDef());
       if (r) { $('rr-tgl').value = r.tanggal; syncRepDate(); segSet('rr-jenis', r.jenis); tlOn = isTL(r); cats(r.kategori); setM($('rr-nom'), r.nominal); $('rr-ket').value = r.ket || ''; $('rr-sp').scrollIntoView({block: 'start', behavior: 'smooth'}); }
       else { $('rr-nom').value = $('rr-ket').value = ''; tlOn = false; cats(''); if (home) pop.close(); }
@@ -9772,7 +9839,7 @@ const report = {
         const tot = sum(l.filter(r => r.kategori !== (j === 'Pengeluaran' ? 'Deposit Daus' : 'Sewa Tempat TL')), 'nominal'); // shown in the list, but not part of Ringkasan
         return l.length ? `<tr class="g ${c}"><td colspan="2">${j}</td><td class="n">${num(tot)}</td></tr>` + l.map(r => r.v
           ? `<tr class="v"><td class="d">${r.src}</td><td class="k">${esc(r.kategori)}${RP_TL_ALWAYS.includes(r.kategori) ? '<span class="tlp">TL</span>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`
-          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMany() ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}${r.ket ? '<small class="ds">' + esc(r.ket) + '</small>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
+          : `<tr class="r${r.id === edit ? ' sel' : ''}" data-id="${esc(r.id)}" tabindex="0"><td class="d">${esc(String(r.tanggal).slice(8, 10) + '/' + String(r.tanggal).slice(5, 7))}</td><td class="k">${esc(r.kategori)}${isAutoL(r) ? '<span class="tlp">Otomatis</span>' : ''}${isTL(r) ? '<span class="tlp">TL</span>' : ''}${olMany() ? '<span class="tlp olp">' + esc(olName(olOf(r))) + '</span>' : ''}${r.ket ? '<small class="ds">' + esc(r.ket) + '</small>' : ''}</td><td class="n">${num(r.nominal)}</td></tr>`).join('') : '';
       };
       $('rr-tb').innerHTML = grp('Pemasukan', 'in') + grp('Pengeluaran', 'out') || `<tr><td colspan="3"><div class="empty" style="padding:16px">${ic('inbox')}<div>Belum ada data bulan ini.</div></div></td></tr>`;
       $('rr-cnt').textContent = (rs.filter(r => !rpIsAuto(r)).length + vr.length) + ' catatan';
@@ -9815,7 +9882,7 @@ const report = {
       const v = R.ps, sp = R.sp, who = esc((v.pihak[v.penerima] || {}).nama || ''), prof = $('ps-sp').hidden ? '' : `<div class="w-c pd"><h3>Pembagian Profit<button type="button" class="btn" data-ic="edit" data-w="ps">Ubah</button></h3><table class="w-t mn"><tbody>${[['Laba kotor', sg2(R.gross)], [`Bonus ${who}<small>${pcTxt(v.bonus)}% dari Laundry</small>`, sg2(sp.bonus)], [`Dibagi ${v.pihak.length} pihak`, sg2(Math.round(sp.pool))]].concat(v.pihak.map((p, i) => [`${esc(p.nama)}<small>${pcTxt(p.persen)}%</small>`, sg2(sp.sh[i])]), [[`<b>Pembagian ${who}</b><small>Bonus ${sg2(sp.bonus)}, gaji ${rp(v.gaji)} dan bagian ${sg2(sp.sh[v.penerima] || 0)}</small>`, `<b class="${sp.wendy < 0 ? 'neg' : 'pos'}">${sg2(sp.wendy)}</b>`]]).map(x => `<tr><td>${x[0]}</td><td class="r">${x[1]}</td></tr>`).join('')}</tbody></table>${v.mulai ? `<div class="w-h">Berlaku sejak ${MONTHS[+v.mulai.slice(5, 7) - 1]} ${v.mulai.slice(0, 4)}.</div>` : ''}</div>`;
       const side = prof + (many ? `<div class="w-c pd"><h3>Per outlet</h3><table class="rtab"><tbody>${$('ro-tb').innerHTML}</tbody></table></div>` : ''), show = l.filter(r => !wtab || r.jenis === wtab).sort((a, b) => !!a.v - !!b.v || (a.v ? 0 : String(b.tanggal).localeCompare(String(a.tanggal)))), cols = [['Tanggal']].concat(many ? [['Outlet']] : [], [['Kategori'], ['Jenis'], ['Jumlah', 'r']]);
       wPut(P[1], ''); // the tabs stand above the list, inside its column
-      wPut(P[2], `<div class="${side ? 'w-r' : ''}"><div>${wTabs([['', 'Semua'], ['Pemasukan', 'Pemasukan'], ['Pengeluaran', 'Pengeluaran']], wtab, OX().role === 'admin' ? '<button type="button" class="btn" data-ic="adjust" data-w="cat">Atur kategori</button>' : '')}${wTable([show.length + ' catatan', `Pemasukan <b class="pos">${rp(R.pend)}</b>`, `Pengeluaran <b class="neg">${rp(R.peng)}</b>`], cols, show, r => { const tl = r.v ? RP_TL_ALWAYS.includes(r.kategori) : isTL(r), up = r.jenis === 'Pemasukan'; return `<tr${r.v ? '' : ` data-id="${esc(r.id)}" tabindex="0"`}>${[r.v ? 'Otomatis' : dayLabel(r.tanggal)].concat(many ? [r.v ? '' : esc(olName(olOf(r)))] : [], [`<b>${esc(r.kategori)}</b>${tl ? ' <span class="badge n">TL</span>' : ''}${r.ket ? `<small>${esc(r.ket)}</small>` : ''}`, `<span class="badge ${up ? 'g' : 'r'}">${r.jenis}</span>`, `<b class="${up ? 'pos' : ''}">${rp(r.nominal)}</b>`]).map((x, i) => `<td class="${cols[i][1] || ''}">${x}</td>`).join('')}</tr>`; })}</div>${side ? `<div>${side}</div>` : ''}</div>`);
+      wPut(P[2], `<div class="${side ? 'w-r' : ''}"><div>${wTabs([['', 'Semua'], ['Pemasukan', 'Pemasukan'], ['Pengeluaran', 'Pengeluaran']], wtab, OX().role === 'admin' ? '<button type="button" class="btn" data-ic="adjust" data-w="cat">Atur kategori</button>' : '')}${wTable([show.length + ' catatan', `Pemasukan <b class="pos">${rp(R.pend)}</b>`, `Pengeluaran <b class="neg">${rp(R.peng)}</b>`], cols, show, r => { const tl = r.v ? RP_TL_ALWAYS.includes(r.kategori) : isTL(r), up = r.jenis === 'Pemasukan'; return `<tr${r.v ? '' : ` data-id="${esc(r.id)}" tabindex="0"`}>${[r.v ? 'Otomatis' : dayLabel(r.tanggal)].concat(many ? [r.v ? '' : esc(olName(olOf(r)))] : [], [`<b>${esc(r.kategori)}</b>${!r.v && isAutoL(r) ? ' <span class="badge n">Otomatis</span>' : ''}${tl ? ' <span class="badge n">TL</span>' : ''}${r.ket ? `<small>${esc(r.ket)}</small>` : ''}`, `<span class="badge ${up ? 'g' : 'r'}">${r.jenis}</span>`, `<b class="${up ? 'pos' : ''}">${rp(r.nominal)}</b>`]).map((x, i) => `<td class="${cols[i][1] || ''}">${x}</td>`).join('')}</tr>`; })}</div>${side ? `<div>${side}</div>` : ''}</div>`);
     }
     wd.addEventListener('click', e => {
       const at = q => e.target.closest(q); let b;
