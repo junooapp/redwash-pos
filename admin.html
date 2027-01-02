@@ -296,6 +296,7 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .gr-it summary::-webkit-details-marker{display:none}
 .gr-it summary b{font-size:14.5px}.gr-it summary small{flex:1 1 100%;order:1;color:var(--muted);font-size:12.5px}
 .gr-ed{padding:var(--s-1) 0 var(--s-2);margin-right:calc(-44px - var(--s-2))} /* under the switch too */
+.gr-it details::details-content{overflow-x:visible}
 .gr-auto{margin-bottom:var(--s-4)}.gr-auto[hidden]{display:none}
 .gr-own{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-2)}
 #grList{margin-bottom:var(--s-4);border-bottom:1px solid var(--line)}
@@ -315,6 +316,22 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .pay-hdl{width:28px;height:36px;padding:0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
 .pay-hdl svg{width:16px;height:16px;fill:currentColor}
 .pay-hdl:where(.mouse *):hover{color:var(--ink)}
+.pay-row.sb-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px 36px}.sb-row:first-child{border-top:0}.sb-row select{margin:0;width:100%;min-width:0}#swRows+.btn{margin-top:var(--s-2)}.sb-row.off :is(select,.pay-in){opacity:.5}
+@media (max-width:640px){.pay-row.sb-row{grid-template-columns:minmax(0,1fr) 44px 36px}.sb-row .pay-in{grid-area:2/1}.pay-row.sb-row .pay-in::before{content:none}.pay-row.sb-row .pay-in i{margin:0}.sb-row>:is(.sw,.pay-rm){grid-row:1/3}}
+/* rangeCal */
+.rc{margin-bottom:var(--s-3)}.rc-f{position:relative;display:grid;gap:2px;width:100%;min-height:52px;padding:8px 44px 8px 16px;border:0;border-radius:var(--r-md);background:var(--fill);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.rc-f small{font-size:12px;color:var(--muted)}.rc-f b{font-weight:600;font-size:15px}.rc-f svg{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px}
+.rc-l{margin:0 0 var(--s-2);font-size:13px;font-weight:600;color:var(--muted)}
+.rc-c{padding:var(--s-2) 0 0}.rc-h{display:flex;align-items:center;justify-content:space-between}.rc-h button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}.rc-h button:disabled{opacity:.25}
+.rc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;max-width:336px;margin-inline:auto;text-align:center}.rc-g small{font-size:12px;font-weight:600;color:var(--muted);padding:6px 0}
+.rc-g button{position:relative;isolation:isolate;aspect-ratio:1;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}.rc-g button:disabled{opacity:.3}.rc-g .td{color:var(--acc)}
+.rc-g .in::before{content:"";position:absolute;z-index:-2;inset:0;background:var(--acc-soft)}.rc-g .a::before{left:50%}.rc-g .z::before{right:50%}.rc-g .a.z::before{content:none}.rc-g .in:nth-child(7n+1)::before{border-radius:10px 0 0 10px}.rc-g .in:nth-child(7n)::before{border-radius:0 10px 10px 0}
+.rc-g .on{color:var(--acc-ink)}.rc-g .on::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:50%;background:var(--btn)}
+.rc-b{display:flex;align-items:center;justify-content:space-between;min-height:32px}.rc-b small{color:var(--muted)}.rc-b button{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:32px}.two.rc-t{grid-template-columns:1fr 1fr}
+.rc [hidden]{display:none}.rc.rc-p{position:relative;display:inline-block;margin:0}.rc-p .rc-f{display:inline-flex;align-items:center;gap:8px;width:auto;min-height:40px;padding:0 16px;border:1px solid var(--line-strong);border-radius:99px;background:var(--card);white-space:nowrap}.rc-p .rc-f b{font-size:14px}.rc-p .rc-f svg{position:static;width:16px;height:16px;margin:0}
+.rc-p .rc-c{position:absolute;z-index:31;top:calc(100% + 6px);left:0;box-sizing:border-box;width:min(340px,calc(100vw - 16px));padding:8px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgb(40 10 20/.18)}
+@media (max-width:640px){.rc-p .rc-f{min-height:44px}}
+.rc.rc-p.rc-n{position:static}.rc-n .rc-f{display:none}
+/* end rangeCal */
 .pay-row.drag{position:relative;z-index:2;box-shadow:0 6px 18px oklch(0.25 0.04 12 / .18);border-radius:12px;cursor:grabbing}
 .pay-row.drag .pay-hdl{cursor:grabbing}
 .pay-in{position:relative;min-width:0}
@@ -397,8 +414,6 @@ body.sb-min #sbToggle svg{transform:rotate(180deg)}
 .tgl .chip:where(.mouse *):hover{color:var(--ink)}
 .tgl .chip.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px oklch(0.2 0.02 12 / 0.14)}
 .tgl .chip-cal svg{width:13px;height:13px;flex:0 0 13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.drow{display:inline-flex;align-items:center;gap:var(--s-1);flex-wrap:wrap;max-width:100%}
-.drow[hidden]{display:none}
 .dpill.sm{height:32px;padding:0 var(--s-2);min-width:104px;font-size:12px;border-radius:var(--r-pill)}
 
 input,select,textarea{
@@ -418,14 +433,6 @@ input,select,textarea{
 .dpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dpill.none span{color:var(--muted);font-weight:500}
 .dpill input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;margin:0;padding:0;border:0;cursor:pointer}
-.dgrp{display:inline-flex;align-items:center;gap:var(--s-2);flex-wrap:nowrap;max-width:100%}
-.dclr{
-  appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
-  width:30px;height:30px;border-radius:var(--r-sm);font-size:16px;line-height:1;
-  display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 30px;
-}
-.dclr[hidden]{display:none}
-.dclr:where(.mouse *):hover{background:var(--fill);color:var(--ink)}
 
 /* Icon-only collapsible search box — zero width transition jank */
 .sbox{
@@ -729,6 +736,7 @@ table.cx-d td:nth-child(6),table.cx-d td:nth-child(6) b{color:var(--bad)}
   background:var(--acc-soft);color:var(--acc);font:700 13.5px/1 var(--font-display);margin-right:var(--s-2);flex:none;
 }
 .urow{display:flex;align-items:center}
+.km{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s-4);padding:var(--s-4) 0;border-top:1px solid var(--line)}.km:last-child{padding-bottom:0}.km>div{min-width:0}.km p{margin:0 0 var(--s-1);white-space:pre-line;overflow-wrap:anywhere}
 
 /* Alerts Banner */
 #upBar{margin:var(--s-2) var(--s-4) 0;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5);background:var(--card);border:1px solid var(--line);border-radius:999px;font-weight:600}
@@ -852,7 +860,7 @@ html:has(#overlay:not([hidden]),body>#pickOv,body>#cfOv),html:has(#overlay:not([
   border-radius:var(--r-lg);border:1px solid var(--line-strong);
   padding:var(--s-4) var(--s-4) var(--s-4);
 }
-.modal .acts{position:sticky;bottom:calc(var(--s-4) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)) !important}
+.modal .acts{position:sticky;z-index:3;bottom:calc(var(--s-4) * -1);background:var(--card);margin:var(--s-4) calc(var(--s-4) * -1) calc(var(--s-4) * -1);padding:var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)) !important}
 #pickOv .pbox{display:flex;flex-direction:column;max-width:500px;padding:var(--s-4);max-height:82dvh}
 #pickOv .between{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
 #pickOv h3{margin:0;font:800 18px/1.2 var(--font-display);letter-spacing:-0.025em;text-wrap:balance}
@@ -1768,7 +1776,7 @@ body.ops-on #view{max-width:none;padding:0}
 #lock{transition:opacity var(--spt,.3s) var(--ease),display var(--spt,.3s) allow-discrete}#lock[hidden]{opacity:0;pointer-events:none}
 .rwrap.open .tgl.rpop{transform-origin:0 0;animation:popIn var(--dur-micro) var(--ease)}
 /* What comes into view inside a page or a window */
-:is(.mspanel,.drow,.savebar):not([hidden]){animation:rise var(--dur-short) var(--ease)}
+:is(.mspanel,.savebar):not([hidden]){animation:rise var(--dur-short) var(--ease)}
 .cl-sub:not([hidden])>td>*{animation:rise var(--dur-short) var(--ease)}
 /* Folds close by height, where the browser can; they open by grow() */
 :root{interpolate-size:allow-keywords}
@@ -1976,7 +1984,7 @@ details[open]::details-content{height:auto;opacity:1}
 /* Phone, Transaksi: three filters share one row; the search button stands beside the tabs and opens above the filters */
 @media (max-width:640px){
   #view #txBar{position:relative;display:grid;grid-template-columns:minmax(0,auto) auto auto}
-  #txBar>:is(.drow,.sbox){grid-column:1/-1;order:1}
+  #txBar>.sbox{grid-column:1/-1;order:1}
   #txBar>.sbox{order:-1}
   #view #txBar .sbox:not(.open){position:absolute;right:-12px;bottom:calc(100% + var(--s-4) - 1px);border-color:transparent;background:none}
   #txBar .rwrap{display:flex;min-width:0}
@@ -2036,7 +2044,7 @@ details[open]::details-content{height:auto;opacity:1}
   #view .cus-top>.cus-sum>span:last-child{grid-column:2/-1}
 }
 @media (max-width:380px){#view #txBar{gap:4px}#view #txBar .rdd{padding-right:3px;gap:1px}#view #txBar :is(.rdd,select){font-size:12px}#view #txBar :is(.rdd,select){padding-left:8px}}
-@media (max-width:420px){#view #txBar:has(>.drow:not([hidden])) :is(.rdd,select){font-size:12px}}
+
 /* Operasional lives in its own frame: the bars around it go dark together with it */
 #top::after,#nav::after{content:"";position:absolute;inset:0;z-index:1;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--dur-zoom) var(--spring,cubic-bezier(.4,0,.6,1))}
 body.ops-dim:has(#opsFrame) :is(#top,#nav)::after{opacity:1;pointer-events:auto;transition-timing-function:var(--ease)}
@@ -2154,13 +2162,10 @@ html.own{height:100%;overflow:hidden}html.own body{box-sizing:border-box;height:
 .rmd{margin-top:4px;font-size:12px;color:var(--muted);white-space:nowrap}
 /* Phones: search and filters on one line */
 @media (max-width:640px){
-  #view :is(#cBarAll,#auBar .dgrp){flex-wrap:nowrap}#view #cBarAll:has(.sbox.open){flex-wrap:wrap}
+  #view #cBarAll{flex-wrap:nowrap}#view #cBarAll:has(.sbox.open){flex-wrap:wrap}
   #view #cBarAll select{flex:1 1 0;width:0;min-width:0;padding:0 24px 0 12px !important;background-position:right 8px center;text-overflow:ellipsis}#view #cBarAll #cSort{flex-grow:1.25}
   #view table.rc.cx-d .rmd{text-align:center}#view table.rc.cx-d td:is(:first-child,:last-child){align-self:start}
   #view #cCount,#view #auCount:not(.cap){display:none}
-  #view #auBar .dgrp{flex:1 1 0;min-width:0;gap:4px}#view #auBar .dgrp>.muted{display:none}
-  #view #auBar .dpill{flex:1 1 0;min-width:0;height:44px;padding:0 8px;gap:4px;justify-content:center}#view #auBar .dpill:not(.none) svg{display:none}
-  #view #auBar .dclr{height:44px}
   #view .plain .tu-mini :is(th,td){padding-inline:4px}#view .plain .tu-mini th{white-space:normal;vertical-align:bottom}#view .plain .tu-mini td.num{white-space:nowrap}#view .plain table:has(th:nth-child(4)){font-size:13px}@media (max-width:374px){#view .plain table:has(th:nth-child(4)) :is(th,td){font-size:11.5px;padding-inline:3px}}
 }
 /* Pengguna: a wrong-PIN lock */
@@ -2189,7 +2194,7 @@ html.own{height:100%;overflow:hidden}html.own body{box-sizing:border-box;height:
 @media (min-width:1280px){table:is(.cx-o,.cx-pay,.cx-c) :is(th,td):first-child{padding-left:16px!important}table:is(.cx-o,.cx-pay,.cx-c) :is(th,td):last-child{padding-right:16px!important}} /* in line with the sums above the table */
 @media (min-width:641px) and (max-width:1024px){.two:has(>[data-pt]){grid-template-columns:minmax(0,1fr)!important}} /* the long label needs the whole row */
 /* the smallest phones: the filter words whole */
-@media (max-width:340px){:root #txBar .rdd .chev{display:none}:root #view #txBar .rdd{padding-inline:2px!important;font-size:11.5px!important}:root #auBar .dpill{padding-inline:5px!important;gap:4px;font-size:12px!important}}
+@media (max-width:340px){:root #txBar .rdd .chev{display:none}:root #view #txBar .rdd{padding-inline:2px!important;font-size:11.5px!important}}
 </style>
 <script>
 if(navigator.standalone)document.documentElement.classList.add('own') // opened from the Home Screen of an iPhone or iPad: see html.own
@@ -2613,7 +2618,7 @@ const RC = { map: new Map(), ttl: 45000, busy: new Set(), clear(keepCus) {
   if (keepCus) [...this.map.keys()].forEach(k => { if (k.split('|')[1] !== 'customerList') this.map.delete(k); });
   else { this.map.clear(); A.cust.list = null; }
   rcStore(); } };
-const KEEP_CUS = { savePromo: 1, deletePromo: 1, saveService: 1, deleteService: 1, saveSettings: 1, saveUser: 1, deleteUser: 1, logoutUser: 1,
+const KEEP_CUS = { sendMsg: 1, deleteMsg: 1, savePromo: 1, deletePromo: 1, saveService: 1, deleteService: 1, saveSettings: 1, saveUser: 1, deleteUser: 1, logoutUser: 1,
   saveOutlet: 1, setOutletActive: 1, deleteOutlet: 1 }; // known not to touch customers; any other save wipes everything
 /* Instant screens: answers are kept on this device (wiped at sign-out). An older answer is shown at once while a fresh one loads;
    if the fresh one differs, the page redraws in place (not while someone is typing or a dialog is open). */
@@ -2639,7 +2644,7 @@ function rcRedraw() {
 }
 /* The customer list as it is now, not the kept answer: for choosing, importing and exporting customers. */
 const freshCust = () => { RC.map.delete(curOutlet() + '|customerList|[]'); return rpc('customerList').then(l => (A.cust.list = l || [])); };
-const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customerPage: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1 };
+const READS = { overview: 1, users: 1, auditLog: 1, payments: 1, report: 1, customerList: 1, customerPage: 1, customer: 1, customerInsights: 1, debtReport: 1, dormantMembers: 1, closings: 1, customerDupes: 1, alerts: 1, orders: 1, topups: 1, promoBurned: 1, msgs: 1 };
 function rpc(method) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (method === 'bootstrap' || method === 'getOrder') return rpcRaw.apply(null, [method].concat(args)); // reads that are never kept: no need to wipe the kept answers
@@ -3388,6 +3393,7 @@ window.opsBtn = { end: morphEnd, off: morphOff, start(b) {
   ['r-sm', 'acc', 'acc-ink', 'acc-rule', 'acc-soft', 'btn', 'btn-lo', 'ok', 'ok-soft', 'bad', 'bad-rule', 'bad-soft'].forEach(v => b.style.setProperty('--' + v, c.getPropertyValue('--' + v)));
   morph(b);
 } };
+const rcCss = () => $('style').textContent.match(/\/\* rangeCal \*\/[^]*?\/\* end rangeCal \*\//)[0];
 const moCss = () => $('style').textContent.match(/\.btn\.mo\{--e[^]*?\.mo\.bad\[disabled\]\{[^}]*\}/)[0].replace(/\.mo(?![\w-])/g, '.btn.mo').replace(/\.primary/g, '.pri').replace(/\.danger/g, '.dan');
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
@@ -3396,13 +3402,13 @@ function vOps() {
   try { localStorage.setItem('catatan-toko-v2-tab', k); } catch (e) {} // app opens on this page
   const t = $('#opsTpl').innerHTML, b = t.indexOf('<!--body-->');
   $('#view').innerHTML = '<iframe id="opsFrame" class="opsf" title="Keuangan dan Absensi"></iframe>';
-  $('#opsFrame').srcdoc = '<!DOCTYPE html><html lang="id"><head>' + t.slice(0, b) + '<style>' + OPS_CSS + IC_CSS + moCss() + '</style></head><body>' + t.slice(b + 11) + '</body></html>';
+  $('#opsFrame').srcdoc = '<!DOCTYPE html><html lang="id"><head>' + t.slice(0, b) + '<style>' + OPS_CSS + IC_CSS + moCss() + rcCss() + '</style></head><body>' + t.slice(b + 11) + '</body></html>';
   $('#opsFrame').onload = function () {
     try { // same site: hide the app's own menus, the back office sidebar replaces them
       const d = this.contentDocument;
       const dim = () => document.body.classList.toggle('ops-dim', d.body.classList.contains('sheet') || !!d.querySelector('dialog[open]')); // the bars around the frame go dark with it
       dim(); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(dim).observe(d.body, { attributes: true, attributeFilter: ['open'], subtree: true });
-      menuSwipe(d); dateOrder(d); PULL.watch(d, () => this.contentWindow.matchMedia('(max-width:1023px)').matches ? d.body : d.scrollingElement); d.addEventListener('pointerdown', () => closePop(), true);
+      menuSwipe(d); PULL.watch(d, () => this.contentWindow.matchMedia('(max-width:1023px)').matches ? d.body : d.scrollingElement); d.addEventListener('pointerdown', () => closePop(), true);
     } catch (e) {}
   };
 }
@@ -3495,27 +3501,6 @@ function presetRange(p) {
   if (p === 'last') return [ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), ymd(new Date(d.getFullYear(), d.getMonth(), 0))];
   return null;
 }
-/** In every pair of dates (Dari and Sampai, mulai and selesai) the first is never later than the second. d: this page or the Operasional frame. */
-function dateOrder(d) {
-  const pair = x => {
-    const k = x.type === 'date' && (x.id || x.dataset.k || x.dataset.w), m = /^(.*?)(from|to|start|end)$/i.exec(k || ''); if (!m) return null;
-    const o = { from: 'To', to: 'From', start: 'End', end: 'Start' }[m[2].toLowerCase()], n = m[1] + (m[2][0] < 'a' ? o : o.toLowerCase()), first = /from|start/i.test(m[2]);
-    if (first && x.dataset.k) return null; // Hari raya: a later start moves the end along
-    const y = x.id ? d.getElementById(n) : (x.closest('.two') || x.parentNode).querySelector(`[data-${x.dataset.k ? 'k' : 'w'}="${n}"]`);
-    return y && { y, first };
-  };
-  const limit = e => { const p = pair(e.target); if (p) e.target[p.first ? 'max' : 'min'] = p.y.value; }; // greys out the other days
-  const fix = x => { // iPhone does not grey them out, and a typed date can be anything. A year that is half typed is left alone
-    const p = pair(x), v = p && p.y.value; if (!v || x.value < '2000' || !(p.first ? x.value > v : x.value < v)) return false;
-    x.value = v; toast(p.first ? 'Tanggal awal tidak boleh setelah tanggal akhir' : 'Tanggal akhir tidak boleh sebelum tanggal awal'); x.dispatchEvent(new Event('input', { bubbles: true })); return true;
-  };
-  d.addEventListener('focusin', limit, true);
-  d.addEventListener('pointerdown', e => { e.target._typed = false; limit(e); }, true);
-  d.addEventListener('keydown', e => { if (e.target.type === 'date' && !/^(Tab|Enter|Escape)$/.test(e.key)) e.target._typed = true; }, true);
-  d.addEventListener('change', e => { if (!e.target._typed) fix(e.target); }, true); // before the page's own handler
-  d.addEventListener('focusout', e => { const x = e.target; if (x._typed) { x._typed = false; if (fix(x)) x.dispatchEvent(new Event('change', { bubbles: true })); } }, true);
-}
-dateOrder(document);
 /* A page left open overnight: 'Hari ini' and 'Bulan ini' are counted again each time it is drawn. Dates picked by hand and 'Semua' stay. */
 const freshRange = (p, o) => { const r = presetRange(p); if (r) { o.from = r[0]; o.to = r[1]; } };
 const CAL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
@@ -3523,31 +3508,28 @@ const shortRange = (a, b) => {
   const s = d => d ? pad(parseD(d).getDate()) + ' ' + MON3[parseD(d).getMonth()] : '…';
   return (a || b) ? (a === b ? s(a) : s(a) + '–' + s(b)) : 'Pilih tanggal';
 };
-function rangeBarHtml(pfx, curP, from, to, presets, openCustom) {
-  const showD = curP === 'custom' || !!openCustom;
+function rangeBarHtml(pfx, curP, from, to, presets) {
+  const showD = curP === 'custom';
   const lbl = curP === 'custom' ? shortRange(from, to) : ((presets.find(x => x[0] === curP) || [])[1] || 'Pilih tanggal');
   return `<div class="rwrap"><button type="button" class="btn rdd" aria-haspopup="true" aria-expanded="false">${CAL_ICO}<span class="rlbl">${esc(lbl)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tgl rpop" data-rgl="${pfx}" role="menu">
       ${presets.map(x => `<button class="chip${curP === x[0] ? ' on' : ''}" data-p="${x[0]}" type="button">${x[1]}</button>`).join('')}
       <button class="chip chip-cal${showD ? ' on' : ''}" data-p="custom" type="button" aria-expanded="${showD ? 'true' : 'false'}">${CAL_ICO}<span>${curP === 'custom' ? esc(shortRange(from, to)) : 'Pilih tanggal'}</span></button>
-    </div></div>
-    <div class="drow" id="${pfx}Dates"${showD ? '' : ' hidden'}>
-      <label class="dpill sm${from ? '' : ' none'}" for="${pfx}From">${CAL_ICO}<span id="${pfx}FromTxt">${from ? esc(shortRange(from, from)) : 'Dari'}</span><input type="date" id="${pfx}From" value="${esc(from || '')}" aria-label="Dari tanggal"></label>
-      <span class="muted small">sampai</span>
-      <label class="dpill sm${to ? '' : ' none'}" for="${pfx}To">${CAL_ICO}<span id="${pfx}ToTxt">${to ? esc(shortRange(to, to)) : 'Sampai'}</span><input type="date" id="${pfx}To" value="${esc(to || '')}" aria-label="Sampai tanggal"></label>
-    </div>`;
+    </div><input type="hidden" id="${pfx}From" value="${esc(from || '')}"><input type="hidden" id="${pfx}To" value="${esc(to || '')}"><div class="rc rc-p rc-n" id="${pfx}Dates"></div></div>`;
 }
-function syncDatePills(pfx, curP, openCustom) {
-  const fr = $('#' + pfx + 'From'), to = $('#' + pfx + 'To'), row = $('#' + pfx + 'Dates');
-  const showD = curP === 'custom' || !!openCustom;
-  if (row) row.hidden = !showD;
-  if (fr) { const ft = $('#' + pfx + 'FromTxt'); if (ft) ft.textContent = fr.value ? shortRange(fr.value, fr.value) : 'Dari'; if (fr.parentNode) fr.parentNode.classList.toggle('none', !fr.value); }
-  if (to) { const tt = $('#' + pfx + 'ToTxt'); if (tt) tt.textContent = to.value ? shortRange(to.value, to.value) : 'Sampai'; if (to.parentNode) to.parentNode.classList.toggle('none', !to.value); }
+/* The calendar of a period picker. pick: two dates were chosen. Returns the click on 'Pilih tanggal'. */
+function bindRange(pfx, pick, keep) {
+  const fr = $('#' + pfx + 'From'), to = $('#' + pfx + 'To'), cal = rangeCal($('#' + pfx + 'Dates'), { from: fr.value, to: to.value, keep, pick: (a, b) => { fr.value = a; to.value = b; pick(a, b); } });
+  return () => setTimeout(() => cal.show(true), 0); // after the menu is closed
+}
+function syncDatePills(pfx, curP) {
+  const fr = $('#' + pfx + 'From'), to = $('#' + pfx + 'To'), cal = $('#' + pfx + 'Dates')._cal, showD = curP === 'custom';
+  if (cal) cal.set(fr.value, to.value);
   const gl = $('[data-rgl="' + pfx + '"]');
   if (gl) setTimeout(() => rangeLbl(gl.closest('.rwrap')), 0);
   if (gl) {
     $$('[data-p]', gl).forEach(b => {
       const isCal = b.dataset.p === 'custom';
-      b.classList.toggle('on', isCal ? showD : (!openCustom && b.dataset.p === curP));
+      b.classList.toggle('on', b.dataset.p === curP);
       if (isCal) {
         b.setAttribute('aria-expanded', showD ? 'true' : 'false');
         const sp = $('span', b); if (sp) sp.textContent = curP === 'custom' ? shortRange(fr && fr.value, to && to.value) : 'Pilih tanggal';
@@ -3728,23 +3710,13 @@ async function vOverview() {
   const presets = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['7', '7 hari'], ['month', 'Bulan ini'], ['last', 'Bulan lalu']];
   $('#view').innerHTML = head('Ringkasan', '', '<button class="btn" data-ic="load" id="rpCsv" type="button">Ekspor CSV</button>') + `
     <div class="toolbar" id="ovBar">${rangeBarHtml('ov', R.p, R.from, R.to, presets)}</div><div id="ovBody">${SK.ov()}</div>`;
+  const custom = bindRange('ov', (a, b) => { R.p = 'custom'; R.from = a; R.to = b; vOverview(); }, true);
   $('#ovBar').addEventListener('click', e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
-    if (b.dataset.p === 'custom') {
-      const row = $('#ovDates'), open = row.hidden;
-      syncDatePills('ov', R.p, open);
-      if (open) { try { $('#ovFrom').focus(); } catch (x) {} }
-      return;
-    }
+    if (b.dataset.p === 'custom') return custom();
     setPreset(b.dataset.p); vOverview();
   });
   $('#rpCsv').onclick = exportReport;
-  $('#ovFrom').onchange = $('#ovTo').onchange = e => {
-    const now = ymd(new Date());
-    R.p = 'custom'; R.from = $('#ovFrom').value || now; R.to = $('#ovTo').value || now;
-    vOverview();
-  };
-  $('#ovFrom').onclick = $('#ovTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
   try {
     const cmp = cmpRange(R.p, R.from, R.to), wantCmp = !!(cmp && compareOn()), noPk = R.p === 'today' || R.p === 'yesterday' || !peakGraphsOn();
     // One request for the whole page: cards, last-period comparison, Rincian tables, last closing and busy-hours counts.
@@ -4388,10 +4360,7 @@ function editPromo(v) {
     <div class="hint" id="pMinHint" style="margin:-8px 0 16px"></div>
     <div class="swrow" id="pAllBox" hidden><div><b>Gabungkan jumlah semua layanan${tip('Contoh: 3 kg Cuci dan 3 kg Setrika dihitung 6 kg.')}</b></div><label class="sw"><input id="pAll" type="checkbox"${v && v.minAll ? ' checked' : ''}><span></span></label></div>
     <div class="swrow" id="pRepBox" hidden><div><b>Berlaku kelipatan</b><small id="pRepTx"></small></div><label class="sw"><input id="pRep" type="checkbox"${v && v.repeat ? ' checked' : ''}><span></span></label></div>
-    <div class="two">
-      <label class="field"><span>Tanggal mulai (opsional)</span><input id="pStart" type="date" value="${esc(v ? v.start : '')}"></label>
-      <label class="field"><span>Tanggal selesai (opsional)</span><input id="pEnd" type="date" value="${esc(v ? v.end : '')}"></label>
-    </div>
+    <input type="hidden" id="pStart" value="${esc(v ? v.start : '')}"><input type="hidden" id="pEnd" value="${esc(v ? v.end : '')}"><div class="rc" id="pCal"></div>
     <div class="field"><span>Berlaku di hari</span>
       <button type="button" class="msbtn" id="pDayBtn"><span id="pDayTxt"></span>${chev}</button>
       <div class="mspanel" id="pDays" hidden><label class="mrow"><input type="checkbox" value="ALL"><b>Setiap hari</b></label>${[['Mon', 'Senin'], ['Tue', 'Selasa'], ['Wed', 'Rabu'], ['Thu', 'Kamis'], ['Fri', 'Jumat'], ['Sat', 'Sabtu'], ['Sun', 'Minggu']].map(d => `<label class="mrow"><input type="checkbox" value="${d[0]}"><span>${d[1]}</span></label>`).join('')}</div></div>
@@ -4552,7 +4521,9 @@ function editPromo(v) {
     $('#pTerms', m).textContent = promoTerms(p);
   };
   m.oninput = m.onchange = m.onclick = paintTerms; paintTerms();
-  $('#pQuota', m).onblur = $('#pStart', m).onblur = () => { if (!read().quota || $('#pStart', m).value) return; $('#pStart', m).value = ymd(new Date()); paintTerms(); }; // a quota is counted from the start date
+  const pCal = rangeCal($('#pCal', m), { label: 'Tanggal berlaku (opsional)', empty: 'Tanpa batas', open: true, from: $('#pStart', m).value, to: $('#pEnd', m).value, pick: (a, b) => { $('#pStart', m).value = a; $('#pEnd', m).value = b; quotaDay(); } });
+  const quotaDay = () => { if (!read().quota || $('#pStart', m).value) return; $('#pStart', m).value = ymd(new Date()); pCal.set($('#pStart', m).value, $('#pEnd', m).value); paintTerms(); }; // a quota is counted from the start date
+  $('#pQuota', m).onblur = quotaDay;
   $('#pCopy', m).onclick = () => navigator.clipboard.writeText(promoTerms(read()).replace(/\u00a0/g, ' ')).then(() => toast('Syarat dan ketentuan disalin'), () => toast('Tidak bisa menyalin. Tekan lama teksnya, lalu salin.', true));
   $('#pCancel', m).onclick = closeModal;
   $('#pSave', m).onclick = async ev => {
@@ -4593,27 +4564,21 @@ function vTx() {
     </div>
     <div class="card flush" id="txCard">${SK.rows(8)}</div>`;
   $('#txSeg').onclick = e => { const b = e.target.closest('button'); if (b) { T.mode = b.dataset.m; T.page = 0; vTx(); } };
-  const apply = (ev) => {
-    if (ev && ev.target && /^f(From|To)$/.test(ev.target.id || '')) T.p = 'custom';
+  const apply = () => {
     f.from = $('#fFrom').value; f.to = $('#fTo').value; f.q = $('#fQ').value.trim();
     if ($('#fStatus')) { f.status = $('#fStatus').value; f.pay = $('#fPay').value; }
     if ($('#fMethod')) { f.method = $('#fMethod').value; f.type = $('#fType').value; }
     T.page = 0; loadTx();
-    syncDatePills('f', T.p, false);
+    syncDatePills('f', T.p);
   };
   let qt = 0;
   $('#txBar').addEventListener('change', apply);
   $('#fQ').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 350); });
-  $('#fFrom').onclick = $('#fTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
+  const custom = bindRange('f', () => { T.p = 'custom'; apply(); });
   $$('#txBar [data-p]').forEach(b => {
     b.onclick = () => {
       const p = b.dataset.p;
-      if (p === 'custom') {
-        const row = $('#fDates'), open = row.hidden;
-        syncDatePills('f', T.p, open);
-        if (open) { try { $('#fFrom').focus(); } catch (x) {} }
-        return;
-      }
+      if (p === 'custom') return custom();
       if (p === 'all') { $('#fFrom').value = ''; $('#fTo').value = ''; T.p = 'all'; apply(); return; }
       const r = presetRange(p); if (!r) return;
       $('#fFrom').value = r[0]; $('#fTo').value = r[1]; T.p = p; apply();
@@ -4762,7 +4727,7 @@ function closeDayForm(d, t) {
     ${multiOl() ? `<div class="muted small" style="margin-bottom:16px">Outlet ${esc(olName(t.outlet))}</div>` : ''}
     ${d.today ? '<div class="muted small" style="margin-bottom:16px">Setelah ditutup, kasir perlu persetujuan untuk membukanya lagi.</div>' : ''}
     ${d.last ? '<div class="muted small" style="margin-bottom:16px">Hitung kas hari itu saja, termasuk kas awal.</div>' : ''}
-    ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${kv(d.today ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
+    ${kv('Kas awal', money(d.opening))}${kv(d.today ? 'Cash hari ini' : 'Cash hari itu', money(d.cash))}${d.sewa ? kv('Sewa', money(d.sewa)) : ''}${kv(d.today ? 'Seharusnya di laci sekarang' : 'Seharusnya di laci hari itu', money(d.expected))}
     <label class="field"><span>Kas dihitung</span><input id="tcN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0"></label>
     ${kv('Selisih', '<span id="tcD">-</span>')}
     <label class="field"><span id="tcNoteL">Catatan (opsional)</span><input placeholder=" " id="tcNote" maxlength="300" autocomplete="off"></label>
@@ -4795,7 +4760,7 @@ function editCloseForm(c) {
   const m = openModal(`<div class="mhd"><h3>Ubah tutup kasir ${esc(fmtD(c.date))}</h3><button class="xbtn" id="ceX" type="button" aria-label="Tutup">&times;</button></div>
     <div class="muted small" style="margin-bottom:16px">${mt(multiOl() && 'Outlet ' + esc(olName(c.outlet)), auto ? 'Kas belum dihitung' : 'Ditutup oleh ' + esc(c.closedBy))}${lc ? ` <b class="neg">Cash hari itu sudah ${lc > 0 ? 'ditambah' : 'dikurangi'} ${money(Math.abs(lc))} yang ${lc > 0 ? 'masuk' : 'keluar'} setelah tutup. Hitung ulang kasnya.</b>` : ''}</div>
     <label class="field"><span>Kas awal</span><input placeholder=" " id="ceO" type="text" inputmode="numeric" autocomplete="off" value="${esc(money(c.opening))}"></label>
-    ${kv('Cash hari itu', money(cash))}${kv('Seharusnya di laci hari itu', '<span id="ceE"></span>')}
+    ${kv(cash - lc > c.cash ? 'Cash dan sewa hari itu' : 'Cash hari itu', money(cash))}${kv('Seharusnya di laci hari itu', '<span id="ceE"></span>')}
     <label class="field"><span>Kas dihitung</span><input id="ceN" type="text" inputmode="numeric" autocomplete="off" placeholder="Rp 0" value="${auto ? '' : esc(money(c.counted))}"></label>
     ${kv('Selisih', '<span id="ceD"></span>')}
     <label class="field"><span id="ceNoteL">Catatan (opsional)</span><input placeholder=" " id="ceNote" maxlength="300" autocomplete="off" value="${auto ? '' : esc(c.notes || '')}"></label>
@@ -4823,6 +4788,7 @@ function editCloseForm(c) {
 /* Rincian of a closing: the groups, labels and order of the Rincian card in the cashier page. 
    d: the day from the server (closedDay). Without it (no internet) only what the saved closing knows: Cash, QRIS and the other methods together. */
 const CL_REST = 'Transfer &amp; lainnya';
+const clSewa = c => Math.max(0, c.expected - c.opening - c.cash); // rent put in the drawer with the buttons in Tutup kasir
 function clRin(c, d) {
   const sum = o => Object.values(o).reduce((x, y) => x + y, 0), debt = {}, D = d ? { ...d.debt.methods, Saldo: d.debt.saldo } : c.debt || {}, sdo = D.Saldo || 0; // closings from before the hutang split do not know D
   Object.keys(D).forEach(m => { if (m !== 'Saldo' && D[m]) debt[m] = D[m]; });
@@ -4830,11 +4796,11 @@ function clRin(c, d) {
   Object.keys(all).forEach(m => { sale[m] = all[m] - (top[m] || 0) - (m === CL_REST ? sum(debt) - (debt.Cash || 0) - (debt.QRIS || 0) : debt[m] || 0); });
   const nm = m => m === CL_REST ? m : esc(m), some = o => Object.keys(o).filter(m => o[m]), kv = (l, v, cls = '') => `<div class="cl-kv${cls}"><span>${l}</span><b>${v}</b></div>`, tk = some(top), dk = Object.keys(debt), tot = sum(sale);
   const g = [
-    Object.keys(sale).filter(m => m === 'Cash' || sale[m]).map(m => kv(nm(m), money(sale[m]), ' ind')).join('') + (tot === c.received ? '' : kv('Total Pesanan Baru', money(tot), ' b')),
+    Object.keys(sale).filter(m => m === 'Cash' ? dk.length || tk.length : sale[m]).map(m => kv(nm(m), money(sale[m]), ' ind')).join('') + (tot === c.received ? '' : kv('Total Pesanan Baru', money(tot), ' b')),
     dk.length ? dk.map(m => kv('Bayar hutang (' + esc(m) + ')', money(debt[m]), ' ind')).join('') + kv('Total Bayar Hutang', money(sum(debt)), ' b') : '',
     (tk.length ? tk.map(m => kv('Deposit Saldo (' + nm(m) + ')', money(top[m]), ' ind')).join('') + kv('Total Deposit', money(d ? d.topup.total : c.topup), ' b') : '') + (back ? kv('Saldo dikembalikan (sudah dikurangi)', '-' + money(back)) : '') +
     (refunds ? kv('Uang kembali (sudah dikurangi)', '-' + money(refunds)) : '') + (sdo ? (saldo - sdo ? kv('Pesanan baru (Saldo)', money(saldo - sdo), ' ind') : '') + kv('Bayar hutang (Saldo)', money(sdo), ' ind') : '') + (saldo || sdo ? kv('Total dibayar dengan Saldo*', money(saldo), ' b') : '') + (d && d.unpaid ? kv('Belum Bayar/Hutang', money(d.unpaid)) : ''),
-    (dk.length || tk.length ? Object.keys(all).filter(m => m === 'Cash' || all[m]).map(m => kv('Total ' + nm(m), money(all[m]), m === 'Cash' ? ' b' : ' ind')).join('') : '') + kv('Total Non-Tunai', money(c.received - c.cash), ' b') + kv('Total Keseluruhan', money(c.received), ' b') + (saldo || sdo ? '<div class="muted small">* Tidak termasuk dalam Total Keseluruhan</div>' : '')];
+    kv('Kasir', money(c.cash), ' ind') + kv('Sewa', money(clSewa(c)), ' ind') + kv('Total Cash', money(c.cash + clSewa(c)), ' b') + (dk.length || tk.length ? Object.keys(all).filter(m => m !== 'Cash' && all[m]).map(m => kv('Total ' + nm(m), money(all[m]), ' ind')).join('') : '') + kv('Total Non-Tunai', money(c.received - c.cash), ' b') + kv('Total Keseluruhan', money(c.received + clSewa(c)), ' b') + (saldo || sdo ? '<div class="muted small">* Tidak termasuk dalam Total Keseluruhan</div>' : '')];
   return `<div class="cl-rin">${g.filter(Boolean).map(x => '<div>' + x + '</div>').join('')}</div>`;
 }
 /* Fills a Rincian when it is opened; asked once per closing. Money that came in after the closing is not in its totals: then the saved figures stay. */
@@ -4862,7 +4828,7 @@ async function vClosings() {
     };
     const lateTxt = c => money(c.late) + ' masuk setelah tutup' + (c.lateCash ? ' (cash ' + money(c.lateCash) + ')' : ''); // sent late by an offline phone: not in this closing
     const deskTable = `<div class="cl-desk"><div class="tbl"><table><thead><tr><th>Tanggal</th><th class="num">Pesanan baru</th><th class="num">Total Keseluruhan</th><th class="num">Seharusnya</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Oleh</th><th><span class="vh">Rincian</span></th></tr></thead><tbody>
-      ${rows.map((c, i) => `<tr class="click" data-cl="${i}"><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num"><b>${money(c.received)}</b></td><td class="num">${money(c.expected)}</td><td class="num">${c.closedBy === 'Otomatis' ? '-' : money(c.counted)}</td>
+      ${rows.map((c, i) => `<tr class="click" data-cl="${i}"><td><b>${esc(fmtD(c.date))}</b>${olTag(c.outlet)}</td><td class="num">${c.orders}</td><td class="num"><b>${money(c.received + clSewa(c))}</b></td><td class="num">${money(c.expected)}</td><td class="num">${c.closedBy === 'Otomatis' ? '-' : money(c.counted)}</td>
         <td class="num">${diffBadge(c)}${isOver(c) ? ' <span class="badge b-Void">Peringatan</span>' : ''}</td><td>${esc(c.closedBy)}${c.notes ? `<div class="muted small cl-nt">${esc(c.notes)}</div>` : ''}${c.sent && c.late ? `<div class="small neg">${lateTxt(c)}</div>` : ''}</td>
         <td class="num"><button type="button" class="cl-x" aria-expanded="false" aria-label="Rincian ${esc(fmtD(c.date))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></td></tr>
       <tr class="sub cl-sub" hidden><td colspan="8"><div class="cl-host"></div><div class="small">Kas awal <b>${money(c.opening)}</b></div>${c.notes ? `<div class="small">Catatan: ${esc(c.notes)}</div>` : ''}${mayEdit ? `<button class="btn sm cl-ed" data-ic="edit" type="button" data-ce="${i}">Ubah</button>` : ''}</td></tr>`).join('')}
@@ -4879,12 +4845,12 @@ async function vClosings() {
             <div class="cl-st">${diffBadge(c)}${over ? '<span class="badge b-Void">Peringatan</span>' : ''}</div>
           </div>
           <div class="cl-hero">
-            <div><small>Total Keseluruhan</small><b>${money(c.received)}</b><em>Tanpa saldo</em></div>
-            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, dan deposit.')}</span></em></div>
+            <div><small>Total Keseluruhan</small><b>${money(c.received + clSewa(c))}</b><em>Tanpa saldo</em></div>
+            <div><small>Kas dihitung</small><b>${c.closedBy === 'Otomatis' ? 'Otomatis' : money(c.counted)}</b><em>Seharusnya <span style="white-space:nowrap">${money(c.expected)}${tip('Kas awal ditambah cash dari pesanan baru, bayar hutang, deposit, dan sewa.')}</span></em></div>
           </div>
           <div class="cl-grid">
             <div class="cl-cell"><span>Kas awal</span><strong>${money(c.opening)}</strong></div>
-            <div class="cl-cell"><span>Total Cash</span><strong>${money(c.cash)}</strong></div>
+            <div class="cl-cell"><span>Total Cash</span><strong>${money(c.cash + clSewa(c))}</strong></div>
             <div class="cl-cell"><span>Total Non-Tunai</span><strong>${money(c.received - c.cash)}</strong></div>
           </div>
           <details class="cl-det"><summary>Rincian</summary><div class="cl-host"></div></details>
@@ -5853,17 +5819,11 @@ function auDetail(x) {
 }
 async function vAudit() {
   const T = A.audit;
-  const dIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   $('#view').innerHTML = head('Log aktivitas', '') + `
     <div class="toolbar" id="auBar">
       ${[['', 'Semua'], ['Void', 'Batal'], ['Discount', 'Diskon'], ['Approval', 'Persetujuan'], ['Closing', 'Kasir'], ['Ubah', 'Ubah'], ['Login', 'Login']].map(x => `<button class="chip${T.f === x[0] ? ' on' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('')}
       <input type="search" id="auQ" placeholder="Cari pengguna, pesanan, detail" value="${esc(T.q)}" style="min-width:220px">
-      <div class="dgrp">
-        <label class="dpill${T.from ? '' : ' none'}" for="auFrom">${dIco}<span>${T.from ? esc(fmtD(T.from)) : 'Dari tanggal'}</span><input type="date" id="auFrom" value="${esc(T.from)}" aria-label="Dari tanggal"></label>
-        <span class="muted">sampai</span>
-        <label class="dpill${T.to ? '' : ' none'}" for="auTo">${dIco}<span>${T.to ? esc(fmtD(T.to)) : 'Sampai tanggal'}</span><input type="date" id="auTo" value="${esc(T.to)}" aria-label="Sampai tanggal"></label>
-        <button class="dclr" id="auClr" type="button" aria-label="Hapus tanggal"${T.from || T.to ? '' : ' hidden'}>&times;</button>
-      </div>
+      <div class="rc rc-p" id="auCal"></div>
       <span class="sp"></span><span class="muted small" id="auCount"></span>
     </div><div class="card flush" id="auCard">${SK.rows(8)}</div>`;
   const paint = () => {
@@ -5877,9 +5837,7 @@ async function vAudit() {
   };
   $('#auBar').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; T.f = b.dataset.f; $$('#auBar [data-f]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
   $('#auQ').oninput = afterTyping(e => { T.q = e.target.value.trim(); paint(); });
-  $('#auFrom').onchange = $('#auTo').onchange = () => { T.from = $('#auFrom').value; T.to = $('#auTo').value; vAudit(); };
-  $('#auFrom').onclick = $('#auTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
-  $('#auClr').onclick = () => { T.from = ''; T.to = ''; vAudit(); };
+  rangeCal($('#auCal'), { from: T.from, to: T.to, pick: (a, b) => { T.from = a; T.to = b; vAudit(); } });
   const my = ++auSeq;
   try { const r = await rpc('auditLog', { from: T.from, to: T.to }); if (my !== auSeq || A.tab !== 'audit') return; T.rows = r.rows || []; T.capped = r.capped; paint(); }
   catch (e) { if (my !== auSeq || !$('#auCard')) return; fail(e); $('#auCard').innerHTML = '<div class="empty">Gagal memuat log aktivitas.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
@@ -5915,25 +5873,19 @@ function vTopups() {
       <input type="search" id="tuSearch" placeholder="Cari nama atau No. HP" value="${esc(f.q)}" style="min-width:210px">
     </div>
     <div class="card flush" id="tuCard">${SK.rows(8)}</div>`;
-  const apply = ev => {
-    if (ev && ev.target && /^tu(From|To)$/.test(ev.target.id || '')) T.p = 'custom';
+  const apply = () => {
     f.from = $('#tuFrom').value; f.to = $('#tuTo').value; f.q = $('#tuSearch').value.trim();
-    syncDatePills('tu', T.p, false);
+    syncDatePills('tu', T.p);
     loadTopups();
   };
   let qt = 0;
   $('#tuBar').addEventListener('change', apply);
   $('#tuSearch').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 350); });
-  $('#tuFrom').onclick = $('#tuTo').onclick = e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (x) {} };
+  const custom = bindRange('tu', () => { T.p = 'custom'; apply(); });
   $$('#tuBar [data-p]').forEach(b => {
     b.onclick = () => {
       const p = b.dataset.p;
-      if (p === 'custom') {
-        const row = $('#tuDates'), open = row.hidden;
-        syncDatePills('tu', T.p, open);
-        if (open) { try { $('#tuFrom').focus(); } catch (x) {} }
-        return;
-      }
+      if (p === 'custom') return custom();
       if (p === 'all') { $('#tuFrom').value = ''; $('#tuTo').value = ''; T.p = 'all'; apply(); return; }
       const r = presetRange(p); if (!r) return;
       $('#tuFrom').value = r[0]; $('#tuTo').value = r[1]; T.p = p; apply();
@@ -6080,7 +6032,7 @@ const userOls = u => { const c = String(u.outlet || '').split(',').filter(x => A
 const adminCount = () => A.users.filter(u => u.role === 'admin').length;
 async function vUsers() {
   $('#view').innerHTML = head('Pengguna', '',
-    '<button class="btn primary" data-ic="plus" id="usAdd">Tambah pengguna</button>') + '<div class="card flush" id="usCard">' + SK.rows(4) + '</div>';
+    '<button class="btn primary" data-ic="plus" id="usAdd">Tambah pengguna</button>') + '<div class="card flush" id="usCard">' + SK.rows(4) + '</div>' + (A.role === 'supervisor' ? '' : '<div class="card" id="kmCard" hidden></div>');
   $('#usAdd').onclick = () => editUser(null);
   const paint = () => {
     $('#usCard').innerHTML = A.users.length ? `<div class="tbl"><table class="cx-u"><thead><tr><th>Pengguna</th><th>Username</th><th>Peran</th>${A.outlets.length ? '<th>Outlet</th>' : ''}<th></th></tr></thead><tbody>
@@ -6090,6 +6042,7 @@ async function vUsers() {
     </tbody></table></div>` : '<div class="empty">Belum ada pengguna.<br>Tambahkan admin dulu, lalu kasir.</div>';
   };
   $('#view').onclick = async e => {
+    if (e.target.closest('#kmCard')) return msgClick(e);
     const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]'), ul = e.target.closest('[data-ul]');
     if (ul) { const ok = await saving(ul, async () => rpc('unlockUser', ul.dataset.ul), 'Terbuka'); if (ok) { A.users = ok.r; toast(ul.dataset.ul + ' bisa masuk lagi'); if (A.tab === 'users') paint(); } return; }
     if (ed && !del) return editUser(A.users.find(u => u.username === ed.dataset.ed));
@@ -6102,8 +6055,95 @@ async function vUsers() {
   try {
     A.users = await rpc('users');
     if (A.tab !== 'users') return;
-    paint();
+    paint(); loadMsgs();
   } catch (e) { fail(e); $('#usCard').innerHTML = '<div class="empty">Gagal memuat pengguna.<br><span class="small">Periksa internet, lalu muat ulang halaman.</span></div>'; }
+}
+/* Pesan untuk kasir: a banner on the page Baru until it ends, or a window until each cashier taps Sudah dibaca. Both can have a start and an end; without an end they stop after 30 days. */
+function paintMsgs(l) {
+  const c = $('#kmCard'); if (!c) return;
+  const names = (m, yes) => m.to.filter(t => !!t.at === yes).map(t => esc(t.name)).join(', ');
+  c.hidden = false;
+  c.innerHTML = `<div class="set-h"><h3>Pesan untuk kasir</h3><button class="btn sm" data-ic="edit" id="kmNew" type="button">Tulis pesan</button></div>` + l.map(m => `<div class="km"><div><p>${esc(m.text)}</p>
+    <div class="small muted">${mt(m.kind === 'banner' ? 'Banner' : 'Wajib dibaca', esc(m.by), esc(fmtDT(m.at)), m.from && badge('Mulai ' + esc(fmtDT(m.from)), 'Scheduled'), m.end && 'Sampai ' + esc(m.end.length > 10 ? fmtDT(m.end) : fmtD(m.end)), multiOl() && esc(m.out.length ? m.out.map(olName).join(', ') : 'Semua outlet'))}</div>
+    ${names(m, true) ? `<div class="small">Sudah dibaca: ${names(m, true)}</div>` : ''}${!m.from && names(m, false) ? `<div class="small">Belum dibaca: <b>${names(m, false)}</b></div>` : ''}</div>
+    ${m.del ? `<button class="btn sm danger io" data-ic="trash" type="button" aria-label="Hapus pesan" data-km="${esc(m.id)}"></button>` : ''}</div>`).join('');
+}
+/* One box for two dates, like booking a ticket: the first tap is the first day, the second tap the last one (the same day twice = that day only). Every start and end date uses it.
+   o: from, to; label and empty: the texts of the box; text(C): the whole line instead; min: no days before this one; keep: cannot be emptied; open: the last day may stay empty;
+   pick(from, to): called when the choice is made. Without open, a calendar closed after one tap means that day only. A host with class rc-p is a small button with the calendar floating under it; rc-n as well: no button, the period button before it opens it.
+   Operasional is a page of its own in a frame and uses this same function: nothing here may look things up outside the host. */
+function rangeCal(host, o) {
+  const D = host.ownerDocument, pop = host.classList.contains('rc-p'), t0 = ymd(new Date()), C = host._cal = { from: o.from || '', to: o.to || '' }, sh = s => shortRange(s, s) + (s.slice(0, 4) === t0.slice(0, 4) ? '' : ' ' + s.slice(0, 4)); let y, mo;
+  const goTo = s => { y = +s.slice(0, 4); mo = +s.slice(5, 7) - 1; }; goTo(C.from || C.to || t0);
+  host.innerHTML = `<button type="button" class="rc-f" aria-expanded="false">${pop ? CAL_ICO : `<small>${esc(o.label || 'Tanggal')}</small>`}<b></b>${pop ? '' : CAL_ICO}</button><div class="rc-c" hidden></div>`;
+  if (D !== document) { const c = getComputedStyle(document.documentElement); ['fill', 'muted', 'card', 'ink', 'line', 'line-strong', 'r-md', 's-1', 's-2', 's-3', 'acc', 'acc-soft', 'acc-ink', 'btn'].forEach(v => host.style.setProperty('--' + v, c.getPropertyValue('--' + v))); }
+  const f = $('.rc-f', host), home = host.classList.contains('rc-n') ? $('.rdd', host.parentNode) : f, box = $('.rc-c', host), done = () => { o.pick && o.pick(C.from, C.to); host.dispatchEvent(new Event('input', { bubbles: true })); }; // input: the window knows that something was filled in
+  C.say = () => { $('b', f).textContent = o.text ? o.text(C) : C.from && C.to ? (C.from === C.to ? sh(C.from) : sh(C.from) + ' \u2013 ' + sh(C.to)) : C.from ? 'Mulai ' + sh(C.from) : C.to ? 'Sampai ' + sh(C.to) : o.empty || 'Pilih tanggal'; };
+  const paint = () => {
+    const first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate(), end = C.to || C.from, min = o.min || '';
+    box.innerHTML = `<div class="rc-h"><button type="button" data-m="-1" aria-label="Bulan sebelumnya"${min && ymd(new Date(y, mo, 1)) <= min ? ' disabled' : ''}>\u2039</button><b aria-live="polite">${MON3[mo]} ${y}</b><button type="button" data-m="1" aria-label="Bulan berikutnya">\u203a</button></div>
+      <div class="rc-g">${DAY3.map(x => `<small>${x}</small>`).join('')}${'<i></i>'.repeat(first)}${Array.from({ length: n }, (_, i) => { const s = ymd(new Date(y, mo, i + 1)), on = s === C.from || s === C.to;
+      return `<button type="button" data-d="${s}" class="${on ? 'on' : ''}${C.from && s >= C.from && s <= end ? ' in' : ''}${s === C.from ? ' a' : ''}${s === end ? ' z' : ''}${s === t0 ? ' td' : ''}" aria-label="${esc(fmtD(s))}" aria-pressed="${on}"${s < min ? ' disabled' : ''}>${i + 1}</button>`; }).join('')}</div>
+      <div class="rc-b"><small>${C.to ? '' : C.from ? 'Ketuk hari terakhir' : 'Ketuk hari pertama'}</small><button type="button" data-x${!o.keep && (C.from || C.to) ? '' : ' hidden'}>Hapus tanggal</button></div>`;
+    C.say();
+  };
+  C.set = (a, b) => { if (!box.hidden || a === C.from && b === C.to) return; C.from = a; C.to = b; goTo(a || b || t0); paint(); };
+  const away = e => { if (!host.isConnected) D.removeEventListener('pointerdown', away, true); else if (!host.contains(e.target)) C.show(false); };
+  C.show = on => {
+    if (on === !box.hidden) return;
+    box.hidden = !on; f.setAttribute('aria-expanded', on);
+    if (pop) { D[on ? 'addEventListener' : 'removeEventListener']('pointerdown', away, true); box.style.left = '0px'; if (on) { const r = box.getBoundingClientRect(), w = D.documentElement.clientWidth; box.style.left = Math.min(0, w - 8 - r.right) + 'px'; } }
+    else if (on) box.scrollIntoView({ block: 'center' }); // in a form the calendar opens below the box, often out of sight
+    if (!on && C.from && !C.to && !o.open) { C.to = C.from; paint(); done(); }
+  };
+  f.onclick = () => C.show(box.hidden);
+  host.onkeydown = e => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); C.show(false); home.focus(); } };
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset.d, m = b.dataset.m; let made = false;
+    if (m) { mo += +m; y += Math.floor(mo / 12); mo = (mo + 12) % 12; }
+    else if ('x' in b.dataset) { C.from = C.to = ''; made = true; }
+    else if (!C.from || C.to || d < C.from) { C.from = d; C.to = ''; made = !!o.open; }
+    else { C.to = d; made = true; }
+    paint();
+    if (C.to && d) { C.show(false); home.focus(); } else { const x = $(d ? `[data-d="${d}"]` : m ? `[data-m="${m}"]` : '.rc-f', d || m ? box : host); if (x) x.focus(); } // the buttons are new: keep the keyboard where it was
+    if (made) done();
+  };
+  paint(); return C;
+}
+window.rangeCal = rangeCal; // for Operasional
+async function loadMsgs() { if ($('#kmCard')) try { paintMsgs(await rpc('msgs')); } catch (e) { fail(e); } }
+async function msgClick(e) {
+  const d = e.target.closest('[data-km]'); let l;
+  if (d && await askConfirm('Hapus pesan?', 'Pesan ini tidak tampil lagi di kasir.', 'Hapus', true, async () => { l = await rpc('deleteMsg', d.dataset.km); }, 'Dihapus')) paintMsgs(l);
+  if (!e.target.closest('#kmNew')) return;
+  const to = curOutlet() ? olName(curOutlet()) : A.outletLock || !multiOl() ? '' : 'Semua outlet';
+  const m = openModal(`<h3>Pesan untuk kasir</h3>${to && multiOl() ? `<p class="small muted">${esc(to)}</p>` : ''}
+    <div class="field"><span>Jenis</span><div class="seg full" id="kmKind" style="margin:0"><button type="button" data-k="banner">Banner</button><button type="button" data-k="must">Wajib dibaca</button></div><div class="hint" id="kmHint"></div></div>
+    <label class="field"><span>Pesan</span><textarea id="kmText" rows="3" placeholder="mis. Besok pagi teknisi datang untuk pengering 3"></textarea></label>
+    <div class="rc-l" id="kmWhen">Tanggal dan Waktu (opsional)</div>
+    <div class="rc" id="kmCal"></div>
+    <div class="two rc-t"><label class="field"><span>Jam mulai</span><input id="kmTime" type="time"></label><label class="field"><span>Jam selesai</span><input id="kmEnd" type="time"></label></div>
+    <div class="acts"><button class="btn" data-ic="close" id="kmX" type="button">Batal</button><button class="btn primary" data-ic="Ready" id="kmSend" type="button">Kirim pesan</button></div>`);
+  let kind, max;
+  const pick = k => { kind = k; max = k === 'banner' ? 120 : 300;
+    $$('#kmKind button', m).forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+    $('#kmHint', m).textContent = k === 'banner' ? 'Tampil di halaman Baru, maksimal 3 banner.' : 'Muncul sampai setiap kasir mengetuk Sudah dibaca.'; };
+  const t0 = ymd(new Date()), day = s => fmtD(s).slice(0, -5), cal = rangeCal($('#kmCal', m), { label: 'Tanggal tampil', min: t0, open: true, text: C => {
+    const a = $('#kmTime', m).value, b = $('#kmEnd', m).value, end = C.to || b;
+    return (C.from ? day(C.from) + (a && ' ' + a) : a ? day(t0) + ' ' + a : 'Sekarang') + (end ? (C.to && C.to === C.from && !b ? (a ? ' \u2013 tengah malam' : '') : ' \u2013 ' + day(C.to || C.from || t0) + (b && ' ' + b)) : ', 30 hari');
+  } });
+  $('#kmTime', m).oninput = $('#kmEnd', m).oninput = cal.say;
+  pick('banner'); $('#kmKind', m).onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.k); };
+  $('#kmX', m).onclick = leaveModal;
+  setTimeout(() => $('#kmText', m).focus(), 220);
+  $('#kmSend', m).onclick = async ev => {
+    const text = $('#kmText', m).value.trim(); if (!text) return toast('Isi pesan', true);
+    if (text.length > max) return toast('Maksimal ' + max + ' huruf, sekarang ' + text.length, true);
+    const ok = await saving(ev.currentTarget, () => rpc('sendMsg', { kind, text, date: cal.from, end: cal.to, time: $('#kmTime', m).value, endTime: $('#kmEnd', m).value }), 'Terkirim'); if (!ok) return;
+    if (ok.on) closeModal();
+    paintMsgs(ok.r);
+  };
 }
 function editUser(v) {
   let role = v ? v.role : 'cashier', lost = false; // lost: the old PIN is forgotten, an admin types their own
@@ -6318,9 +6358,8 @@ function editGreets(done) {
       <details><summary><b>${esc(g.name || 'Ucapan baru')}</b><small>${esc(when(g))}</small><span class="gr-bd">${badges(g)}</span></summary>
         <div class="gr-ed">
           ${own(g) ? `<label class="field"><span>Nama</span><input data-k="name" maxlength="40" value="${esc(g.name)}" placeholder="mis. Ulang tahun toko"></label>` : ''}
-          <div class="two"><label class="field"><span>Hari raya mulai</span><input data-k="start" type="date" value="${esc(g.start)}"></label>
-          <label class="field"><span>Sampai</span><input data-k="end" type="date" value="${esc(g.end)}"></label>
-          <label class="field"><span>Tampil sebelumnya (hari)</span><input placeholder=" " data-k="before" inputmode="numeric" maxlength="2" value="${esc(g.before)}"></label>
+          <div class="rc"></div>
+          <div class="two">          <label class="field"><span>Tampil sebelumnya (hari)</span><input placeholder=" " data-k="before" inputmode="numeric" maxlength="2" value="${esc(g.before)}"></label>
           <label class="field"><span>Tampil sesudahnya (hari)</span><input placeholder=" " data-k="after" inputmode="numeric" maxlength="2" value="${esc(g.after)}"></label></div>
           <button class="btn sm gr-auto" data-ic="cal" data-auto type="button"${canAuto(g) ? '' : ' hidden'}>${esc(autoTxt(g))}</button>
           <label class="field"><span>Teks ucapan</span><textarea placeholder=" " data-k="text" rows="2" maxlength="200">${esc(g.text)}</textarea></label>
@@ -6329,19 +6368,17 @@ function editGreets(done) {
         </div></details>
       <label class="sw"><input data-k="on" type="checkbox"${g.on ? ' checked' : ''} aria-label="Aktifkan ${esc(g.name || 'ucapan baru')}"><span></span></label></div>`;
   const box = $('#grList', m);
-  const paint = open => { box.innerHTML = G.map(row).join(''); if (open != null) { const d = $('[data-i="' + open + '"] details', box); d.open = true; d.scrollIntoView({ block: 'nearest' }); const f = $('input', d); if (f) f.focus(); } };
+  const upd = (r, g) => { $('summary b', r).textContent = g.name || 'Ucapan baru'; $('summary small', r).textContent = when(g); $('.gr-bd', r).innerHTML = badges(g); $('.gr-auto', r).hidden = !canAuto(g); };
+  const paint = open => { box.innerHTML = G.map(row).join('');
+    $$('.gr-it', box).forEach((r, i) => { const g = G[i]; rangeCal($('.rc', r), { label: 'Tanggal hari raya', open: true, keep: true, from: g.start, to: g.end, pick: (a, b) => { g.start = a; g.end = b || a; if (!own(g) && !g.yearly) g.manual = true; upd(r, g); } }); }); // manual: the nightly check leaves this date alone
+    if (open != null) { const d = $('[data-i="' + open + '"] details', box); d.open = true; d.scrollIntoView({ block: 'nearest' }); const f = $('input,.rc-f', d); if (f) f.focus(); } };
   box.oninput = e => {
     const r = e.target.closest('[data-i]'), k = e.target.dataset.k; if (!r || !k) return;
-    const g = G[+r.dataset.i], was = g.start;
+    const g = G[+r.dataset.i];
     if (k === 'on' || k === 'yearly') g[k] = e.target.checked;
     else if (k === 'before' || k === 'after') g[k] = Math.min(+(e.target.value = e.target.value.replace(/\D/g, '')) || 0, 30);
     else g[k] = e.target.value;
-    if (k === 'start' && g.start) { // the last day moves along with the first
-      g.end = was && g.end ? grAdd(g.start, Math.max(0, grGap(was, g.end))) : g.start; $('[data-k="end"]', r).value = g.end;
-    }
-    if ((k === 'start' || k === 'end') && !own(g) && !g.yearly) g.manual = true; // the nightly check leaves this date alone
-    $('summary b', r).textContent = g.name || 'Ucapan baru'; $('summary small', r).textContent = when(g);
-    $('.gr-bd', r).innerHTML = badges(g); $('.gr-auto', r).hidden = !canAuto(g);
+    upd(r, g);
   };
   box.onclick = e => {
     const b = e.target.closest('[data-rm],[data-auto]'); if (!b) return;
@@ -6382,7 +6419,7 @@ const NOTIF = {
 const SET_TABS = [
   ['toko', 'Toko & struk', ['Toko & struk', 'Isi struk', 'Logo struk', 'Tag tas', '1 struk saja', 'Pesan WhatsApp']],
   ['bayar', 'Pembayaran', ['Metode pembayaran', 'Hutang', 'Diskon kasir', 'Promo & kupon']],
-  ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Persetujuan cetak ulang', 'Diskon, batal & selisih kas per kasir']],
+  ['kasir', 'Kasir', ['Buka kasir otomatis', 'Tutup kasir otomatis', 'Tombol sewa', 'Hitung kas dulu', 'Kartu Penjualan hari ini', 'Paling sering', 'Catatan pelanggan untuk kasir', 'Batas kasir & peringatan', 'Persetujuan batal', 'Persetujuan cetak ulang', 'Diskon, batal & selisih kas per kasir']],
   ['member', 'Member & saldo', ['Saldo pelanggan', 'Poin', 'Tier member']],
   ['outlet', 'Outlet', ['Outlet', 'Harga per outlet', 'Promo per outlet']],
   ['bo', 'Back Office', ['Masuk dengan sidik jari', 'Notifikasi di Perangkat ini', 'Notifikasi semua perangkat', 'Isi notifikasi', 'Grafik jam sibuk', 'Perbandingan periode', 'Keuangan dan Absensi untuk manager', 'Pembagian Profit', 'Data uji']]
@@ -6544,6 +6581,10 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
 
       <div class="card set-card"><div class="set-h"><h3>Tutup kasir otomatis${tip('Paling lambat 23:30. 30 menit sesudahnya diperiksa sekali lagi: kasir yang masih terbuka atau dibuka lagi ikut ditutup. Kas tetap bisa dihitung sesudahnya.')}</h3><label class="sw"><input class="add-sw" id="sAcOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.AutoCloseOn || '')) ? ' checked' : ''} aria-label="Tutup kasir otomatis"><span></span></label></div>
         <div id="sAcBox"><label class="field"><span>Jam tutup</span><input id="sAcTime" type="time" max="23:30" value="${esc(s.AutoCloseTime || '21:00')}"></label></div>
+      </div>
+
+      <div class="card set-card"><h3>Tombol sewa${tip('Tombol di Tutup kasir. Sekali ketuk, sewa hari itu masuk ke halaman Sewa dan ke kas seharusnya.')}</h3>
+        <div id="swRows"></div><button class="btn sm" id="swAdd" data-ic="plus" type="button">Tambah tombol</button>
       </div>
 
       <div class="card set-card"><div class="set-h"><h3>Hitung kas dulu${tip('Kasir baru melihat kas seharusnya setelah menyimpan hitungannya.')}</h3><label class="sw"><input class="add-sw" id="sCfOn" type="checkbox"${/^(true|1|on|yes)$/i.test(String(s.CountFirstOn || '')) ? ' checked' : ''} aria-label="Hitung kas dulu"><span></span></label></div>
@@ -6763,6 +6804,19 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
   };
   $('#payRows').onclick = e => { const r = e.target.closest('[data-i]'); if (r && e.target.closest('[data-rm]')) { PL.splice(+r.dataset.i, 1); paintPay(); } };
   dragRows($('#payRows'), payMove);
+  /* Tombol sewa */
+  let SB = []; try { SB = JSON.parse(s.SewaBtns || '[]'); } catch (e) { /* none */ }
+  const paintSb = () => { $('#swRows').innerHTML = SB.map((x, i) => `<div class="pay-row sb-row${x.on ? '' : ' off'}" data-i="${i}">
+      <select aria-label="Penyewa">${['Sewa Tempat', 'CAPGO'].map(p => `<option${p === x.p ? ' selected' : ''}>${p}</option>`).join('')}</select>
+      <label class="pay-in pfx"><i>Rp</i><input inputmode="numeric" value="${x.n ? esc(num(x.n)) : ''}" placeholder="0" aria-label="Jumlah sewa"></label>
+      <label class="sw"><input type="checkbox"${x.on ? ' checked' : ''} aria-label="Tampilkan tombol ${esc(x.p)} ${esc(num(x.n))}"><span></span></label>
+      <button class="btn sm pay-rm" type="button" data-rm aria-label="Hapus tombol ${esc(x.p)} ${esc(num(x.n))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join(''); $('#swAdd').hidden = SB.length >= 9; };
+  const sbOf = e => SB[+e.target.closest('[data-i]').dataset.i];
+  $('#swRows').oninput = e => { if (!e.target.matches('.pay-in input')) return; const d = e.target.value.replace(/\D/g, '').slice(0, 9); e.target.value = d ? num(Number(d)) : ''; sbOf(e).n = Number(d); };
+  $('#swRows').onchange = e => { const x = sbOf(e); if (e.target.matches('select')) x.p = e.target.value; if (e.target.matches('[type=checkbox]')) { x.on = e.target.checked; e.target.closest('.pay-row').classList.toggle('off', !x.on); } };
+  $('#swRows').onclick = e => { if (e.target.closest('[data-rm]')) { SB.splice(+e.target.closest('[data-i]').dataset.i, 1); paintSb(); } };
+  $('#swAdd').onclick = () => { SB.push({ p: 'Sewa Tempat', n: 0, on: true }); paintSb(); $('#swRows .pay-row:last-child input').focus(); };
+  paintSb();
   /* Isi notifikasi (admin): every kind has its own lines and order; '-' in front of a line = off */
   const NT = $('#ntRows') ? JSON.parse(s.NotifBody || '{}') : null;
   if (NT) {
@@ -6847,7 +6901,7 @@ ${A.outlets.length > 1 ? `      <div class="card set-card b-wide"><div class="se
   ['#rcSw', '#sName', '#sAddr', '#sPhone', '#sFooter', '#sGrOn'].forEach(x => $(x).addEventListener(x === '#rcSw' || x === '#sGrOn' ? 'change' : 'input', paintRc)); paintRc();
   const payload = () => {
     const p = {
-      RcHide: rcHide(), ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value.replace(/\u00a0/g, ''), Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
+      RcHide: rcHide(), SewaBtns: JSON.stringify(SB.map(x => ({ p: x.p, n: x.n, on: x.on }))), ShopName: $('#sName').value, Address: $('#sAddr').value, Phone: $('#sPhone').value.replace(/\u00a0/g, ''), Footer: $('#sFooter').value, GreetOn: String($('#sGrOn').checked),
       PaperMM: $('#sPaper').value, CountryCode: $('#sCC').value, PayList: JSON.stringify(PL.map(x => ({ name: x.name, on: x.on }))),
       LogoOn: $('#sLgOn').checked ? 'true' : 'false',
       WaOn: $('#sWaOn').checked ? 'true' : 'false', WaRemindOn: String($('#sWrOn').checked), WaDebt: $('#sWaD').value, WaReceipt: $('#sWaR').value, WaReady: $('#sWaP').value,
@@ -7636,7 +7690,7 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 .fp{position:relative;z-index:1;min-height:28px;padding:0 8px;border:0;border-radius:var(--r-pill);background:none;font-size:var(--fs-xs);font-weight:600;color:var(--mute);white-space:nowrap;transition:color var(--spt,.16s) var(--spring,ease)}
 .fp.on{color:var(--pine-d);font-weight:700}
 .fth{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:var(--r-pill);background:var(--surface);box-shadow:var(--sh-seg);transform:translateX(calc(var(--ti,0)*100% + var(--drag,0px)));transition:transform var(--spt,.2s) var(--ease);pointer-events:none}
-.crange{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crange{display:block}
 .crange[hidden]{display:none}
 .crange .inp{min-height:40px}
 .list{display:grid;padding:4px 8px 8px;min-width:0}
@@ -8761,8 +8815,7 @@ function makePage(d) {
         <div class="filters">
           <div class="frow"><div class="fpill" id="${p}-per" role="radiogroup" aria-label="Periode"></div><button type="button" class="sortb" id="${p}-sort">${ic('sortd')}</button></div>
           <div class="crange" id="${p}-cr" hidden>
-            <div class="fld"><label for="${p}-from">Dari tanggal</label><div class="inp"><input id="${p}-from" type="date"></div></div>
-            <div class="fld"><label for="${p}-to">Sampai tanggal</label><div class="inp"><input id="${p}-to" type="date"></div></div>
+            <div class="rc"></div>
           </div>
         </div>
         <div class="list" id="${p}-list"></div>
@@ -8778,7 +8831,7 @@ function makePage(d) {
   per.innerHTML = PK.map(k => `<button type="button" class="fp" role="radio" data-k="${k}">${k === 'all' ? 'Semua' : k === 'custom' ? 'Pilih' : ''}</button>`).join('') + '<i class="fth" aria-hidden="true"></i>';
   const setP = k => {
     period = k; picked = true; page = 1;
-    if (k === 'custom' && !from && !to) { [from, to] = monthRange(); el('from').value = from; el('to').value = to; }
+    if (k === 'custom' && !from && !to) { [from, to] = monthRange(); }
     renderList();
   };
   per.addEventListener('click', e => {
@@ -8875,8 +8928,7 @@ function makePage(d) {
     const it = e.target.closest('.item'); if (!it) return;
     if (e.target.closest('[data-act=del]')) remove(it.dataset.id); else select(it.dataset.id);
   });
-  el('from').onchange = () => { from = el('from').value; page = 1; renderList(); };
-  el('to').onchange = () => { to = el('to').value; page = 1; renderList(); };
+  const calAt = h => { if (!h) return; if (h._cal) h._cal.set(from, to); else parent.rangeCal(h, {from, to, keep: true, pick: (a, b) => { from = a; to = b; page = wpage = 1; renderList(); }}); };
   el('sort').onclick = () => { sortDir = sortDir === 'desc' ? 'asc' : 'desc'; page = 1; renderList(); };
   const setFold = f => {
     folded = f; $(p + '-sp').classList.toggle('folded', f); el('fold').setAttribute('aria-expanded', !f);
@@ -8923,8 +8975,8 @@ function makePage(d) {
     if (v.tab != null) wtab = v.tab;
     const tabs = [['', 'Semua']].concat(v.tabs); if (!tabs.some(t => t[0] === wtab)) wtab = '';
     wPut(P[0], wBar(sy, sm, wq) + wNums(v.nums) + (v.card || ''));
-    wPut(P[1], wTabs(tabs, wtab, `<select data-w="per" aria-label="Periode">${[['month', 'Sesuai bulan'], ['all', 'Semua tanggal'], ['custom', 'Pilih tanggal']].map(([k, t]) => `<option value="${k}"${k === period ? ' selected' : ''}>${t}</option>`).join('')}</select>${period === 'custom' ? '<input type="date" data-w="from" aria-label="Dari tanggal"><input type="date" data-w="to" aria-label="Sampai tanggal">' : ''}`));
-    P[1].querySelectorAll('input').forEach(n => { const x = n.dataset.w === 'from' ? from : to; if (n.value !== x) n.value = x; });
+    wPut(P[1], wTabs(tabs, wtab, `<select data-w="per" aria-label="Periode">${[['month', 'Sesuai bulan'], ['all', 'Semua tanggal'], ['custom', 'Pilih tanggal']].map(([k, t]) => `<option value="${k}"${k === period ? ' selected' : ''}>${t}</option>`).join('')}</select>${period === 'custom' ? '<div class="rc rc-p"></div>' : ''}`));
+    calAt(P[1].querySelector('.rc'));
     const rs = listRows().filter(r => !wtab || d.wtest(r, wtab)), pages = Math.max(1, Math.ceil(rs.length / W_PAGE)); wpage = Math.max(1, Math.min(wpage, pages));
     const at = (wpage - 1) * W_PAGE, cols = [['Tanggal']].concat(many ? [['Outlet']] : [], d.wcols, [['']]);
     wPut(P[2], wTable([rs.length + ' catatan', ...d.wsums(rs)], cols, rs.slice(at, at + W_PAGE), r => `<tr data-id="${esc(r.id)}" tabindex="0">${[dayLabel(r.tanggal)].concat(many ? [esc(olName(olOf(r)))] : [], d.wrow(r), [`<button type="button" class="icon-btn" data-del aria-label="Hapus">${ic('trash')}</button>`]).map((x, i) => `<td class="${i === cols.length - 1 ? 'r' : cols[i][1] || ''}">${x}</td>`).join('')}</tr>`,
@@ -8940,10 +8992,10 @@ function makePage(d) {
     else if ((b = at('tr[data-id]'))) at('[data-del]') ? remove(b.dataset.id) : select(b.dataset.id);
   });
   wd.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr[data-id]')) { e.preventDefault(); select(e.target.dataset.id); } });
-  wd.addEventListener('change', e => { const k = e.target.dataset.w; if (!k) return; wpage = 1; if (k === 'per') setP(e.target.value); else { el(k).value = e.target.value; el(k).onchange(); } });
+  wd.addEventListener('change', e => { const k = e.target.dataset.w; if (!k) return; wpage = 1; if (k === 'per') setP(e.target.value); });
   function renderList() {
     const list = el('list');
-    el('cr').hidden = period !== 'custom';
+    el('cr').hidden = period !== 'custom'; if (period === 'custom') calAt(el('cr').firstElementChild);
     updatePer();
     syncCol();
     const rs = listRows(); drawW();
@@ -9564,11 +9616,11 @@ const sewa = {
     if (!setoran) { bad(c.el('setoran'), 'Setoran wajib diisi'); return null; }
     return {tanggal: c.el('tanggal').value, penyewa: segGet('s-penyewa') || 'Sewa Tempat', setoran};
   },
-  item: r => ({ top: `<b>${esc(r.penyewa)}</b>`, sub: '', right: `<strong>${rp(r.setoran)}</strong>` }),
+  item: r => ({ top: `<b>${esc(r.penyewa)}</b>${/^pos-sewa-/.test(r.id) ? srcPill(true, '', 'Dari Tutup kasir') : ''}`, sub: '', right: `<strong>${rp(r.setoran)}</strong>` }),
   wtest: (r, k) => r.penyewa === k,
   wcols: [['Penyewa'], ['Setoran', 'r']],
   wsums: rs => ['Setoran <b>' + rp(sum(rs, 'setoran')) + '</b>'],
-  wrow: r => [`<b>${esc(r.penyewa)}</b>`, rp(r.setoran)],
+  wrow: r => [`<b>${esc(r.penyewa)}</b>${/^pos-sewa-/.test(r.id) ? srcPill(true, '', 'Dari Tutup kasir') : ''}`, rp(r.setoran)],
   wide(rs, key) {
     const n = (l, x) => [l, rp(sum(x, 'setoran')), x.length + ' setoran'], of = k => rs.filter(r => r.penyewa === k);
     return {tabs: [['Sewa Tempat', 'Sewa Tempat'], ['CAPGO', 'CAPGO']], nums: [n('Total setoran', rs), n('Sewa Tempat', of('Sewa Tempat')), n('CAPGO', of('CAPGO'))], card: rs.length ? `<div class="w-c pd"><h3>Setoran harian</h3>${this.summary(rs, key)}</div>` : ''};

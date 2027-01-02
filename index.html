@@ -530,6 +530,10 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .sbox-clr:where(.mouse *):hover{background:var(--fill);color:var(--ink)}
 .pbox .sbox,#sheet .sbox{margin-top:var(--s-2);margin-bottom:var(--s-2)}
 /* Baru: the service search is always open, full width */
+/* Pesan untuk kasir as a banner */
+.mbar{display:flex;align-items:flex-start;gap:var(--s-2);padding:var(--s-2) var(--s-4);margin-bottom:var(--s-2);border-radius:var(--r-md);background:var(--warn-soft);color:var(--ink);font-size:13.5px;line-height:1.4}
+.mbar svg{flex:none;width:18px;height:18px;margin-top:.5px;stroke:var(--warn);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.mbar span{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
+.mbar:last-child{margin-bottom:var(--s-4)}
 .sbox.svc-q{display:flex;width:100%;height:42px;flex:none;margin-bottom:var(--s-4);border-color:var(--line)}
 .sbox.svc-q:focus-within{border-color:var(--acc)}
 .sbox.svc-q .sbox-btn{color:var(--muted);cursor:default}
@@ -654,7 +658,13 @@ body[data-tab=new] #checkout:not(.empty){display:block}
 .cl-hero small{display:block;font-size:13px;color:var(--muted)}
 .cl-hero .cl-big{font:800 32px/1.15 var(--font-display);letter-spacing:-.03em;color:var(--acc);margin:2px 0 4px}
 .cl-hero .cl-eq{font-size:13.5px;color:var(--muted)}
-.cl-hero .cl-eq span{display:inline-block}
+.cl-hero .cl-eq span{display:inline-block}.cl-hero .cl-eq div{margin-top:2px}
+/* Sewa hari ini: one tap each */
+.cl-sw{margin-bottom:var(--s-4)}.cl-sw>b{display:block;margin-bottom:var(--s-2);font-size:13.5px}.cl-sw>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}.cl-sw>div>div{display:grid;align-content:start}
+.cl-sw button{display:grid;justify-items:center;align-content:center;gap:1px;min-height:74px;padding:var(--s-2) 4px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.cl-sw button strong{font-size:16px}.cl-sw button small{font-size:12px;color:var(--muted)}.cl-sw button span{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--acc)}.cl-sw svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cl-sw button.on{background:var(--ok-soft);border-color:var(--ok)}.cl-sw button.on :is(small,span){color:var(--ok)}.cl-sw button:disabled{opacity:.55}
+.cl-sw button.cl-min{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0;border:0;background:none;font-size:13px;font-weight:600;color:var(--muted)}
 .cl-sec{font-size:13px;font-weight:600;color:var(--muted);margin:var(--s-4) var(--s-h) var(--s-2)}
 .cl-sec:first-child{margin-top:var(--s-1)}
 input.cl-money{height:56px;margin:0;padding:0 var(--s-4);font:700 22px/1 var(--font-sans);letter-spacing:-.01em;background:var(--card);border-color:var(--line-strong)}
@@ -961,6 +971,7 @@ html:has(#lock:not([hidden])) :is(#overlay,#cfOv,#toast){z-index:95} /* Lupa PIN
 .rc .sig{margin-top:9mm}
 .rc .sig span{border-top:0.3mm solid var(--rc-rule);padding-top:0.8mm;min-width:40%;text-align:center}
 .rc .isi{padding-left:3mm}
+.rc .nt{font-size:1.3em;font-weight:800;line-height:1.3;margin-top:1mm;overflow-wrap:anywhere}
 .rc.ltag .load{font-size:2.6em;font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere}
 #printArea .rc + .rc{break-before:page} /* the second receipt and each load tag are their own slips */
 .co-ld{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2)}
@@ -1477,6 +1488,7 @@ details[open]::details-content{height:auto;opacity:1}
     <!-- NEW ORDER -->
     <section class="tab active" id="tab-new">
       <span class="lbl" id="pbL" hidden>Promo</span><div id="pbW"><div id="promoBars" role="status"></div><button type="button" id="pbT" aria-controls="promoBars" aria-expanded="false" hidden></button></div>
+      <div id="msgBars" role="status"></div>
       <div class="sbox open svc-q"><span class="sbox-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><input id="svcQ" data-sbox="1" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cari layanan" aria-label="Cari layanan"><button type="button" class="sbox-clr" id="svcQx" aria-label="Hapus pencarian" hidden>&times;</button></div>
       <div id="svcGroups" aria-busy="true"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
     </section>
@@ -1979,8 +1991,9 @@ function outletReset() {
 /* The settings, services and promos of one outlet replace all that was on screen. Answers whether the outlet is another one than before. */
 function takeBoot(d) {
   const was = S.outlet, had = S.cart;
-  S.settings = Object.assign({}, SET0, d.settings); S.services = d.services || []; S.promos = d.promos || []; S.sheetUrl = d.sheetUrl || ''; S.adminUrl = d.adminUrl || '';
+  S.settings = Object.assign({}, SET0, d.settings); S.services = d.services || []; S.promos = d.promos || []; S.msgs = d.msgs || []; S.sheetUrl = d.sheetUrl || ''; S.adminUrl = d.adminUrl || '';
   S.outlet = S.settings.OutletCode || ''; lsSet('outlet', S.outlet); lsSet('shopName', S.settings.ShopName || ''); offCacheCat(d);
+  paintBars();
   const gone = had.filter(i => !i.custom && !S.services.some(x => x.id === i.serviceId)).map(i => i.name);
   S.cart = cartItems(had); // at the prices of this outlet
   if (gone.length) toast(gone.join(', ') + ' sudah tidak ada, jadi dikeluarkan dari keranjang.', true);
@@ -2285,7 +2298,7 @@ setInterval(() => {
   if (S.cachedCat && navigator.onLine) reloadCatalog().then(() => { S.cachedCat = false; updateNet(); }).catch(() => {});
 }, 15000);
 function offCacheCat(d) {
-  try { lsSet('offCat', JSON.stringify({ services: d.services || [], promos: d.promos || [], settings: d.settings || {}, sheetUrl: d.sheetUrl || '', adminUrl: d.adminUrl || '' })); } catch (e) {}
+  try { lsSet('offCat', JSON.stringify({ services: d.services || [], promos: d.promos || [], settings: d.settings || {}, sheetUrl: d.sheetUrl || '', adminUrl: d.adminUrl || '', msgs: (d.msgs || []).filter(m => m.kind === 'banner') })); } catch (e) {}
 }
 
 /* ---------- boot ---------- */
@@ -2365,6 +2378,26 @@ setInterval(() => { SYNC.n++; syncTick(SYNC.n % 30 === 0); updateNet(); }, 10000
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTick(true); });
 window.addEventListener('online', () => syncTick(true));
 
+/* Pesan untuk kasir: they come ahead of time and show from start to till. */
+const msgNow = () => (S.msgs || []).filter(m => m.start <= Date.now() && m.till > Date.now());
+function paintBars() {
+  const h = msgNow().filter(m => m.kind === 'banner').map(m => `<div class="mbar">${tileIn('horn', m.text)}</div>`).join('');
+  if (h !== S.bars) $('#msgBars').innerHTML = S.bars = h;
+}
+/* The ones that must be read, one at a time. New ones come with the settings; while working they wait until nothing is open, typed or in the cart. */
+const MSG = { done: new Set(), later: new Map() }; // by sign-in, because cashiers share a device
+async function showMsg(opened) {
+  const key = m => S.pin + m.id, free = () => S.pin && !document.hidden && $('#lock').hidden && $('#overlay').hidden && !$('#cfOv,#pickOv,#doneOv') && !typing() && (opened || !S.cart.length);
+  paintBars();
+  const m = msgNow().find(x => x.kind !== 'banner' && !MSG.done.has(key(x)) && !(MSG.later.get(key(x)) > Date.now()));
+  if (!m || !free()) return;
+  const k = key(m);
+  MSG.later.set(k, Date.now() + 600000); // Nanti, closed or not saved: again in 10 minutes
+  if (!await askConfirm('Pesan dari ' + m.by, m.text, 'Sudah dibaca', false, 'Nanti')) return;
+  try { await rpc('readMsg', m.id); MSG.done.add(k); setTimeout(() => showMsg(opened), 400); } catch (e) { fail(e); }
+}
+setInterval(showMsg, 5000);
+
 async function boot() {
   if (!S.pin) { needPin(''); return; }
   const c0 = offLoad('offCat', null);
@@ -2382,7 +2415,7 @@ async function boot() {
     cartBack(); renderServices(); renderCart();
     refreshShift();
     openDeepLink();
-    updateNet(); flushQueue();
+    updateNet(); flushQueue(); showMsg(true);
   } catch (e) {
     const c = e && e.net ? offLoad('offCat', null) : null;
     if (c && c.services && !askOutlet(c)) { // no connection: use the service list saved on this device
@@ -3442,6 +3475,7 @@ function openCustPicker(q0, onPick, fixed, onNew) { // onNew(text): nobody found
 }
 /* Icon and label of a square button (.btn.sqbtn) */
 const TILE = {
+  horn: '<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4.5v-15L8 9H5a1 1 0 0 0-1 1z"/><path d="M8 15l1.2 5h2.3L10.4 16.3M19.5 9.5a4 4 0 0 1 0 5"/>',
   Received: '<path d="M3 10h18l-1.8 9.2a1 1 0 0 1-1 .8H5.8a1 1 0 0 1-1-.8L3 10z"/><path d="M7.5 10L10 4M16.5 10L14 4M9 14v2.5M15 14v2.5"/>', // basket
   Washing: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7.5h16M7 5.25h.01M10 5.25h.01"/><circle cx="12" cy="14" r="4"/><path d="M8.2 14.5c1.3-1 2.5-1 3.8 0s2.5 1 3.8 0"/>', // washing machine
   Ready: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
@@ -3782,7 +3816,7 @@ function receiptHtml(o) {
     ${o.discount ? L('Subtotal', money(o.subtotal)) + L('Diskon', '-' + num(o.discount)) : ''}
     ${L('Total', money(o.total), 'b')}${paidRows(o).map(([a, n]) => L(esc(a), money(n))).join('')}${partPaid(o) ? L('Sisa bayar', money(o.balance), 'b') : ''}${o.saldoLeft != null ? L('Sisa saldo', money(o.saldoLeft)) : ''}${ptsRows(o).map(([a, b]) => L(a, b)).join('')}
     <div class="c b st">${o.status === 'Void' ? 'Dibatalkan' : (o.balance > 0 ? '<span class="unpaid-box">' + owes(o) + '</span>' : 'Lunas')}</div>
-    ${o.pcs ? `<div class="rl b"><span>Jumlah</span><span>${o.pcs} pcs</span></div>` : ''}${o.note ? `<div>Catatan: ${esc(o.note)}</div>` : ''}
+    ${o.pcs ? `<div class="rl b"><span>Jumlah</span><span>${o.pcs} pcs</span></div>` : ''}${o.note ? `<div class="nt">Catatan: ${esc(o.note)}</div>` : ''}
     ${s.foot ? `<hr><div class="c" style="white-space:pre-line">${esc(s.foot)}</div>` : ''}
     ${s.qr ? `<div class="bc">${qrSvg(qrPayload(o.orderNo))}<div class="c b">${esc(o.orderNo)}</div></div>` : ''}
   </div>`;
@@ -3826,6 +3860,7 @@ function tagsHtml(o, n) {
     <div class="load">Load ${k}/${n}</div><div class="load" style="font-size:${tagNameFs(o.customer)};white-space:nowrap">${esc(o.customer)}</div><hr>
     <div class="rl"><span>No</span><span>${esc(o.orderNo)}</span></div><div class="rl"><span>Tgl</span><span>${esc(fmtDT(o.createdAt))}</span></div>
     ${tagItems(o, k, n).length ? '<hr>' + tagItems(o, k, n).map(i => `<div class="rl"><span>${esc(i.name)}</span><span>${esc(qtyId(i.qty))}</span></div>`).join('') : ''}
+    ${noteParts(o.notes).text ? `<hr><div class="nt">Catatan: ${esc(noteParts(o.notes).text)}</div>` : ''}
     ${o.balance > 0 && o.status !== 'Void' ? '<hr><div class="c"><span class="unpaid-box">' + owes(o) + '</span></div>' : ''}</div>`;
   return h;
 }
@@ -3905,6 +3940,17 @@ function waText(o) {
 }
 /* ---- Receipt as a picture (drawn on a canvas, no extra libraries) ---- */
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+/* Text in lines of at most `max` wide in the font of g; a word that is wider than a line is cut. */
+function wrapTo(g, t, max) {
+  const out = []; let cur = '';
+  String(t).split(/\s+/).filter(Boolean).forEach(w => {
+    if (cur && g.measureText(cur + ' ' + w).width <= max) { cur += ' ' + w; return; }
+    if (cur) out.push(cur);
+    cur = '';
+    for (const c of w) { if (cur && g.measureText(cur + c).width > max) { out.push(cur); cur = ''; } cur += c; }
+  });
+  return cur ? out.concat(cur) : out;
+}
 async function receiptCanvas(o) {
   let s; [s, o] = rcCut(o); const W = paperMM() === 80 ? 576 : 384, P = 16, K = 2, FS = W > 400 ? 24 : 21, LH = Math.round(FS * 1.35);
   const font = '500 ' + FS + 'px Roboto,"Segoe UI",system-ui,sans-serif'; // same face as the on-screen receipt
@@ -3926,7 +3972,10 @@ async function receiptCanvas(o) {
   HR(); if (o.discount) { L('Subtotal', money(o.subtotal)); L('Diskon', '-' + num(o.discount)); }
   L('Total', money(o.total)); paidRows(o).forEach(([a, n]) => L(a, money(n))); if (partPaid(o)) L('Sisa bayar', money(o.balance)); if (o.saldoLeft != null) L('Sisa saldo', money(o.saldoLeft)); ptsRows(o).forEach(([a, b]) => L(a, b));
   { const st = o.status === 'Void' ? 'Dibatalkan' : (o.balance > 0 ? owes(o) : 'Lunas'); y += 6; ops.push({ k: 'u', t: st, y, box: o.balance > 0 }); y += LH + 18; }
-  if (o.pcs) L('Jumlah', o.pcs + ' pcs'); if (o.note) T('Catatan: ' + o.note);
+  if (o.pcs) L('Jumlah', o.pcs + ' pcs'); if (o.note) { // 1.3 times the other lines, like .rc .nt
+    const big = Math.round(FS * 1.3); m.font = font.replace(/^500 \d+/, '800 ' + big); y += 4;
+    wrapTo(m, 'Catatan: ' + o.note, W - 2 * P).forEach(l => { ops.push({ k: 'n', t: l, f: m.font, y }); y += Math.round(big * 1.3); }); m.font = font;
+  }
   if (s.foot) { HR(); s.foot.split('\n').forEach(l => { if (l.trim()) C(l); }); }
   y += 8;
   const svg = s.qr ? qrSvg(qrPayload(o.orderNo)) : '', q = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http:/' + '/www.w3.org/2000/svg" width="300" height="300" '))) : null;
@@ -3938,6 +3987,7 @@ async function receiptCanvas(o) {
   ops.forEach(p => {
     if (p.k === 'c') { g.textAlign = p.left ? 'left' : 'center'; g.fillText(p.t, p.left ? P : W / 2, p.y); }
     else if (p.k === 'l') { g.textAlign = 'left'; g.fillText(p.a, P, p.y); g.textAlign = 'right'; g.fillText(p.b, W - P, p.y); }
+    else if (p.k === 'n') { g.font = p.f; g.textAlign = 'left'; g.fillText(p.t, P, p.y); g.font = font; }
     else if (p.k === 'h') { g.fillRect(P, p.y, W - 2 * P, 2); }
     else if (p.k === 'u') { // status: bold, 'Belum Bayar' in a rounded-square box like the printed receipt
       g.save(); g.font = font.replace(/^500 \d+/, '800 ' + Math.round(FS * 1.3)); g.textAlign = 'center'; g.fillText(p.t, W / 2, p.y + 4);
@@ -4954,9 +5004,10 @@ function renderClosing() {
   else clStatus('wait', 'clock', 'Belum ditutup', clOrders(c));
   const blind = countFirst(), sdo = (c.debt && c.debt.saldo) || 0;
   $('#clBody').innerHTML = `
+    <div class="cl-sw" id="clSewa" hidden></div>
     ${blind ? '' : `<div class="cl-more cl-rin"><div class="cl-rh"><b>Rincian${c.closed ? `<small>${clOrders(c)}</small>` : ''}</b></div>
     ${(() => { const sp = methodSplit(c), tk = Object.keys(sp.top), dk = Object.keys(sp.debt), saleTotal = Object.keys(sp.sale).reduce((a, m) => a + sp.sale[m], 0);
-      return Object.keys(sp.sale).filter(m => m === 'Cash' || sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
+      return Object.keys(sp.sale).filter(m => m === 'Cash' ? dk.length || tk.length : sp.sale[m]).map(m => `<div class="kv ind"><span>${esc(m)}</span><span>${money(sp.sale[m])}</span></div>`).join('') +
         (saleTotal === c.received ? '' : `<div class="kv b"><span>Total Pesanan Baru</span><span>${money(saleTotal)}</span></div>`) +
         (dk.length ? dk.map(m => `<div class="kv ind"><span>Bayar hutang (${esc(m)})</span><span>${money(sp.debt[m])}</span></div>`).join('') +
           `<div class="kv b"><span>Total Bayar Hutang</span><span>${money(sp.debtTotal)}</span></div>` : '') +
@@ -4967,10 +5018,13 @@ function renderClosing() {
     ${sdo ? `${c.saldo - sdo ? `<div class="kv ind"><span>Pesanan baru (Saldo)</span><span>${money(c.saldo - sdo)}</span></div>` : ''}<div class="kv ind"><span>Bayar hutang (Saldo)</span><span>${money(sdo)}</span></div>` : ''}
     ${c.saldo || sdo ? `<div class="kv b"><span>Total dibayar dengan Saldo*</span><span>${money(c.saldo)}</span></div>` : ''}
     ${c.unpaid ? `<div class="kv muted"><span>Belum Bayar/Hutang</span><span>${money(c.unpaid)}</span></div>` : ''}
+    <div class="kv ind"><span>Kasir</span><span>${money(c.cash)}</span></div>
+    <div class="kv ind"><span>Sewa</span><span id="clRs"></span></div>
+    <div class="kv b"><span>Total Cash</span><span id="clRc"></span></div>
     ${c.debt && Object.keys(c.debt.methods).length || c.topup && Object.keys(c.topup.methods).length // without hutang or top-up the rows at the top are these totals already
-      ? Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).map(m => `<div class="kv ${m === 'Cash' ? 'b' : 'ind'}"><span>Total ${esc(m)}</span><span>${money(c.methods[m])}</span></div>`).join('') : ''}
+      ? Object.keys(c.methods).filter(m => m !== 'Cash' && c.methods[m]).map(m => `<div class="kv ind"><span>Total ${esc(m)}</span><span>${money(c.methods[m])}</span></div>`).join('') : ''}
     <div class="kv b"><span>Total Non-Tunai</span><span>${money(c.received - (c.methods.Cash || 0))}</span></div>
-    <div class="kv b main"><span>Total Keseluruhan</span><span>${money(c.received)}</span></div>
+    <div class="kv b main"><span>Total Keseluruhan</span><span id="clRt"></span></div>
     ${c.saldo || sdo ? '<div class="small muted" style="padding-bottom:var(--s-2)">* Tidak termasuk dalam Total Keseluruhan</div>' : ''}
     </div>`}
     ${blind ? '<div class="cl-hero"><small>Rincian tampil setelah kasir ditutup.</small></div>' : `<div class="cl-hero"><small>Kas seharusnya</small><div class="cl-big" id="clExp"></div><div class="cl-eq" id="clEq"></div></div>`}
@@ -4983,7 +5037,7 @@ function renderClosing() {
     <div class="cl-btns">${shut ? `<button class="btn primary" id="clAgain" data-ic="${auto ? 'calc' : 'open'}">${auto ? 'Hitung kas' : 'Minta buka lagi'}</button>` : roPast ? '' : `<button class="btn primary" id="clSave" data-ic="lock">${c.closed ? 'Simpan perubahan' : 'Tutup kasir' + (today ? '' : ' ' + fmtD(c.date))}</button>`}
     ${blind ? '' : `<button class="btn ic" id="clPrint">${tileIn('print', 'Cetak laporan')}</button>`}</div>`;
   histLoad();
-  calcClosing();
+  paintSewa(); calcClosing();
   if (!roPast) {
     ['#clOpen', '#clCount'].forEach(s => $(s).addEventListener('input', e => { curInput(e.target); calcClosing(); }));
     $('#clNotes').addEventListener('input', e => e.target.removeAttribute('aria-invalid'));
@@ -4991,6 +5045,31 @@ function renderClosing() {
   }
   if (shut) $('#clAgain').onclick = reopenShift;
   if (!blind) $('#clPrint').onclick = () => printClosing();
+}
+/* Sewa buttons (Pengaturan, Tombol sewa): each tap is one more row in Sewa and counts in the drawer, Kurangi takes the newest one back. Only while today's shift is open. */
+const sewaTxt = c => { const n = {}; (c.sewaRows || []).forEach(r => { const k = r.p + ' ' + num(r.n); n[k] = (n[k] || 0) + 1; }); return Object.keys(n).map(k => k + (n[k] > 1 ? ' \u00d7' + n[k] : '')).join(', '); };
+const sewaTry = {}; // button -> the id of a tap that did not get through: trying again sends the same one, so it cannot count twice
+function paintSewa() {
+  const c = S.cl, box = $('#clSewa'), key = x => (x.p === 'CAPGO' ? 'C-' : 'S-') + x.n, rows = c.sewaRows || [], of = k => rows.filter(r => r.k === k); if (!box) return;
+  let l = []; try { l = JSON.parse(S.settings.SewaBtns || '[]').filter(x => x.on).map(x => ({ k: key(x), p: x.p, n: x.n })); } catch (e) { /* none */ }
+  rows.forEach(r => { if (!l.some(x => x.k === r.k)) l.push({ ...r, off: 1 }); }); // recorded, then switched off: it can only be taken back
+  box.hidden = !l.length || !c.started || c.date !== ymd(new Date());
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  box.innerHTML = '<b>Sewa hari ini</b><div>' + l.map(x => { const n = of(x.k).length, nm = esc(x.p + ' ' + num(x.n));
+    return `<div><button type="button" data-k="${esc(x.k)}" class="${n ? 'on' : ''}"${x.off ? ' disabled' : ''} aria-label="Catat ${nm}${n ? ', sudah ' + n + ' kali' : ''}"><strong>${num(x.n)}</strong><small>${esc(x.p)}</small><span>${n ? ico('M5 12.5l4.5 4.5L19 7.5') + '\u00d7' + n : ico('M12 5v14M5 12h14') + 'Catat'}</span></button>${n ? `<button type="button" class="cl-min" data-k="${esc(x.k)}" data-min aria-label="Kurangi ${nm}">${ico('M5 12h14')}Kurangi</button>` : ''}</div>`; }).join('') + '</div>';
+  box.onclick = async e => {
+    const b = e.target.closest('button'), x = b && l.find(y => y.k === b.dataset.k); if (!x || b.disabled) return;
+    const on = !('min' in b.dataset), last = of(x.k).pop(), t = on ? x : last;
+    if (!on && !await askConfirm('Hapus sewa?', 'Satu ' + t.p + ' ' + money(t.n) + ' hari ini dihapus.', 'Hapus', true)) return;
+    $$('button', box).forEach(y => { y.disabled = true; });
+    try {
+      const d = await rpc('sewaTap', on ? { key: x.k, on, tap: sewaTry[x.k] = sewaTry[x.k] || Date.now().toString(36) + Math.random().toString(36).slice(2, 10).padEnd(8, '0') } : { on, id: last.id });
+      if (on) delete sewaTry[x.k];
+      if (S.cl && S.cl.date === d.date) Object.assign(S.cl, { sewa: d.sewa, sewaRows: d.sewaRows }); // not the whole page: a count may be typed already
+      toast(t.p + ' ' + money(t.n) + (on ? ' dicatat' : ' dihapus'));
+    } catch (err) { fail(err); }
+    if (S.cl && $('#clCount')) { paintSewa(); calcClosing(); }
+  };
 }
 async function reopenShift() {
   const btn = $('#clAgain'), c = S.cl; btn.disabled = true;
@@ -5008,9 +5087,10 @@ const hideCash = () => /^(true|1|on|yes)$/i.test(String(S.settings.CountFirstOn 
 const countFirst = () => hideCash() && (!S.cl.closed || S.cl.closedBy === 'Otomatis');
 function calcClosing() {
   if (countFirst()) return;
-  const op = curVal($('#clOpen').value), exp = op + S.cl.cash, sp = methodSplit(S.cl), inc = [['deposit', sp.top.Cash], ['hutang', sp.debt.Cash]].filter(x => x[1]);
+  const op = curVal($('#clOpen').value), exp = op + S.cl.cash + (S.cl.sewa || 0), sp = methodSplit(S.cl), inc = [['deposit', sp.top.Cash], ['hutang', sp.debt.Cash]].filter(x => x[1]);
   $('#clExp').textContent = money(exp);
-  $('#clEq').innerHTML = `<span>Kas awal ${money(op)}</span> + <span>Cash ${money(S.cl.cash)}</span>${inc.length ? ` <span>(termasuk ${inc.map(x => x[0] + ' ' + money(x[1])).join(' dan ')})</span>` : ''}`;
+  const sw = S.cl.sewa || 0; $('#clRs').textContent = money(sw); $('#clRc').textContent = money(S.cl.cash + sw); $('#clRt').textContent = money(S.cl.received + sw); // here, so a tap on a rent button changes them
+  $('#clEq').innerHTML = `<span>Kas awal ${money(op)}</span> + <span>Kasir ${money(S.cl.cash)}</span>${inc.length ? ` <span>(termasuk ${inc.map(x => x[0] + ' ' + money(x[1])).join(' dan ')})</span>` : ''}${S.cl.sewa ? `<div>+ Sewa ${money(S.cl.sewa)} (${esc(sewaTxt(S.cl))})</div>` : ''}`;
   const raw = $('#clCount').value, el = $('#clDiff'), box = $('#clDiffBox');
   if (raw === '') { el.textContent = '\u2013'; box.className = 'cl-diff'; return; }
   if (uncounted()) { el.textContent = 'Belum dihitung'; box.className = 'cl-diff'; return; }
@@ -5022,7 +5102,7 @@ function calcClosing() {
 }
 async function saveClosing() {
   if ($('#clCount').value === '') return fieldErr($('#clCount'), 'Isi kas dihitung');
-  { const lim = cashAlert(), diff = curVal($('#clCount').value) - (curVal($('#clOpen').value) + S.cl.cash);
+  { const lim = cashAlert(), diff = curVal($('#clCount').value) - (curVal($('#clOpen').value) + S.cl.cash + (S.cl.sewa || 0));
     if (lim > 0 && Math.abs(diff) > lim && !$('#clNotes').value.trim()) return fieldErr($('#clNotes'), countFirst() ? 'Uang tidak cocok dan selisihnya melebihi batas. Hitung lagi, atau isi catatan.' : 'Selisih ' + money(Math.abs(diff)) + ' melebihi batas. Isi catatan dulu.'); }
   const btn = $('#clSave'); morph(btn);
   try {
@@ -5035,7 +5115,7 @@ async function saveClosing() {
 const nowStr = () => { const d = new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
 function closingRows() {
   const c = S.cl, s = S.settings;
-  const open = curVal($('#clOpen').value), exp = open + c.cash, cnt = curVal($('#clCount').value);
+  const open = curVal($('#clOpen').value), exp = open + c.cash + (c.sewa || 0), cnt = curVal($('#clCount').value);
   const diff = cnt - exp, by = c.closedBy || S.staff || '-';
   const R = [];
   const kv = (a, b, bold) => R.push({ t: 'kv', a: a, b: String(b), bold: !!bold });
@@ -5073,12 +5153,13 @@ function closingRows() {
   if (sdo) { if (c.saldo - sdo) kv('Pesanan baru (Saldo)', num(c.saldo - sdo)); kv('Bayar hutang (Saldo)', num(sdo)); }
   if (c.saldo || sdo) tot('Total dibayar dengan Saldo*', c.saldo);
   tot('Belum Bayar/Hutang', c.unpaid, false);
-  if (dk.length || tk.length) Object.keys(c.methods).filter(m => m === 'Cash' || c.methods[m]).forEach(m => { if (m === 'Cash') { blank(); tot('Total Cash', c.methods.Cash); blank(); } else kv('Total ' + m, money(c.methods[m])); });
+  blank(); kv('Kasir', num(c.cash)); kv('Sewa', num(c.sewa || 0)); tot('Total Cash', c.cash + (c.sewa || 0)); blank();
+  if (dk.length || tk.length) Object.keys(c.methods).filter(m => m !== 'Cash' && c.methods[m]).forEach(m => kv('Total ' + m, money(c.methods[m])));
   tot('Total Non-Tunai', c.received - (c.methods.Cash || 0)); blank();
-  tot('Total Keseluruhan', c.received);
+  tot('Total Keseluruhan', c.received + (c.sewa || 0));
   if (c.saldo || sdo) R.push({ t: 'p', text: '* Tidak termasuk dalam Total Keseluruhan' });
   head('Kas laci');
-  kv('Kas awal', num(open)); kv('Cash', num(c.cash)); kv('Kas seharusnya', num(exp));
+  kv('Kas awal', num(open)); kv('Total Cash', num(c.cash + (c.sewa || 0))); kv('Kas seharusnya', num(exp));
   const counted = !uncounted() && (c.closed || !!String($('#clCount').value).trim());
   kv('Kas dihitung', counted ? num(cnt) : uncounted() ? 'Belum dihitung' : '-');
   kv('Selisih', !counted ? '-' : (diff === 0 ? 'Pas' : (diff > 0 ? '+' : '-') + num(Math.abs(diff)) + (diff > 0 ? ' lebih' : ' kurang')), true);
@@ -5213,7 +5294,7 @@ function receiptText(o) {
   if (o.saldoLeft != null) L.push(ln('Sisa saldo', money(o.saldoLeft)));
   ptsRows(o).forEach(([a, b]) => L.push(ln(a, b)));
   L.push('<<ST>>'); // status line, printed at double size by printOrder
-  if (o.pcs) L.push(bold(ln('Jumlah', o.pcs + ' pcs'))); if (o.note) L.push(...prBrk('Catatan: ' + o.note, w));
+  if (o.pcs) L.push(bold(ln('Jumlah', o.pcs + ' pcs'))); if (o.note) L.push('<<NT>>'); // the note, larger: see noteOut in printOrder
   { const f = s.foot; // a line longer than the paper is broken between words, so each part is centred
     if (f) L.push(hr, ...f.split(/\r?\n/).flatMap(l => prBrk(l, w)).map(ctr)); }
   return plain(L.join('\n')).replace(/[^\x20-\x7E\n\x01\x02]/g, '?');
@@ -5249,6 +5330,15 @@ function heavyText(t, px) {
   cv.width = Math.min(max, Math.ceil(tw)); cv.height = Math.ceil(px * 1.25);
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000'; g.font = font(px); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(t, cv.width / 2, cv.height / 2, cv.width);
+  return rasterOf(cv);
+}
+/* The note as a picture, 1.3 times the text (34 dots), from the left and over as many lines as it needs. */
+function noteText(t) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), px = 34, lh = 44, font = '800 ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
+  cv.width = paperCols() * 12; g.font = font; const l = wrapTo(g, t, cv.width);
+  cv.height = l.length * lh; // a new height clears the font
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000'; g.font = font; g.textBaseline = 'middle';
+  l.forEach((x, i) => g.fillText(x, 0, (i + 0.5) * lh));
   return rasterOf(cv);
 }
 /* Store logo as an ESC/POS raster image (GS v 0), or null when there is no usable logo. */
@@ -5295,12 +5385,16 @@ async function printOrder(o, loads, copies) {
       const logo = await logoBytes(), showQr = rcCut(o)[0].qr, qr = showQr ? qrBytes(qrPayload(o.orderNo)) : null;
       // Extra bold lines go out as pictures on the Ethernet printer only: over Bluetooth they would be slow, so there the printer's own bold is used.
       const heavy = (t, px, own) => ethOn() && t ? [[0x1B, 0x61, 0x01], heavyText(t, px), [0x1B, 0x4A, 8, 0x1B, 0x61, 0x00]] : own;
+      const asc = t => te.encode(plain(t).replace(/[^\x20-\x7E\n]/g, '?'));
+      // The printer's own letters only grow in whole steps: over Bluetooth the note is double height.
+      const noteOut = t => !t ? [] : ethOn() ? [noteText('Catatan: ' + t), [0x1B, 0x4A, 8]] : [[0x1B, 0x45, 1, 0x1D, 0x21, 0x01], asc(prBrk('Catatan: ' + t, w).join('\n') + '\n'), [0x1D, 0x21, 0x00, 0x1B, 0x45, 0]];
+      const [afterSt, afterNote] = (halves[1] || '').replace(/^\n/, '').split('<<NT>>\n');
       const parts = [
         prInit(), GLUE,
         ...(logo ? [[0x1B, 0x61, 0x01], logo, [0x0A, 0x1B, 0x61, 0x00]] : []), // logo above the store name
         encBold(te, halves[0]),
         ...heavy(lab, 44, [[0x1D, 0x21, 0x11], encBold(te, '\x01' + stLine + '\x02'), [0x1D, 0x21, 0x00]]),
-        encBold(te, (halves[1] || '').replace(/^\n/, '')),
+        encBold(te, afterSt), ...noteOut(rcCut(o)[1].note), encBold(te, afterNote || ''),
         ...(!showQr ? [] : [[0x1B, 0x61, 0x01, 0x1B, 0x4A, 24], // centred, 3 mm of white above and under the QR
         ...(qr ? [qr] : [[0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
          0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, sz,
@@ -5315,7 +5409,7 @@ async function printOrder(o, loads, copies) {
       const more = []; // Ethernet: all receipts go in one job, because Chrome opens the app once per tap
       if (ethOn()) for (; left > 1; left--) more.push(join());
       for (; left > 1; left--) { await sendBytes(join()); await new Promise(res => setTimeout(res, 1500)); } // time to print it: a small printer memory cannot hold two receipts
-      const asc = t => te.encode(plain(t).replace(/[^\x20-\x7E\n]/g, '?'));
+      const tagNote = noteParts(o.notes).text;
       for (let k = 2; k <= n; k++) { // one cut slip per load tag
         const ln = (a, b) => a + ' '.repeat(Math.max(1, w - a.length - String(b).length)) + b + '\n';
         parts.push([...prInit(), ...GLUE, 0x1B, 0x61, 0x01, 0x1D, 0x21, 0x11], asc('Load ' + k + '/' + n + '\n'),
@@ -5323,6 +5417,7 @@ async function printOrder(o, loads, copies) {
           [0x1D, 0x21, 0x00, 0x1B, 0x61, 0x00], asc('-'.repeat(w) + '\n' + ln('No', o.orderNo) + ln('Tgl', fmtDT(o.createdAt))));
         const its = tagItems(o, k, n);
         if (its.length) parts.push(asc('-'.repeat(w) + '\n' + its.map(i => { const q = qtyId(i.qty); return ln(String(i.name).slice(0, w - q.length - 1), q); }).join('')));
+        if (tagNote) parts.push(asc('-'.repeat(w) + '\n'), ...noteOut(tagNote));
         if (o.balance > 0 && o.status !== 'Void') parts.push([0x1B, 0x61, 0x01, 0x1D, 0x42, 1], asc(' ' + owes(o) + ' \n'), [0x1D, 0x42, 0, 0x1B, 0x61, 0x00]);
         parts.push([0x0A, 0x0A, 0x0A, ...GLUE, 0x1D, 0x56, 0x42, 0x00]);
       }
