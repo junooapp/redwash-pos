@@ -4648,6 +4648,8 @@ function moveOrder(o) {
     toast(o.orderNo + ' pindah ke ' + olName(to)); rcRedraw();
   };
 }
+/* A voided order of today that never had money, saldo or points: the server checks it again. */
+const canDel = o => A.role === 'admin' && o.status === 'Void' && String(o.createdAt).slice(0, 10) === ymd(new Date()) && !o.payments.length;
 async function orderDetail(no) {
   try {
     const o = await rpc('getOrder', no);
@@ -4662,9 +4664,13 @@ async function orderDetail(no) {
       <div class="kv"><b>Total</b><b>${money(o.total)}</b></div>${o.paid ? `<div class="kv"><span>Dibayar</span><span>${money(o.paid)}</span></div>` : ''}
       ${o.balance > 0 && o.paid ? `<div class="kv neg"><b>Sisa bayar</b><b>${money(o.balance)}</b></div>` : ''}
       ${o.payments.length ? `<hr><div class="small muted" style="margin-bottom:4px">Riwayat pembayaran</div>${o.payments.map(p => `<div class="kv small"><span>${mt(esc(fmtDT(p.date)), esc(payN(p.method)), p.type !== 'Payment' && esc(STID[p.type] || p.type), A.outlets.length > 1 && p.outlet && p.outlet !== o.outlet && 'Diterima di ' + esc(olName(p.outlet)))}</span><span class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</span></div>`).join('')}` : ''}
-      <div class="acts">${A.role === 'admin' && o.status === 'Picked Up' ? '<button class="btn" data-ic="redo" id="mBack" type="button">Kembalikan ke Siap</button>' : ''}${canMove(o) ? '<button class="btn" data-ic="next" id="mMove" type="button">Pindah outlet</button>' : ''}<button class="btn primary" data-ic="close" id="mClose">Tutup</button></div>`);
+      <div class="acts">${canDel(o) ? '<button class="btn danger" data-ic="trash" id="mDel" type="button">Hapus</button>' : ''}${A.role === 'admin' && o.status === 'Picked Up' ? '<button class="btn" data-ic="redo" id="mBack" type="button">Kembalikan ke Siap</button>' : ''}${canMove(o) ? '<button class="btn" data-ic="next" id="mMove" type="button">Pindah outlet</button>' : ''}<button class="btn primary" data-ic="close" id="mClose">Tutup</button></div>`);
     $('#mClose').onclick = closeModal;
     if ($('#mMove')) $('#mMove').onclick = () => moveOrder(o);
+    if ($('#mDel')) $('#mDel').onclick = async () => {
+      if (!await askConfirm('Hapus pesanan batal?', o.customer + ', ' + o.orderNo + ', ' + money(o.total) + '. Pesanan ini hilang dari daftar dan tidak bisa dikembalikan. Penghapusan dicatat di log aktivitas.', 'Hapus', true, () => rpc('deleteVoid', o.orderNo), 'Dihapus')) return;
+      closeModal(); toast(o.orderNo + ' dihapus'); rcRedraw();
+    };
     if ($('#mBack')) $('#mBack').onclick = async () => {
       if (!await askConfirm('Kembalikan ke Siap?', o.customer + ', ' + o.orderNo + '. Catatan waktu ambil dan yang menyerahkan dihapus.', 'Kembalikan', false, () => rpc('undoPickup', o.orderNo), 'Kembali ke Siap')) return;
       closeModal(); toast(o.orderNo + ' kembali ke Siap'); rcRedraw();
