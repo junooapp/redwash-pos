@@ -7603,7 +7603,7 @@ select:focus{outline:0;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-
 body.sheet,body.locked{overflow:hidden}
 html:has(body.sheet,body.locked,dialog[open]),body:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
 body.sheet,body.locked,body:has(dialog[open]){touch-action:none}
-body.sheet .panel-b,body.sheet .rpv-g,dialog[open] .rpv-g,dialog[open] .mp-g{touch-action:pan-y}
+body.sheet .panel-b,body.sheet .rpv-g,dialog[open] .rpv-g,dialog[open] .mp-g,dialog[open] .rkc-l{touch-action:pan-y}
 body.sheet .chips{touch-action:pan-x}
 body.sheet .fab,body.sheet .colw{opacity:0;pointer-events:none}
 
@@ -7664,7 +7664,12 @@ dialog .actions{padding:0;border:0}
 .rtab tr.s .k{padding-left:16px}
 .rtab tr.s.e td{border-bottom:1px solid var(--line);padding-bottom:8px}
 #psd,#rkc,#kad{width:min(92vw,420px)}
-.rkc-l{max-height:min(46vh,380px);overflow-y:auto;border-block:1px solid var(--line)}.rkc-r{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 0}.rkc-r+.rkc-r{border-top:1px solid var(--line)}.rkc-r b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.rkc-r small{color:var(--mute);font-size:var(--fs-xs)}.rkc-a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#rkc[open]{display:flex;flex-direction:column}#rkc>*{flex:none}#rkc .psd-b{display:contents}#rkc .psd-b>*{flex:none;margin:0 0 8px}#rkc .rkc-a{margin-bottom:16px} /* only the list scrolls */
+#rkc .rkc-l{flex:0 1 auto;min-height:132px;max-height:min(46vh,380px);padding-right:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-block:1px solid var(--line)} /* 4px: the touch area of the buttons is 3px wider than the button */
+.rkc-r,.rkc-h{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;justify-items:center;gap:8px;min-height:48px;padding:2px 0}.rkc-r+.rkc-r{border-top:1px solid var(--line)}.rkc-h{position:sticky;top:0;z-index:2;min-height:32px;background:var(--surface);border-bottom:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.rkc-h span{grid-column:2}
+.rkc-r>div{justify-self:stretch;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}.rkc-r b{min-width:0;font-weight:600;overflow-wrap:anywhere}.rkc-p{padding:2px 8px;border-radius:var(--r-pill);background:var(--wash);color:var(--mute);font-size:var(--fs-2xs);font-weight:700}
+.rkc-s{position:relative;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}.rkc-s input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}.rkc-s span{position:relative;width:44px;height:26px;border-radius:99px;background:color-mix(in oklch,var(--ink) 26%,transparent);pointer-events:none;transition:background var(--spt,.16s) var(--spring,ease)}.rkc-s span::before{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:99px;background:#fff;transition:transform var(--spt,.16s) var(--spring,ease),width var(--spt,.16s) var(--spring,ease)}.rkc-s input:checked+span{background:var(--btn)}.rkc-s input:checked+span::before{transform:translateX(18px)}.rkc-s:active input:enabled+span::before{width:27px}.rkc-s:active input:enabled:checked+span::before{transform:translateX(13px)}.rkc-s input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}.rkc-s:has(:disabled){cursor:default;opacity:.45}
+.rkc-a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .psd-b{display:grid;gap:8px;margin-bottom:16px}
 .psl{display:grid;gap:8px}
 .psr{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px;gap:8px;align-items:center}
@@ -9421,7 +9426,11 @@ const rpCats = j => (OX().cats || []).filter(c => c.j === j), rpMore = (j, base)
 const rpForm = j => { const base = j === 'Pemasukan' ? RP_IN_FORM : RP_OUT_FORM.filter(k => k !== 'Uwash'), off = rpCats(j).filter(c => c.off).map(c => c.n); return base.concat(rpMore(j, base)).filter(n => !off.includes(n)); };
 const RP_KEEP = ['Laundry', 'Kas']; // the app itself writes or reads these
 const RP_TL_ALWAYS = ['Kas', 'Sewa Tempat TL', 'PDAM', 'Uwash', 'Internet', 'POS'];
-const isTL = r => +r.tl === 1 || RP_TL_ALWAYS.includes(r.kategori) || (r.jenis === 'Pengeluaran' && r.kategori === 'Deposit Daus');
+const RP_AUTO = {Pemasukan: RP_SEWA_AUTO, Pengeluaran: ['Kas', 'Uwash']}; // filled by the app itself
+const TL_LOCK = ['Kas', 'Uwash', 'Sewa Tempat TL']; // filled by the app and always part of TL
+const tlDef = (j, k) => RP_TL_ALWAYS.includes(k) || (j === 'Pengeluaran' && k === 'Deposit Daus');
+const tlCat = (j, k) => { const c = rpCats(j).find(c => c.n === k); return TL_LOCK.includes(k) || (c && c.tl !== undefined ? !!c.tl : tlDef(j, k)); }; // the TL switch in Atur kategori: for new entries only
+const isTL = r => +r.tl === 1 || (+r.tl !== -1 && tlDef(r.jenis, r.kategori)); // every entry keeps its own mark: 1 in TL, -1 taken out of it, 0 as the category always was
 const rpSort = a => [...a].sort((x, y) => x.localeCompare(y, 'id'));
 const monthEnd = (y, m) => y + '-' + pad2(m) + '-' + pad2(new Date(y, m, 0).getDate());
 /* Profit split. Wendy (the chosen party) gets a bonus % of all Laundry income plus his salary, which is already a Gaji
@@ -9478,7 +9487,7 @@ function rpTL(y, m) {
   const st = rpSewaCat(y, m, 'Sewa Tempat TL'), uw = rpUwash(y, m);
   if (st > 0) agg['Sewa Tempat TL'] = st; if (uw > 0) agg['Uwash'] = uw;
   const others = rpSort(Object.keys(agg).filter(k => !head.includes(k) && !tail.includes(k)));
-  const keys = head.filter(k => k === 'Pembagian Lain' || agg[k]).concat(others, tail);
+  const keys = head.filter(k => k === 'Pembagian Lain' || agg[k]).concat(others, tail.filter(k => agg[k] || tlCat('Pengeluaran', k)));
   const rows = keys.map(k => [k, agg[k] || 0]);
   return {rows, total: rows.reduce((t, r) => t + r[1], 0)};
 }
@@ -9501,7 +9510,6 @@ const report = {
   id: 'report', p: 'r',
   build() {
     const root = $('pg-report'), now = new Date(), FK = CK + '-fold-', kv = id => $(id).value;
-    const lockTL = k => RP_TL_ALWAYS.includes(k) || k === 'Deposit Daus';
     let ry = now.getFullYear(), rm = now.getMonth() + 1, picked = false, dirty = true, edit = null, kOpen = false, kAll = false, tlOn = false, tOpen = false, tMetric = 'g', inspM = rm;
     const active = () => root.classList.contains('on');
     root.innerHTML = `<div class="rp-wrap">
@@ -9633,7 +9641,7 @@ const report = {
       $('rr-kat').innerHTML = `<option value="">${WIDE.matches ? 'Pilih kategori' : 'Kategori'}</option>` + rpSort(base).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
       $('rr-kat').value = keep && base.includes(keep) ? keep : ''; lock();
     }
-    function lock() { const L = lockTL(kv('rr-kat')); $('rr-tl').disabled = L; $('rr-tl').setAttribute('aria-pressed', L || tlOn); }
+    function lock() { const k = kv('rr-kat'), L = TL_LOCK.includes(k) || (!edit && tlCat(jenis(), k)); $('rr-tl').disabled = L; $('rr-tl').setAttribute('aria-pressed', L || tlOn); }
     $('rr-tl').onclick = () => { tlOn = !tlOn; lock(); };
     $('rr-kat').addEventListener('change', lock);
     $('rr-jenis').addEventListener('segchange', () => cats(''));
@@ -9717,7 +9725,7 @@ const report = {
       if (n <= 0) return bad($('rr-nom'), 'Nominal wajib diisi');
       const old = edit && S.Report.find(r => r.id === edit);
       if (!await sure({tanggal: t, nominal: n}, old)) return;
-      const row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || lockTL(k) ? 1 : 0, outlet: $('rr-ol') ? segGet('rr-ol') || (old ? olOf(old) : olFirst()) : '', ket: jenis() === 'Pengeluaran' ? kv('rr-ket') : ''});
+      const row = normRow({id: old ? old.id : uid(), tanggal: t, jenis: jenis(), kategori: k, nominal: n, tl: tlOn || TL_LOCK.includes(k) || (!old && tlCat(jenis(), k)) ? 1 : tlDef(jenis(), k) ? -1 : 0, outlet: $('rr-ol') ? segGet('rr-ol') || (old ? olOf(old) : olFirst()) : '', ket: jenis() === 'Pengeluaran' ? kv('rr-ket') : ''});
       const done = () => { ry = +t.slice(0, 4); rm = +t.slice(5, 7); inspM = rm; picked = true; setEdit(null); };
       if (old) softB($('rr-add'), 'Report', 'update', row, 'Tersimpan', 'Tersimpan', () => soft('Report', 'update', old, 'Dibatalkan'), done);
       else softB($('rr-add'), 'Report', 'add', row, 'Ditambahkan', k + ' ' + rp(n), () => soft('Report', 'delete', row, 'Dibatalkan'), done);
@@ -9891,13 +9899,14 @@ const report = {
     $('ps-ed').onclick = psEdit;
     $('rr-kc').hidden = OX().role !== 'admin';
     $('rr-kc').onclick = () => {
-      const d = $('rkc'), W = {}; let j = jenis();
-      ['Pemasukan', 'Pengeluaran'].forEach(x => { W[x] = rpForm(x); });
+      const d = $('rkc'), W = {}, TL = {}; let j = jenis();
+      ['Pemasukan', 'Pengeluaran'].forEach(x => { W[x] = rpForm(x); TL[x] = new Set(W[x].concat(RP_AUTO[x], rpCats(x).map(c => c.n)).filter(n => tlCat(x, n))); });
       $('rkc-b').innerHTML = `${segEl('rkc-j', [{v: 'Pemasukan', l: 'Pemasukan', i: 'down'}, {v: 'Pengeluaran', l: 'Pengeluaran', i: 'up'}])}
         <div class="rkc-l" id="rkc-l"></div><div class="rkc-a"><div class="inp"><input id="rkc-i" maxlength="20" autocomplete="off" placeholder="Kategori baru" aria-label="Kategori baru"></div><button type="button" class="btn" id="rkc-a">${ic('plus')}Tambah kategori</button></div><p class="psd-e" id="rkc-e" role="alert" hidden></p>`;
       segSet('rkc-j', j);
       const say = m => { $('rkc-e').textContent = m || ''; $('rkc-e').hidden = !m; };
-      const drawC = () => { $('rkc-l').innerHTML = rpSort(W[j]).map(n => `<div class="rkc-r"><b>${esc(n)}</b>${RP_KEEP.includes(n) ? '<small>Dipakai otomatis</small>' : `<button type="button" class="icon-btn" data-n="${esc(n)}" aria-label="Hapus kategori ${esc(n)}">${ic('trash')}</button>`}</div>`).join(''); };
+      const drawC = () => { const au = RP_AUTO[j]; $('rkc-l').innerHTML = '<div class="rkc-h"><span>TL</span></div>' + rpSort([...new Set(W[j].concat(au))]).map(n => `<div class="rkc-r" data-r="${esc(n)}"><div><b>${esc(n)}</b>${au.includes(n) ? '<span class="rkc-p">Otomatis</span>' : ''}</div>${n === 'Sewa Tempat CAPGO' ? '<i></i>' : `<label class="rkc-s"><input type="checkbox" role="switch" data-tl="${esc(n)}" aria-label="Hitung ${esc(n)} di laporan TL"${TL[j].has(n) ? ' checked' : ''}${TL_LOCK.includes(n) ? ' disabled' : ''}><span></span></label>`}${RP_KEEP.includes(n) || au.includes(n) ? '' : `<button type="button" class="icon-btn" data-n="${esc(n)}" aria-label="Hapus kategori ${esc(n)}">${ic('trash')}</button>`}</div>`).join(''); };
+      $('rkc-l').onchange = e => { const n = e.target.dataset.tl; if (n) TL[j][e.target.checked ? 'add' : 'delete'](n); };
       drawC();
       $('rkc-j').addEventListener('segchange', () => { j = segGet('rkc-j') || j; say(''); drawC(); });
       $('rkc-l').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; if (W[j].length < 2) return say('Harus ada paling sedikit satu kategori.'); W[j] = W[j].filter(n => n !== b.dataset.n); say(''); drawC(); };
@@ -9907,7 +9916,7 @@ const report = {
         if (same(W[j])) return say(n + ' sudah ada.');
         if (same(['Uwash', 'Pembagian Lain'].concat(RP_SEWA_AUTO))) return say(n + ' diisi otomatis oleh aplikasi.');
         const nm = same((j === 'Pemasukan' ? RP_IN_FORM : RP_OUT_FORM).concat(rpCats(j).map(c => c.n))) || n; // a removed one comes back under its own name
-        W[j].push(nm); el.value = ''; say(''); drawC(); const r = [...$('rkc-l').querySelectorAll('.rkc-r')].find(x => x.firstChild.textContent === nm); if (r) r.scrollIntoView({block: 'nearest'}); el.focus();
+        W[j].push(nm); el.value = ''; say(''); drawC(); const r = [...$('rkc-l').querySelectorAll('.rkc-r')].find(x => x.dataset.r === nm); if (r) r.scrollIntoView({block: 'nearest'}); el.focus();
       };
       $('rkc-a').onclick = add; $('rkc-i').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
       $('rkc-n').onclick = () => d.close();
@@ -9915,8 +9924,8 @@ const report = {
         if ($('rkc-i').value.trim()) { add(); if (!$('rkc-e').hidden) return; } // typed but not added yet
         const l = [];
         Object.keys(W).forEach(x => { const base = x === 'Pemasukan' ? RP_IN_FORM : RP_OUT_FORM.filter(k => k !== 'Uwash');
-          base.filter(n => !W[x].includes(n)).forEach(n => l.push({j: x, n, off: 1}));
-          [...new Set(rpMore(x, base).concat(W[x].filter(n => !base.includes(n))))].forEach(n => l.push(W[x].includes(n) ? {j: x, n} : {j: x, n, off: 1})); });
+          const all = [...new Set(base.concat(rpMore(x, base), W[x]))];
+          all.forEach(n => { const off = !W[x].includes(n), tl = +TL[x].has(n), own = !TL_LOCK.includes(n) && tl !== +tlDef(x, n); if (off || own || !base.includes(n)) l.push({j: x, n, ...(off && {off: 1}), ...(own && {tl})}); }); });
         saving($('rkc-y'), () => OX().saveCats(l), 'Tersimpan', on => { if (on) d.close(); cats(kv('rr-kat')); toast('Kategori disimpan'); }, e => say('Gagal menyimpan. ' + (e.message || e)));
       };
       d.showModal();
