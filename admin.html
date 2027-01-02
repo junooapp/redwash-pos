@@ -2763,7 +2763,7 @@ function needPin(msg) {
 function wipe() {
   stopPush();
   RC.clear(); try { localStorage.removeItem('bo_rc'); } catch (e) {} closeModal(); document.body.classList.remove('sb-open');
-  A.tab = 'overview'; A.cust.list = A.cust.pg = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
+  A.tab = 'overview'; A.cust.list = A.cust.pg = null; A.cust.sel = null; alT = 0; A.role = ''; A.users = []; A.staff = null; A.outlets = []; A.myOutlets = []; A.outletLock = ''; paintOlSel(); A.tx.last = null; A.rep.data = null; A.debt.data = null; A.audit.rows = null; A.peak.rows = null; $('#whoTxt').textContent = ''; $('#whoTop').textContent = '';
   $('#view').innerHTML = ''; $('#alertWrap').hidden = true; paintApv([]); syncRoute(); // the next person starts at Ringkasan
   try { localStorage.removeItem('catatan-toko-v2'); } catch (e) {} // Operational data copy; saved shift times stay
 }
@@ -3360,7 +3360,7 @@ const mdrRules = () => Object.fromEntries([...new Set(payList().map(x => x.name)
 const canMdr = () => A.role === 'admin' || (A.role !== 'supervisor' && featOn('OpsOn')); // same rule as the Operasional menu
 /* Categories added or removed in Operasional > Laporan: [{ j: 'Pemasukan' | 'Pengeluaran', n: name, off: 1 when removed }] */
 const repCats = () => { try { const a = JSON.parse((A.settings && A.settings.RepCats) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-window.opsCtx = () => ({ mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet(), kas: Number((A.settings || {}).KasAmt) || 0, saveKas: async n => { A.settings = await rpc('saveSettings', { KasAmt: String(n) }); }, cats: repCats(), saveCats: async l => { A.settings = await rpc('saveSettings', { RepCats: JSON.stringify(l) }); } });
+window.opsCtx = () => ({ staff: A.staff, mdr: mdrRules(), methods: payList().filter(x => x.on).map(x => x.name), profitOn: featOn('ProfitOn'), role: A.role, outlets: A.outlets.map(o => ({ code: o.code, name: o.name, active: o.active })), mine: A.myOutlets, cur: curOutlet(), kas: Number((A.settings || {}).KasAmt) || 0, saveKas: async n => { A.settings = await rpc('saveSettings', { KasAmt: String(n) }); }, cats: repCats(), saveCats: async l => { A.settings = await rpc('saveSettings', { RepCats: JSON.stringify(l) }); } });
 /* Operasional in the Back Office style: same title, button, colours and corners. Its own menus and icon are hidden; the round + stays. */
 const OPS_CSS = `:root{--bg:oklch(0.972 0.004 12);--surface:oklch(0.996 0.002 12);--wash:oklch(0.946 0.007 12);--wash2:oklch(0.920 0.010 12);--line:oklch(0.885 0.008 12);--ink:oklch(0.185 0.014 12);--mute:oklch(0.475 0.010 12);--faint:oklch(0.545 0.010 12);--r-card:16px;--r-in:10px}
 @media (prefers-color-scheme:dark){:root{--bg:oklch(0.185 0.003 20);--surface:oklch(0.228 0.004 20);--wash:oklch(0.268 0.005 20);--wash2:oklch(0.300 0.006 20);--line:oklch(0.325 0.006 20);--ink:oklch(0.955 0.003 20);--mute:oklch(0.735 0.006 20);--faint:oklch(0.665 0.007 20)}}
@@ -3390,6 +3390,7 @@ window.opsBtn = { end: morphEnd, off: morphOff, start(b) {
 const moCss = () => $('style').textContent.match(/\.btn\.mo\{--e[^]*?\.mo\.bad\[disabled\]\{[^}]*\}/)[0].replace(/\.mo(?![\w-])/g, '.btn.mo').replace(/\.primary/g, '.pri').replace(/\.danger/g, '.dan');
 function vOps() {
   const k = A.ops || 'absensi', f = $('#opsFrame'), w = f && f.contentWindow;
+  if (k === 'absensi') rpcRaw('staff').then(l => { A.staff = l; const g = $('#opsFrame'); if (g && g.contentWindow.staffIn) g.contentWindow.staffIn(); }).catch(fail); // the cashiers of Pengguna, for the form
   if (w && typeof w.goTo === 'function') { w.goTo(k); if (typeof w.renderAll === 'function') w.renderAll(); return; } // already open: switch its page, no reload
   try { localStorage.setItem('catatan-toko-v2-tab', k); } catch (e) {} // app opens on this page
   const t = $('#opsTpl').innerHTML, b = t.indexOf('<!--body-->');
@@ -8990,6 +8991,16 @@ const startTimes = (rows, n) => shiftGet(n) || usualTimes(rows, n);
 let absEmpFilter = '', absCalDay = 0, absCalKey = '';
 const absAcc = {sum: false};
 
+/* Names come from the cashiers in Pengguna, each with the outlets ticked there. keep: a name that is not there any more stays possible on its own record. */
+const staff = () => OX().staff || [], staffOf = n => staff().find(u => u.name === n);
+const staffOpts = (s, v, keep) => {
+  const l = staff().map(u => u.name); if (keep && !l.includes(keep)) l.push(keep);
+  const h = `<option value="">${OX().staff ? l.length ? 'Pilih pegawai' : 'Belum ada kasir di Pengguna' : 'Memuat pegawai…'}</option>` + l.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if (s._h !== h) { s._h = h; s.innerHTML = h; }
+  s.value = v; if (s.selectedIndex < 0) s.value = '';
+};
+function staffIn() { fire($('a-nama')); renderAll(); } // called by the Back Office when the list is in
+
 const absensi = {
   id: 'absensi', p: 'a', sheet: 'Absensi', title: 'Absensi', icon: 'clock', sumTitle: 'Pegawai', focus: 'nama',
   dup: (v, rows, id) => rows.find(r => r.id !== id && r.tanggal === v.tanggal && olOf(r) === olOf(v) && String(r.nama).trim().toLowerCase() === v.nama.toLowerCase()),
@@ -8997,7 +9008,7 @@ const absensi = {
   day: rs => `${rs.length} orang, ${fmtDur(sum(rs, 'menit'))}`,
   quick: rows => {
     const t = today(), recent = rows.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal)).slice(-80);
-    return rank(recent.map(r => r.nama)).slice(0, 6).map(n => {
+    return rank(recent.map(r => r.nama)).filter(n => staffOf(n) && (!olMulti() || staffOf(n).outlets.includes(olView()[0]))).slice(0, 6).map(n => {
       const u = startTimes(rows, n); if (!u) return null;
       const nl = String(n).trim().toLowerCase(), ex = rows.find(r => r.tanggal === t && String(r.nama).trim().toLowerCase() === nl);
       return {label: `${n} ${u[0]}–${u[1]}`, i: ex ? 'check' : 'plus', on: !!ex, ex, row: {nama: n, masuk: u[0], pulang: u[1], menit: diffMin(u[0], u[1]), kasbon: 0}};
@@ -9005,7 +9016,7 @@ const absensi = {
   },
   form: p => `
     ${dateFld(p)}
-    ${fld('Pegawai', `<div class="inp"><input id="${p}-nama" maxlength="25" placeholder="Ketik atau pilih nama" autocapitalize="words" enterkeyhint="next"></div><div class="chips x" id="${p}-nc"></div>`)}
+    ${fld('Pegawai', `<div class="inp"><select id="${p}-nama" aria-label="Pegawai"></select></div><div class="chips x" id="${p}-nc"></div>`)}
     <div class="fld"><label>Jam kerja <span class="badge n" id="${p}-dur"></span></label>
       <div class="row2"><div class="inp"><input id="${p}-masuk" type="time" aria-label="Jam masuk"></div><div class="inp"><input id="${p}-pulang" type="time" aria-label="Jam pulang"></div></div>
       <div class="chips" id="${p}-tc"></div></div>
@@ -9015,6 +9026,7 @@ const absensi = {
     c.dateChips();
     const upd = () => this.refresh(c);
     ['nama', 'tanggal', 'masuk', 'pulang', 'kasbon'].forEach(n => el(n).addEventListener('input', upd));
+    el('nama').addEventListener('change', () => this.pick(c));
     const onAbsClick = e => {
       const accBtn = e.target.closest('[data-acc]');
       if (accBtn) {
@@ -9037,19 +9049,25 @@ const absensi = {
     $('a-mid').addEventListener('click', onAbsClick);
     document.querySelector('#pg-absensi>.wd').addEventListener('click', onAbsClick);
   },
+  /* A name was chosen: its outlet, and its usual times on a new record. */
+  pick(c) {
+    const {el} = c, n = el('nama').value, u = staffOf(n), o = el('outlet');
+    if (u && o && !u.outlets.includes(o.value)) { const to = u.outlets.find(x => [...o.options].some(y => y.value === x)); if (to) o.value = to; }
+    const t = n && !c.editing() && startTimes(S.Absensi, n);
+    if (t) { el('masuk').value = t[0]; el('pulang').value = t[1]; }
+    fire(el('nama'));
+  },
   refresh(c) {
-    const {el} = c, rows = c.rows(), nama = el('nama').value.trim();
+    const {el} = c, rows = S.Absensi, old = c.editing() && rows.find(r => r.id === c.editing()); // a person can work at more than one outlet: all their records
+    staffOpts(el('nama'), el('nama').value, old && old.nama);
+    const nama = el('nama').value;
     const last = new Map(), cnt = new Map(), mth = (el('tanggal').value || today()).slice(0, 7);
     rows.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || ((+a.no || 0) - (+b.no || 0))).forEach((r, k) => { if (r.nama) last.set(r.nama, k); });
     rows.forEach(r => { if (r.nama && String(r.tanggal).slice(0, 7) === mth) cnt.set(r.nama, (cnt.get(r.nama) || 0) + 1); });
-    const names = [...last.keys()].sort((a, b) => last.get(b) - last.get(a));
+    const names = [...last.keys()].filter(staffOf).sort((a, b) => last.get(b) - last.get(a));
     const top = names.filter(n => cnt.get(n)).sort((a, b) => cnt.get(b) - cnt.get(a) || last.get(b) - last.get(a))[0];
     const rec = names.slice(0, 4), pick = top && !rec.includes(top) ? [top, ...rec] : rec;
-    renderChips(el('nc'), pick.map(n => ({l: n, i: n === top ? 'spark' : 'user', on: n === nama, fn: () => {
-      el('nama').value = n; fire(el('nama'));
-      const u = !c.editing() && startTimes(rows, n);
-      if (u) { el('masuk').value = u[0]; el('pulang').value = u[1]; fire(el('masuk')); fire(el('pulang')); }
-    }})));
+    renderChips(el('nc'), pick.map(n => ({l: n, i: n === top ? 'spark' : 'user', on: n === nama, fn: () => { el('nama').value = n; absensi.pick(c); }})));
     const setT = (a, b) => () => { if (a) el('masuk').value = a; if (b) el('pulang').value = b; fire(el('masuk')); fire(el('pulang')); };
     const items = [];
     const tp = nama ? shiftGet(nama) : null, u0 = usualTimes(rows, nama), u = u0 && !(tp && u0[0] === tp[0] && u0[1] === tp[1]) ? u0 : null, shown = [tp, u].filter(Boolean);
@@ -9073,10 +9091,10 @@ const absensi = {
       ...(k ? [{l: 'Kosongkan', i: 'x', fn: () => { el('kasbon').value = ''; fire(el('kasbon')); }}] : [])]);
   },
   blank(c) { const {el} = c; el('nama').value = ''; el('masuk').value = '07:00'; el('pulang').value = '17:00'; el('kasbon').value = ''; el('tanggal').value = today(); fire(el('nama')); },
-  fill(c, r) { const {el} = c; el('nama').value = r.nama; el('tanggal').value = r.tanggal; el('masuk').value = r.masuk; el('pulang').value = r.pulang; setM(el('kasbon'), r.kasbon, true); fire(el('nama')); },
+  fill(c, r) { const {el} = c; staffOpts(el('nama'), r.nama, r.nama); el('tanggal').value = r.tanggal; el('masuk').value = r.masuk; el('pulang').value = r.pulang; setM(el('kasbon'), r.kasbon, true); fire(el('nama')); },
   read(c) {
-    const {el} = c, nama = el('nama').value.trim(), m = diffMin(el('masuk').value, el('pulang').value);
-    if (!nama) { bad(el('nama'), 'Nama pegawai wajib diisi'); return null; }
+    const {el} = c, nama = el('nama').value, m = diffMin(el('masuk').value, el('pulang').value);
+    if (!nama) { bad(el('nama'), 'Pilih pegawai'); return null; }
     if (!el('tanggal').value) { bad(el('tanggal'), 'Tanggal wajib diisi'); return null; }
     if (m == null) { bad(el(el('masuk').value ? 'pulang' : 'masuk'), 'Jam masuk dan pulang wajib diisi'); return null; }
     return {nama, tanggal: el('tanggal').value, masuk: el('masuk').value, pulang: el('pulang').value, menit: m, kasbon: getM(el('kasbon'))};
